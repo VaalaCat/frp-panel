@@ -1,0 +1,118 @@
+syntax = "proto3";
+package types_frp;
+import "common.proto";
+option go_package = "../pb";
+
+enum FRPConfigFormat {
+  FRP_CONFIG_FORMAT_UNSPECIFIED = 0;
+  FRP_CONFIG_FORMAT_JSON = 1;
+  FRP_CONFIG_FORMAT_TOML = 2;
+  FRP_CONFIG_FORMAT_YAML = 3;
+}
+
+enum FRPConfigMode {
+  FRP_CONFIG_MODE_UNSPECIFIED = 0;
+  FRP_CONFIG_MODE_RAW = 1;
+  FRP_CONFIG_MODE_STRUCTURED = 2;
+}
+
+enum FRPDesiredState {
+  FRP_DESIRED_STATE_UNSPECIFIED = 0;
+  FRP_DESIRED_STATE_RUNNING = 1;
+  FRP_DESIRED_STATE_STOPPED = 2;
+}
+
+message FRPClientInfo {
+  string frp_client_id = 1;
+  string name = 2;
+  int64 tenant_id = 3;
+  int64 owner_user_id = 4;
+  optional string agent_id = 5;
+  bytes raw_config = 6;
+  FRPConfigFormat config_format = 7;
+  FRPDesiredState desired_state = 8;
+  int64 version = 9;
+  reserved 10;
+  FRPConfigMode config_mode = 11;
+  bytes common_config_json = 12;
+  optional string frp_server_id = 13;
+  repeated FRPClientProxyInfo proxy_configs = 14;
+  bool created_by_service = 15;
+}
+
+message FRPServerInfo {
+  string frp_server_id = 1;
+  string name = 2;
+  int64 tenant_id = 3;
+  int64 owner_user_id = 4;
+  optional string agent_id = 5;
+  bytes raw_config = 6;
+  FRPConfigFormat config_format = 7;
+  FRPDesiredState desired_state = 8;
+  int64 version = 9;
+  FRPConfigMode config_mode = 10;
+  bytes server_config_json = 11;
+  reserved 12;
+  reserved "connect_url";
+  bool platform_auth = 13;
+  repeated string connect_urls = 14;
+  repeated string access_hosts = 15;
+}
+
+message FRPClientProxyInfo {
+  string frp_client_proxy_id = 1;
+  string frp_client_id = 2;
+  string name = 3;
+  string proxy_type = 4;
+  bytes typed_config_json = 5;
+  optional string worker_id = 6;
+  bool stopped = 7;
+  bytes raw_config = 8;
+  FRPConfigFormat config_format = 9;
+  string public_url = 10;
+  optional string worker_socket_address = 11;
+}
+
+message FRPClientVisitorInfo {
+  string frp_client_visitor_id = 1;
+  string frp_client_id = 2;
+  string name = 3;
+  string visitor_type = 4;
+  bytes typed_config_json = 5;
+}
+
+message FRPClientRuntimeInfo {
+  string frp_client_id = 1;
+  int64 attempted_version = 2;
+  int64 applied_version = 3;
+  bool running = 4;
+  string apply_error = 5;
+  string restore_error = 6;
+  string run_error = 7;
+  repeated common.ProxyWorkingStatus proxies = 8;
+  FRPDesiredState desired_state = 9;
+}
+
+message FRPServerRuntimeInfo {
+  string frp_server_id = 1;
+  int64 attempted_version = 2;
+  int64 applied_version = 3;
+  bool running = 4;
+  string apply_error = 5;
+  string restore_error = 6;
+  string run_error = 7;
+  FRPDesiredState desired_state = 8;
+}
+
+// 按 Agent 所在时区的自然日统计，展示用途。
+message FRPTrafficSample {
+  string proxy_name = 1;
+  string proxy_type = 2;
+  string day = 3;
+  int64 traffic_in = 4;
+  int64 traffic_out = 5;
+}
+
+message FRPServerAddressList {
+  repeated string values = 1;
+}

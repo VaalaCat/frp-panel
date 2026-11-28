@@ -3,31 +3,21 @@ package master;
 
 import "common.proto";
 import "types_wg.proto";
+import "types_frp.proto";
+import "types_agent.proto";
 option go_package="../pb";
 
 enum Event {
   EVENT_UNSPECIFIED = 0;
-  EVENT_REGISTER_CLIENT = 1;
-  EVENT_REGISTER_SERVER = 2;
+  reserved 1, 2, 5 to 8, 11 to 14, 18 to 21;
+  reserved "EVENT_REGISTER_CLIENT", "EVENT_REGISTER_SERVER", "EVENT_UPDATE_FRPC", "EVENT_REMOVE_FRPC", "EVENT_UPDATE_FRPS", "EVENT_REMOVE_FRPS", "EVENT_STOP_FRPC", "EVENT_START_FRPC", "EVENT_STOP_FRPS", "EVENT_START_FRPS", "EVENT_GET_PROXY_INFO", "EVENT_CREATE_WORKER", "EVENT_REMOVE_WORKER", "EVENT_GET_WORKER_STATUS";
   EVENT_ERROR = 3;
   EVENT_DATA = 4;
-  EVENT_UPDATE_FRPC = 5;
-  EVENT_REMOVE_FRPC = 6;
-  EVENT_UPDATE_FRPS = 7;
-  EVENT_REMOVE_FRPS = 8;
   EVENT_PING = 9;
   EVENT_PONG = 10;
-  EVENT_STOP_FRPC = 11;
-  EVENT_START_FRPC = 12;
-  EVENT_STOP_FRPS = 13;
-  EVENT_START_FRPS = 14;
   EVENT_START_STREAM_LOG = 15;
   EVENT_STOP_STREAM_LOG = 16;
   EVENT_START_PTY_CONNECT = 17;
-  EVENT_GET_PROXY_INFO = 18;
-  EVENT_CREATE_WORKER = 19;
-  EVENT_REMOVE_WORKER = 20;
-  EVENT_GET_WORKER_STATUS = 21;
   EVENT_INSTALL_WORKERD = 22;
   EVENT_CREATE_WIREGUARD = 23;
   EVENT_DELETE_WIREGUARD = 24;
@@ -35,80 +25,166 @@ enum Event {
   EVENT_GET_WIREGUARD_RUNTIME_INFO = 26;
   EVENT_RESTART_WIREGUARD = 27;
   EVENT_UPGRADE_FRPP = 28;
+  EVENT_PULL_WIREGUARD_CONFIG = 29; // Master 通知 Agent 立即拉取 WireGuard 配置（无 payload）
+  EVENT_WG_DIAGNOSE = 30; // master 下发诊断指令,payload=WGDiagnoseRequest,响应=WGDiagnoseResponse
+  EVENT_START_TUNNEL_DIAL = 31; // Master 通知 Agent 连接目标并建立反向 Tunnel 流
+  EVENT_REGISTER_AGENT = 32;
+  EVENT_FRPCLIENT_CHANGED = 33;
+  EVENT_START_AGENT = 34;
+  EVENT_STOP_AGENT = 35;
+  EVENT_FRPSERVER_CHANGED = 36;
+  EVENT_WORKER_CHANGED = 37;
+  EVENT_REDEPLOY_WORKER = 38;
 }
 
-message ServerBase {
-  string server_id = 1;
-  string server_secret = 2;
+enum MessageKind {
+  MESSAGE_KIND_UNSPECIFIED = 0;
+  MESSAGE_KIND_REQUEST = 1;
+  MESSAGE_KIND_RESPONSE = 2;
+  MESSAGE_KIND_NOTIFICATION = 3;
 }
 
-message ClientBase {
-  string client_id = 1;
-  string client_secret = 2;
+message AgentRegistration {
+  uint32 protocol_version = 1;
+  string program_version = 2;
 }
 
-message ServerMessage {
+message AgentRegistered {
+  uint32 protocol_version = 1;
+}
+
+message ControlError {
+  int32 code = 1;
+  string message = 2;
+}
+
+message MasterMessage {
   Event event = 1;
-  string client_id = 2;
-  string session_id = 3;
+  string agent_id = 2;
+  string request_id = 3;
   bytes data = 4;
+  string session_id = 5;
+  MessageKind kind = 6;
 }
 
-message ClientMessage {
+message AgentMessage {
   Event event = 1;
-  string client_id = 2;
-  string session_id = 3;
+  string agent_id = 2;
+  string request_id = 3;
   string secret = 4;
   bytes data = 5;
+  string session_id = 6;
+  MessageKind kind = 7;
 }
 
-message PullClientConfigReq {
-  ClientBase base = 255;
+message AgentBase {
+  string agent_id = 1;
+  string secret = 2;
 }
 
-message PullClientConfigResp {
+message FRPClientVersion {
+  string frp_client_id = 1;
+  int64 version = 2;
+}
+
+message ListFRPClientVersionsRequest {
+  AgentBase base = 255;
+}
+
+message ListFRPClientVersionsResponse {
   common.Status status = 1;
-  common.Client client = 2;
+  // A complete list from one query. RPC failures must not be treated as an empty list.
+  repeated FRPClientVersion clients = 2;
+  types_agent.AgentInfo agent = 3;
 }
 
-message PullServerConfigReq {
-  ServerBase base = 255;
+message PullFRPClientConfigRequest {
+  string frp_client_id = 1;
+  AgentBase base = 255;
 }
 
-message PullServerConfigResp {
+message PullFRPClientConfigResponse {
   common.Status status = 1;
-  common.Server server = 2;
+  types_frp.FRPClientInfo client = 2;
 }
 
-message FRPAuthRequest {
+message FRPClientChanged {
+  string frp_client_id = 1;
+  int64 version = 2;
+}
+
+// 仅向已鉴权且拥有该 Server 的 Agent 同步；空内容表示拒绝全部平台登录。
+message FRPServerAuth {
   string user = 1;
-  string token = 2;
-
-  ServerBase base = 255;
+  bytes token_sha256 = 2;
 }
 
-message FRPAuthResponse {
+message FRPServerVersion {
+  string frp_server_id = 1;
+  int64 version = 2;
+  // 认证快照独立于 Server 配置版本，每次同步都更新；未设置表示关闭平台认证。
+  FRPServerAuth platform_auth = 3;
+}
+
+message ListFRPServerVersionsRequest {
+  AgentBase base = 255;
+}
+
+message ListFRPServerVersionsResponse {
   common.Status status = 1;
-  bool ok = 2;
+  // 完整清单；RPC 失败不能解释为空清单。
+  repeated FRPServerVersion servers = 2;
 }
 
-message PushProxyInfoReq {
-  ServerBase base = 255;
-  repeated common.ProxyInfo proxy_infos = 1;
+message PullFRPServerConfigRequest {
+  string frp_server_id = 1;
+  AgentBase base = 255;
 }
 
-message PushProxyInfoResp {
+message PullFRPServerConfigResponse {
   common.Status status = 1;
+  types_frp.FRPServerInfo server = 2;
+  FRPServerAuth platform_auth = 3;
 }
 
-message PushServerStreamLogReq {
-  bytes log = 1;
-  ServerBase base = 255;
+message FRPServerChanged {
+  string frp_server_id = 1;
+  int64 version = 2;
 }
 
-message PushClientStreamLogReq {
+message WorkerVersion {
+  string worker_id = 1;
+  int64 version = 2;
+}
+
+message ListWorkerVersionsRequest {
+  AgentBase base = 255;
+}
+
+message ListWorkerVersionsResponse {
+  common.Status status = 1;
+  repeated WorkerVersion workers = 2;
+}
+
+message PullWorkerConfigRequest {
+  string worker_id = 1;
+  AgentBase base = 255;
+}
+
+message PullWorkerConfigResponse {
+  common.Status status = 1;
+  common.Worker worker = 2;
+}
+
+message WorkerChanged {
+  string worker_id = 1;
+  int64 version = 2;
+}
+
+message PushAgentStreamLogReq {
   bytes log = 1;
-  ClientBase base = 255;
+  string session_id = 2;
+  AgentBase base = 255;
 }
 
 message PushStreamLogResp {
@@ -116,14 +192,16 @@ message PushStreamLogResp {
   bool ok = 2;
 }
 
+message StartPTYConnectRequest {
+  string session_id = 1;
+}
+
 message PTYClientMessage {
   optional bytes data = 1;
   string session_id = 2;
   bool done = 3;
-  oneof Base {
-    ServerBase server_base = 254;
-    ClientBase client_base = 255;
-  }
+  reserved 254, 255;
+  AgentBase base = 253;
 }
 
 message PTYServerMessage {
@@ -133,20 +211,29 @@ message PTYServerMessage {
   bool done = 4;
 }
 
-message ListClientWorkersRequest {
-  ClientBase base = 255;
+message TunnelDialRequest {
+  string session_id = 1;
+  // Defaults to "tcp" when empty.
+  string net = 2;
+  string host = 3;
+  uint32 port = 4;
 }
 
-message ListClientWorkersResponse {
-  common.Status status = 1;
-  repeated common.Worker workers = 2;
+message TunnelMessage {
+  // Set on the first reverse-stream frame for Agent authentication and pairing.
+  AgentBase base = 1;
+  string session_id = 2;
+  // Carries binary payload or terminal error text.
+  bytes data = 3;
+  // Signals a half-close or terminal dial/stream error; on error, data may carry error text.
+  bool close = 4;
 }
 
-message ListClientWireGuardsRequest {
-  ClientBase base = 255;
+message ListAgentWireGuardsRequest {
+  AgentBase base = 255;
 }
 
-message ListClientWireGuardsResponse {
+message ListAgentWireGuardsResponse {
   common.Status status = 1;
   repeated wireguard.WireGuardConfig wireguard_configs = 2;
 }
@@ -154,23 +241,78 @@ message ListClientWireGuardsResponse {
 message ReportWireGuardRuntimeInfoReq {
   optional string interface_name = 1;
   optional wireguard.WGDeviceRuntimeInfo runtime_info = 2;
-  ClientBase base = 255;
+  AgentBase base = 255;
 }
 
 message ReportWireGuardRuntimeInfoResp {
   common.Status status = 1;
 }
 
+message ReportFRPClientRuntimeRequest {
+  AgentBase base = 1;
+  string session_id = 2;
+  uint64 sequence = 3;
+  types_frp.FRPClientRuntimeInfo runtime = 4;
+}
+
+message ReportFRPClientRuntimeResponse {
+  common.Status status = 1;
+}
+
+message ReportFRPServerRuntimeRequest {
+  AgentBase base = 1;
+  string session_id = 2;
+  uint64 sequence = 3;
+  types_frp.FRPServerRuntimeInfo runtime = 4;
+}
+
+message ReportFRPServerRuntimeResponse {
+  common.Status status = 1;
+}
+
+message ReportWorkerRuntimeRequest {
+  AgentBase base = 1;
+  string session_id = 2;
+  uint64 sequence = 3;
+  common.WorkerRuntimeInfo runtime = 4;
+}
+
+message ReportWorkerRuntimeResponse {
+  common.Status status = 1;
+}
+
+message ReportFRPTrafficRequest {
+  AgentBase base = 1;
+  string session_id = 2;
+  string frp_server_id = 3;
+  string process_id = 4;
+  repeated types_frp.FRPTrafficSample samples = 5;
+  uint64 sequence = 6;
+}
+
+message ReportAgentMetricsRequest {
+  AgentBase base = 1;
+  string session_id = 2;
+  uint64 sequence = 3;
+  types_agent.AgentMetrics metrics = 4;
+}
+
 service Master {
-  rpc ServerSend(stream ClientMessage) returns(stream ServerMessage);
-  rpc PullClientConfig(PullClientConfigReq) returns(PullClientConfigResp);
-  rpc PullServerConfig(PullServerConfigReq) returns(PullServerConfigResp);
-  rpc ListClientWorkers(ListClientWorkersRequest) returns(ListClientWorkersResponse);
-  rpc ListClientWireGuards(ListClientWireGuardsRequest) returns(ListClientWireGuardsResponse);
-  rpc FRPCAuth(FRPAuthRequest) returns(FRPAuthResponse);
-  rpc PushProxyInfo(PushProxyInfoReq) returns(PushProxyInfoResp);
-  rpc PushClientStreamLog(stream PushClientStreamLogReq) returns(PushStreamLogResp);
-  rpc PushServerStreamLog(stream PushServerStreamLogReq) returns(PushStreamLogResp);
+  rpc ReportAgentMetrics(ReportAgentMetricsRequest) returns (common.CommonResponse);
+  rpc ReportFRPTraffic(ReportFRPTrafficRequest) returns(common.CommonResponse);
+  rpc ReportFRPClientRuntime(ReportFRPClientRuntimeRequest) returns(ReportFRPClientRuntimeResponse);
+  rpc ReportFRPServerRuntime(ReportFRPServerRuntimeRequest) returns(ReportFRPServerRuntimeResponse);
+  rpc ReportWorkerRuntime(ReportWorkerRuntimeRequest) returns(ReportWorkerRuntimeResponse);
+  rpc Connect(stream AgentMessage) returns(stream MasterMessage);
+  rpc ListFRPClientVersions(ListFRPClientVersionsRequest) returns(ListFRPClientVersionsResponse);
+  rpc PullFRPClientConfig(PullFRPClientConfigRequest) returns(PullFRPClientConfigResponse);
+  rpc ListFRPServerVersions(ListFRPServerVersionsRequest) returns(ListFRPServerVersionsResponse);
+  rpc PullFRPServerConfig(PullFRPServerConfigRequest) returns(PullFRPServerConfigResponse);
+  rpc ListWorkerVersions(ListWorkerVersionsRequest) returns(ListWorkerVersionsResponse);
+  rpc PullWorkerConfig(PullWorkerConfigRequest) returns(PullWorkerConfigResponse);
+  rpc ListAgentWireGuards(ListAgentWireGuardsRequest) returns(ListAgentWireGuardsResponse);
+  rpc PushAgentStreamLog(stream PushAgentStreamLogReq) returns(PushStreamLogResp);
   rpc PTYConnect(stream PTYClientMessage) returns(stream PTYServerMessage);
+  rpc Tunnel(stream TunnelMessage) returns (stream TunnelMessage);
   rpc ReportWireGuardRuntimeInfo(ReportWireGuardRuntimeInfoReq) returns(ReportWireGuardRuntimeInfoResp);
 }

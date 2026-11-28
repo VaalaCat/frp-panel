@@ -1,0 +1,219 @@
+@reference "../../index.css";
+
+.debug-workspace[data-fullscreen="true"] > section {
+  gap: 0;
+}
+.debug-workspace[data-fullscreen="true"] > section > header {
+  display: none;
+}
+.debug-workspace .flexlayout__layout {
+  --flexlayout-font-family: var(--appearance-body);
+  --flexlayout-font-size: 1em;
+  --flexlayout-font-weight: 400;
+  --flexlayout-color-text: var(--foreground);
+  --flexlayout-color-background: var(--background);
+  --flexlayout-color-base: var(--background);
+  --flexlayout-color-1: var(--muted);
+  --flexlayout-color-2: var(--muted);
+  --flexlayout-color-3: var(--accent);
+  --flexlayout-color-4: var(--border);
+  --flexlayout-color-5: var(--border);
+  --flexlayout-color-6: var(--ring);
+  --flexlayout-color-tab-content: var(--background);
+  --flexlayout-color-tab-selected: var(--primary-foreground);
+  --flexlayout-color-tab-selected-background: var(--primary);
+  --flexlayout-color-tab-unselected: var(--muted-foreground);
+  --flexlayout-color-tab-unselected-background: var(--muted);
+  --flexlayout-color-tabset-background: var(--muted);
+  --flexlayout-color-icon: var(--muted-foreground);
+  --flexlayout-color-focus: var(--ring);
+  --flexlayout-color-drag1: var(--ring);
+  --flexlayout-color-drag2: var(--ring);
+  --flexlayout-color-drag1-background: var(--muted);
+  --flexlayout-color-drag2-background: var(--muted);
+  --flexlayout-color-drag-rect-border: var(--ring);
+  --flexlayout-color-drag-rect-background: var(--muted);
+  --flexlayout-color-drag-rect: var(--foreground);
+  --flexlayout-color-splitter: var(--background);
+  --flexlayout-color-splitter-hover: var(--muted);
+  --flexlayout-color-splitter-drag: var(--ring);
+  --flexlayout-color-splitter-handle: var(--border);
+  --flexlayout-splitter-handle-visibility: visible;
+  --flexlayout-color-popup-border: var(--border);
+  --flexlayout-color-popup-unselected-background: var(--popover);
+  --flexlayout-color-popup-unselected: var(--popover-foreground);
+  --flexlayout-color-popup-selected-background: var(--accent);
+  --flexlayout-color-popup-selected: var(--accent-foreground);
+  --flexlayout-color-toolbar-button-hover: var(--accent);
+}
+.debug-workspace .flexlayout__tabset_tabbar_outer,
+.debug-workspace .flexlayout__tab_button_content {
+  @apply text-ui;
+}
+.debug-workspace .flexlayout__layout * {
+  border-radius: 0;
+}
+.debug-workspace .flexlayout__tabset {
+  border: 1px solid var(--border);
+}
+.debug-workspace .flexlayout__tabset-selected {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ring) 35%, transparent);
+}
+.debug-workspace .flexlayout__tabset_tabbar_outer {
+  min-height: 41px;
+  border-bottom: 1px solid var(--border);
+  padding: 4px;
+  align-items: flex-end;
+}
+.debug-workspace .flexlayout__tabset_tabbar_inner_tab_container {
+  padding: 0;
+  border: 0;
+}
+.debug-workspace .flexlayout__mini_scrollbar_container {
+  container-type: inline-size;
+  min-width: 0;
+}
+.debug-workspace .flexlayout__tab_button {
+  height: 32px;
+  max-width: 100cqw;
+  padding: 0 2px 0 8px;
+  margin: 0;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.debug-workspace .flexlayout__tab_button_content {
+  min-width: 0;
+  display: block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.debug-workspace .flexlayout__tab_button_leading {
+  flex-shrink: 0;
+}
+.debug-workspace .flexlayout__tab_button svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.debug-workspace .flexlayout__tab_button_trailing {
+  margin: 0;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  visibility: visible;
+  color: inherit;
+}
+.debug-workspace .flexlayout__tab_button_trailing:hover {
+  background: color-mix(in oklch, currentColor 14%, transparent);
+}
+.debug-workspace .flexlayout__tab_button--selected:hover {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.debug-workspace .flexlayout__tab_button--unselected:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+.debug-workspace .flexlayout__tab_toolbar {
+  padding: 0 0 0 4px;
+  gap: 4px;
+}
+.debug-workspace .flexlayout__tab_toolbar_sticky_buttons_container {
+  padding-left: 4px;
+  gap: 4px;
+}
+.debug-workspace .flexlayout__tab_toolbar_button {
+  width: 32px;
+  height: 32px;
+  color: var(--muted-foreground);
+}
+.debug-workspace .flexlayout__tab_toolbar_button svg {
+  width: 14px;
+  height: 14px;
+}
+.debug-panel-toolbar {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.debug-panel-toolbar > * {
+  flex-shrink: 0;
+}
+.debug-terminal-keys {
+  display: none;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  border-top: 1px solid var(--border);
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+}
+.debug-terminal-keys button {
+  height: 36px;
+  font-weight: 400;
+}
+.debug-terminal-keys button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--ring);
+}
+.debug-terminal-viewport .xterm {
+  height: 100%;
+}
+.debug-log-list {
+  width: max-content;
+  min-width: 100%;
+}
+.debug-log-entry {
+  margin: 0;
+}
+.debug-log-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  list-style: none;
+  white-space: pre;
+  cursor: pointer;
+}
+.debug-log-row::-webkit-details-marker {
+  display: none;
+}
+.debug-log-row:hover,
+.debug-log-entry[open] > .debug-log-row {
+  background: var(--muted);
+}
+.debug-log-row:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: -1px;
+}
+.debug-log-row svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.debug-log-entry[open] > .debug-log-row svg {
+  transform: rotate(90deg);
+}
+.debug-log-original {
+  margin: 0 0 0 18px;
+  padding: 0 12px;
+  border-left: 2px solid var(--ring);
+  background: var(--muted);
+  font: inherit;
+  white-space: pre;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .debug-terminal-keys {
+    display: flex;
+  }
+}

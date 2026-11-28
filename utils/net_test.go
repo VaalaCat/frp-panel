@@ -13,3 +13,28 @@ func TestAllocateIP(t *testing.T) {
 	}
 	t.Logf("AllocateIP() = %v", ip)
 }
+
+func TestIsIPFree_StrictHostBounds(t *testing.T) {
+	tests := []struct {
+		name string
+		ip   string
+		want bool
+	}{
+		{name: "network address", ip: "10.0.60.0", want: false},
+		{name: "first host", ip: "10.0.60.1", want: true},
+		{name: "last host", ip: "10.0.60.2", want: true},
+		{name: "broadcast", ip: "10.0.60.3", want: false},
+		{name: "broadcast plus one", ip: "10.0.60.4", want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := utils.IsIPFree("10.0.60.0/30", nil, tt.ip)
+			if err != nil {
+				t.Fatalf("IsIPFree: %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("IsIPFree(%q)=%v, want %v", tt.ip, got, tt.want)
+			}
+		})
+	}
+}

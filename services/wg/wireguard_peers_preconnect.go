@@ -4,8 +4,6 @@
 package wg
 
 import (
-	"fmt"
-
 	"google.golang.org/protobuf/proto"
 
 	"github.com/VaalaCat/frp-panel/defs"
@@ -24,34 +22,19 @@ func (w *wireGuard) onPeersChangedLocked(reason string) {
 	if err := w.ensureConnectablePeersLocked(); err != nil {
 		w.svcLogger.WithError(err).WithField("op", "onPeersChanged").Warnf("ensure connectable peers failed (%s)", reason)
 	}
+	// gVisor 数据面：AllowedIPs 变化后刷新 netstack 路由表（问题 7）。netlink 后端不需要。
+	if w.useGvisorNet {
+		if err := w.syncGvisorRoutesLocked(); err != nil {
+			w.svcLogger.WithError(err).WithField("op", "onPeersChanged").Warnf("sync gvisor routes failed (%s)", reason)
+		}
+	}
 }
 
 func (w *wireGuard) cleanupPreconnectPeersLocked() {
 	if w == nil {
 		return
 	}
-	if len(w.preconnectPeers) == 0 {
-		return
-	}
-	exists := make(map[uint32]struct{}, len(w.ifce.Peers))
-	for _, p := range w.ifce.GetParsedPeers() {
-		if p == nil {
-			continue
-		}
-		if id := p.GetId(); id != 0 {
-			exists[id] = struct{}{}
-		}
-		if p.GetEndpoint() != nil {
-			if id := p.GetEndpoint().GetWireguardId(); id != 0 {
-				exists[id] = struct{}{}
-			}
-		}
-	}
-	for id := range w.preconnectPeers {
-		if _, ok := exists[id]; !ok {
-			delete(w.preconnectPeers, id)
-		}
-	}
+	cleanupStalePreconnectIDs(w.ifce, w.preconnectPeers)
 }
 
 func (w *wireGuard) indexPeerDirectoryLocked(p *defs.WireGuardPeerConfig) {
@@ -90,6 +73,17 @@ func (w *wireGuard) deletePeerDirectoryLocked(p *defs.WireGuardPeerConfig) {
 // 约束：必须在持有 w.Lock() 的情况下调用。
 func (w *wireGuard) ensureConnectablePeersLocked() error {
 	if w == nil || w.ifce == nil || w.wgDevice == nil {
+		return nil
+	}
+	return w.ensureConnectablePeersWithApplyLocked(w.wgDevice.IpcSet)
+}
+
+// ensureConnectablePeersWithApplyLocked stages the complete peer target set,
+// applies the device delta, then commits the in-memory preconnect state. The
+// caller must hold w.Lock(). The apply seam keeps the transaction ordering
+// directly testable without constructing a wireguard-go device.
+func (w *wireGuard) ensureConnectablePeersWithApplyLocked(apply func(string) error) error {
+	if w == nil || w.ifce == nil {
 		return nil
 	}
 	localID := w.ifce.GetId()
@@ -146,14 +140,18 @@ func (w *wireGuard) ensureConnectablePeersLocked() error {
 
 	// 先清理：相比上次，本次拓扑中已“完全不可直连”的 peer，需要彻底从设备移除
 	// 仅清理“AllowedIPs 为空”的 peer（也就是不承载路由、只为保持连接而存在的 peer）
-	newPeers := make([]*pb.WireGuardPeerConfig, 0, len(w.ifce.Peers))
+	finalPeers := make([]*pb.WireGuardPeerConfig, 0, len(w.ifce.Peers))
+	nextPreconnectPeers := make(map[uint32]struct{}, len(w.preconnectPeers))
+	for id := range w.preconnectPeers {
+		nextPreconnectPeers[id] = struct{}{}
+	}
 	for _, raw := range w.ifce.GetParsedPeers() {
 		if raw == nil || raw.WireGuardPeerConfig == nil {
 			continue
 		}
 		// 仅对 AllowedIPs 为空的 peer 做自动清理
 		if len(raw.GetAllowedIps()) != 0 {
-			newPeers = append(newPeers, raw.WireGuardPeerConfig)
+			finalPeers = append(finalPeers, raw.WireGuardPeerConfig)
 			continue
 		}
 
@@ -166,7 +164,7 @@ func (w *wireGuard) ensureConnectablePeersLocked() error {
 
 		// 无法识别 peer id：保守起见不清理
 		if peerID == 0 {
-			newPeers = append(newPeers, raw.WireGuardPeerConfig)
+			finalPeers = append(finalPeers, raw.WireGuardPeerConfig)
 			continue
 		}
 
@@ -174,17 +172,13 @@ func (w *wireGuard) ensureConnectablePeersLocked() error {
 		if _, ok := connectable[peerID]; !ok {
 			log.Debugf("preconnect remove: peerID=%d pk=%s (reason=not_connectable)", peerID, truncate(raw.GetPublicKey(), 10))
 			uapiBuilder.RemovePeerByKey(raw.GetParsedPublicKey())
-			delete(w.preconnectPeers, peerID)
+			delete(nextPreconnectPeers, peerID)
 			delete(exists, peerID)
 			removed++
 			continue
 		}
 
-		newPeers = append(newPeers, raw.WireGuardPeerConfig)
-	}
-	// 如果有清理发生，先更新本地缓存（设备更新在最后统一 IpcSet）
-	if removed > 0 {
-		w.ifce.Peers = newPeers
+		finalPeers = append(finalPeers, raw.WireGuardPeerConfig)
 	}
 
 	for _, l := range localLinks.GetLinks() {
@@ -217,10 +211,9 @@ func (w *wireGuard) ensureConnectablePeersLocked() error {
 		log.Debugf("preconnect add: peerID=%d pk=%s endpoint=%s",
 			toID, truncate(cloned.GetPublicKey(), 10), endpointForLog(cloned.GetEndpoint()))
 		uapiBuilder.AddPeerConfig(cloned)
-		w.ifce.Peers = append(w.ifce.Peers, cloned.WireGuardPeerConfig)
-		w.indexPeerDirectoryLocked(cloned)
+		finalPeers = append(finalPeers, cloned.WireGuardPeerConfig)
 		exists[toID] = struct{}{}
-		w.preconnectPeers[toID] = struct{}{}
+		nextPreconnectPeers[toID] = struct{}{}
 		added++
 	}
 
@@ -229,134 +222,18 @@ func (w *wireGuard) ensureConnectablePeersLocked() error {
 		return nil
 	}
 	log.Debugf("ensure result: add=%d remove=%d skippedAlready=%d skippedNoBase=%d", added, removed, skippedAlready, skippedNoBase)
-	if err := w.wgDevice.IpcSet(uapiBuilder.Build()); err != nil {
+	if err := w.applyPeersWithWSTargets(wrapWireGuardPeerConfigs(finalPeers), func() error {
+		return apply(uapiBuilder.Build())
+	}); err != nil {
 		log.WithError(err).Debugf("ensure IpcSet failed (add=%d remove=%d)", added, removed)
 		return err
 	}
+	w.ifce.Peers = finalPeers
+	w.preconnectPeers = nextPreconnectPeers
 	return nil
 }
 
-// mergeConnectablePeersFromAdj 将本节点 adj 图中可直连的 peer 合并进目标 peers。
-//
-// - **只在目标 peers 中缺失时才补齐**（按 PublicKey 去重），避免覆盖由路由规划器计算出的 AllowedIPs。
-// - **补齐的 peer AllowedIPs 置空**，确保不会引入额外路由。
-// - 如链路显式携带 to_endpoint，则优先用它覆盖 peer.endpoint（用于快速恢复直连）。
-//
-// knownPeers 用于在目标 peers 缺失时提供“可用的 peer 基础信息”（公钥/预共享密钥/端点等），通常传 oldPeers。
-func mergeConnectablePeersFromAdj(ifce *defs.WireGuardConfig, desiredPeers []*defs.WireGuardPeerConfig, knownPeers []*defs.WireGuardPeerConfig) []*defs.WireGuardPeerConfig {
-	if ifce == nil {
-		return desiredPeers
-	}
-	localID := ifce.GetId()
-	if localID == 0 {
-		return desiredPeers
-	}
-	adjs := ifce.GetAdjs()
-	if adjs == nil {
-		return desiredPeers
-	}
-	localLinks, ok := adjs[localID]
-	if !ok || localLinks == nil || len(localLinks.GetLinks()) == 0 {
-		return desiredPeers
-	}
-
-	desiredByPK := make(map[string]*defs.WireGuardPeerConfig, len(desiredPeers))
-	for _, p := range desiredPeers {
-		if p == nil || p.GetPublicKey() == "" {
-			continue
-		}
-		desiredByPK[p.GetPublicKey()] = p
-	}
-
-	// build id -> peer 基础信息索引（优先 desired，其次 known）
-	idToPeer := make(map[uint32]*defs.WireGuardPeerConfig, len(desiredPeers)+len(knownPeers))
-	putPeerIDs := func(p *defs.WireGuardPeerConfig) {
-		if p == nil {
-			return
-		}
-		// 1) peer.id
-		if id := p.GetId(); id != 0 {
-			if _, exists := idToPeer[id]; !exists {
-				idToPeer[id] = p
-			}
-		}
-		// 2) endpoint.wireguard_id（有些下发场景可能不填 peer.id，但 endpoint 里带 wireguard_id）
-		if p.GetEndpoint() != nil {
-			if id := p.GetEndpoint().GetWireguardId(); id != 0 {
-				if _, exists := idToPeer[id]; !exists {
-					idToPeer[id] = p
-				}
-			}
-		}
-	}
-	for _, p := range desiredPeers {
-		putPeerIDs(p)
-	}
-	for _, p := range knownPeers {
-		putPeerIDs(p)
-	}
-
-	// 仅补齐：adj 中的直连节点（to_wireguard_id）
-	for _, l := range localLinks.GetLinks() {
-		if l == nil {
-			continue
-		}
-		toID := l.GetToWireguardId()
-		if toID == 0 || toID == localID {
-			continue
-		}
-
-		base, ok := idToPeer[toID]
-		if !ok || base == nil || base.GetPublicKey() == "" {
-			continue
-		}
-		if _, exists := desiredByPK[base.GetPublicKey()]; exists {
-			// 已在目标列表中（通常含有路由规划器计算出的 AllowedIPs），不覆盖。
-			continue
-		}
-
-		// 复制一份（避免直接改 oldPeers / knownPeers 的底层 pb 指针）
-		cloned := clonePeerConfig(base)
-		// 不分配路由：AllowedIPs 置空
-		cloned.AllowedIps = nil
-		// 显式链路 endpoint 优先
-		if l.GetToEndpoint() != nil {
-			cloned.Endpoint = l.GetToEndpoint()
-		}
-		// 确保 keepalive/AllowedIPs 格式一致（复用现有校验逻辑）
-		if _, err := parseAndValidatePeerConfig(cloned); err != nil {
-			continue
-		}
-
-		desiredPeers = append(desiredPeers, cloned)
-		desiredByPK[cloned.GetPublicKey()] = cloned
-	}
-
-	return desiredPeers
-}
-
-func clonePeerConfig(p *defs.WireGuardPeerConfig) *defs.WireGuardPeerConfig {
-	if p == nil || p.WireGuardPeerConfig == nil {
-		return &defs.WireGuardPeerConfig{}
-	}
-
-	// 使用 proto.Clone 避免直接拷贝 protoimpl.MessageState（内部含 mutex，会触发拷贝锁值的告警）
-	cp, _ := proto.Clone(p.WireGuardPeerConfig).(*pb.WireGuardPeerConfig)
-	if cp == nil {
-		return &defs.WireGuardPeerConfig{}
-	}
-	return &defs.WireGuardPeerConfig{WireGuardPeerConfig: cp}
-}
-
-func endpointForLog(ep *pb.Endpoint) string {
-	if ep == nil {
-		return ""
-	}
-	if ep.GetUri() != "" {
-		return ep.GetUri()
-	}
-	if ep.GetHost() != "" || ep.GetPort() != 0 {
-		return fmt.Sprintf("%s:%d", ep.GetHost(), ep.GetPort())
-	}
-	return ""
-}
+// mergeConnectablePeersFromAdj、clonePeerConfig、endpointForLog 已挪到 peers_diff.go
+// （无 build tag）：kernel 后端的 PatchPeers（wireguard_kernel.go，无 tag）也要引用
+// mergeConnectablePeersFromAdj，若继续留在本文件（!windows tag）会导致 GOOS=windows
+// 下引用处 undefined（vet 报错的存量表现见 peers_diff_test.go）。

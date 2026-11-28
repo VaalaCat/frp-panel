@@ -1,0 +1,54 @@
+syntax = "proto3";
+package types_agent;
+
+import "common.proto";
+option go_package = "../pb";
+
+enum AgentDesiredState {
+  AGENT_DESIRED_STATE_UNSPECIFIED = 0;
+  AGENT_DESIRED_STATE_RUNNING = 1;
+  AGENT_DESIRED_STATE_STOPPED = 2;
+}
+
+message AgentInfo {
+  string agent_id = 1;
+  string name = 2;
+  int64 tenant_id = 3;
+  int64 owner_user_id = 4;
+  AgentConnectionInfo connection = 5;
+  AgentDesiredState desired_state = 6;
+  int64 version = 7;
+  bool ephemeral = 8;
+  int64 last_seen_at_ms = 9;
+  AgentMetricsSample latest_metrics = 10;
+  string remote_ip = 11;
+  common.GeoLocation location = 12;
+}
+
+message AgentMetrics {
+  int64 sampled_at_ms = 1;
+  optional double cpu_percent = 2;
+  optional uint32 logical_cpu_count = 3;
+  optional uint64 memory_used_bytes = 4;
+  optional uint64 memory_total_bytes = 5;
+  optional uint64 disk_used_bytes = 6;
+  optional uint64 disk_total_bytes = 7;
+  optional double net_rx_bytes_per_second = 8;
+  optional double net_tx_bytes_per_second = 9;
+  optional double load_1m = 10;
+  optional uint64 uptime_seconds = 11;
+}
+
+message AgentMetricsSample {
+  AgentMetrics metrics = 1;
+  int64 received_at_ms = 2;
+  string session_id = 3;
+}
+
+message AgentConnectionInfo {
+  bool online = 1;
+  string session_id = 2;
+  int64 last_seen_at_ms = 3;
+  // 节点注册时上报的程序版本；离线时为空。
+  string program_version = 4;
+}

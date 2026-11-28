@@ -4,6 +4,8 @@ if($PSVersionTable.PSVersion.Major -lt 5){
     exit
 }
 $clientrepo = "VaalaCat/frp-panel"
+# 此脚本只安装 v1；latest 发布 v2 后不能再用，固定为最后一个 v1 版本
+$version = "v0.1.37"
 #  x86 or x64
 if ([System.Environment]::Is64BitOperatingSystem) {
     if ([System.Environment]::Is64BitProcess) {
@@ -31,10 +33,10 @@ Write-Host "Check network connection to google" -BackgroundColor DarkGreen -Fore
 
 $networkAvailable = Test-Connection -ComputerName google.com -Count 1 -ErrorAction SilentlyContinue
 if([string]::IsNullOrEmpty($networkAvailable)){
-    $download = "https://ghfast.top/https://github.com/$clientrepo/releases/latest/download/$file"
+    $download = "https://ghfast.top/https://github.com/$clientrepo/releases/download/$version/$file"
     Write-Host "Location:CN,use mirror address" -BackgroundColor DarkRed -ForegroundColor Green
 }else{
-    $download = "https://github.com/$clientrepo/releases/latest/download/$file"
+    $download = "https://github.com/$clientrepo/releases/download/$version/$file"
     Write-Host "Location: google ok,connect directly!" -BackgroundColor DarkRed -ForegroundColor Green
 }
 echo $download

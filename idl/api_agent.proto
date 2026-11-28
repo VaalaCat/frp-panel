@@ -1,0 +1,138 @@
+syntax = "proto3";
+package api_agent;
+
+import "common.proto";
+import "types_agent.proto";
+option go_package = "../pb";
+
+message CreateAgentRequest {
+  string name = 1;
+  bool ephemeral = 2;
+}
+
+message CreateAgentResponse {
+  common.Status status = 1;
+  types_agent.AgentInfo agent = 2;
+  string secret = 3;
+}
+
+message GetAgentRequest {
+  string agent_id = 1;
+}
+
+message GetAgentResponse {
+  common.Status status = 1;
+  types_agent.AgentInfo agent = 2;
+  string secret = 3;
+}
+
+message GetAgentMetricsResponse {
+  common.Status status = 1;
+  repeated types_agent.AgentMetricsSample samples = 2;
+}
+
+message ListAgentsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string keyword = 3;
+  bool include_hidden = 4;
+  optional common.ListSort sort = 5;
+}
+
+message ListAgentsResponse {
+  common.Status status = 1;
+  int64 total = 2;
+  repeated types_agent.AgentInfo agents = 3;
+}
+
+message GetAgentCertRequest {
+  string agent_id = 1;
+  string secret = 2;
+}
+
+message GetAgentCertResponse {
+  common.Status status = 1;
+  bytes cert = 2;
+}
+
+message StartAgentRequest {
+  string agent_id = 1;
+  int64 expected_version = 2;
+}
+
+message StartAgentResponse {
+  common.Status status = 1;
+  types_agent.AgentInfo agent = 2;
+}
+
+message StopAgentRequest {
+  string agent_id = 1;
+  int64 expected_version = 2;
+}
+
+message StopAgentResponse {
+  common.Status status = 1;
+  types_agent.AgentInfo agent = 2;
+}
+
+// 升级请求返回 accepted；实际替换和服务重启在 Agent 后台执行。
+message UpgradeAgentRequest {
+  repeated string agent_ids = 1;
+  optional string version = 2;
+  optional string download_url = 3;
+  optional string github_proxy = 4;
+  optional bool use_github_proxy = 5;
+  optional string http_proxy = 6;
+  optional string target_path = 7;
+  optional bool backup = 8;
+  optional string service_name = 9;
+  optional bool restart_service = 10;
+  optional string workdir = 11;
+  repeated string service_args = 12;
+}
+
+message InstallAgentWorkerdRequest {
+  string agent_id = 1;
+  string download_url = 2;
+}
+
+message AgentVersion {
+	string GitVersion = 1;
+	string GitCommit = 2;
+	string BuildDate = 3;
+	string GoVersion = 4;
+	string Compiler = 5;
+	string Platform = 6;
+  string GitBranch = 7;
+}
+
+message StartSteamLogRequest {
+  repeated string pkgs = 1; // 需要获取哪些包的日志
+  string session_id = 2;
+  string before = 3;
+  uint32 limit = 4;
+  bool history_only = 5;
+}
+
+message StopStreamLogRequest {
+  string session_id = 1;
+}
+
+
+message GetAgentStatusResponse {
+  common.Status status = 1;
+  types_agent.AgentConnectionInfo connection = 2;
+  AgentVersion version = 3;
+  string remote_address = 4;
+  int64 connected_at_ms = 5;
+  int64 latency_ms = 6;
+}
+
+message DeleteAgentRequest {
+  string agent_id = 1;
+  int64 expected_version = 2;
+}
+
+message DeleteAgentResponse {
+  common.Status status = 1;
+}

@@ -2,31 +2,38 @@ package shared
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
-	"net"
+	"database/sql"
+	"errors"
+	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
+	"time"
 
 	bizcommon "github.com/VaalaCat/frp-panel/biz/common"
+	masterwg "github.com/VaalaCat/frp-panel/biz/master/wg"
 	"github.com/VaalaCat/frp-panel/conf"
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/models"
-	"github.com/VaalaCat/frp-panel/pb"
-	"github.com/VaalaCat/frp-panel/services/api"
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/services/dao"
+	"github.com/VaalaCat/frp-panel/services/frpc"
+	"github.com/VaalaCat/frp-panel/services/frps"
+	"github.com/VaalaCat/frp-panel/services/geoip"
 	"github.com/VaalaCat/frp-panel/services/master"
 	"github.com/VaalaCat/frp-panel/services/mux"
 	"github.com/VaalaCat/frp-panel/services/rbac"
-	"github.com/VaalaCat/frp-panel/services/rpc"
 	"github.com/VaalaCat/frp-panel/services/watcher"
 	"github.com/VaalaCat/frp-panel/services/wg"
 	"github.com/VaalaCat/frp-panel/services/workerd"
 	"github.com/VaalaCat/frp-panel/utils"
 	"github.com/VaalaCat/frp-panel/utils/logger"
-	"github.com/VaalaCat/frp-panel/utils/wsgrpc"
+	"github.com/VaalaCat/wsgrpc"
 	"github.com/casbin/casbin/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -34,9 +41,11 @@ import (
 	"go.uber.org/fx"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
+	"gorm.io/datatypes"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
 )
 
 type Finish struct {
@@ -45,38 +54,75 @@ type Finish struct {
 	Context context.Context
 }
 
-func NewLogHookManager() app.StreamLogHookMgr {
-	return &bizcommon.HookMgr{}
+func NewLogHookManager(param struct {
+	fx.In
+	Cfg conf.Config `name:"originConfig"`
+}) (app.StreamLogHookMgr, error) {
+	cfg := param.Cfg
+	if cfg.Agent.ID == "" {
+		return bizcommon.NewHookMgr(logger.Instance()), nil
+	}
+	dir := cfg.Logger.HistoryDir
+	if dir == "" {
+		root, err := os.UserConfigDir()
+		if err != nil {
+			return nil, fmt.Errorf("locate node log directory: %w", err)
+		}
+		dir = filepath.Join(root, "frpp-v02", "logs")
+	}
+	identity := sha256.Sum256([]byte(cfg.Agent.APIURL + "\x00" + cfg.Agent.ID))
+	dir = filepath.Join(dir, fmt.Sprintf("%x", identity[:16]))
+	capacity := cfg.Logger.HistoryMaxMB
+	if capacity == 0 {
+		capacity = 64
+	}
+	if capacity < 1 || capacity > 1048576 {
+		return nil, fmt.Errorf("LOGGER_HISTORY_MAX_MB must be between 1 and 1048576")
+	}
+	return bizcommon.NewHookMgrWithHistory(logger.Instance(), dir, capacity<<20), nil
+}
+
+// NewGeoIPResolver 加载 Master 的 GeoIP 库，并在应用停止时结束后台下载。
+func NewGeoIPResolver(lc fx.Lifecycle, cfg conf.Config) app.GeoIPResolver {
+	// 1. 加载 GeoIP 库并启动可选的后台下载。
+	resolver := geoip.NewResolver(cfg.Master.GeoIPDBPath, cfg.Master.GeoIPDBURL, cfg.App.GithubProxyUrl)
+
+	// 2. 注册停止钩子，取消并等待后台下载。
+	lc.Append(fx.Hook{
+		OnStop: func(context.Context) error {
+			return resolver.Close()
+		},
+	})
+	return resolver
 }
 
 func NewBaseApp(param struct {
 	fx.In
 
-	Cfg     conf.Config `name:"originConfig"`
-	CliMgr  app.ClientsManager
-	HookMgr app.StreamLogHookMgr
-	PtyMgr  app.ShellPTYMgr
+	Cfg         conf.Config            `name:"originConfig"`
+	Connections app.ControlConnections `optional:"true"`
+	GeoIP       app.GeoIPResolver      `optional:"true"`
+	HookMgr     app.StreamLogHookMgr
+	PtyMgr      app.ShellPTYMgr
+	TunnelMgr   app.TunnelMgr
 }) app.Application {
 	appInstance := app.NewApp()
 	appInstance.SetConfig(param.Cfg)
-	appInstance.SetClientsManager(param.CliMgr)
+	appInstance.SetControlConnections(param.Connections)
+	appInstance.SetGeoIPResolver(param.GeoIP)
+	if param.Connections != nil {
+		appInstance.SetAgentMetricsCache(master.NewAgentMetricsCache(param.Connections))
+		appInstance.SetFRPClientRuntimeCache(frpc.NewFRPClientRuntimeCache(param.Connections))
+		appInstance.SetFRPServerRuntimeCache(frps.NewFRPServerRuntimeCache(param.Connections))
+		appInstance.SetWorkerRuntimeCache(workerd.NewWorkerRuntimeCache(param.Connections))
+	}
 	appInstance.SetStreamLogHookMgr(param.HookMgr)
 	appInstance.SetShellPTYMgr(param.PtyMgr)
-	appInstance.SetClientRecvMap(&sync.Map{})
+	appInstance.SetTunnelMgr(param.TunnelMgr)
+	appInstance.SetAgentRecvMap(&sync.Map{})
 	appInstance.SetNetworkTopologyCache(wg.NewNetworkTopologyCache())
+	appInstance.SetRouteStateCache(wg.NewRouteStateCache())
 	return appInstance
-}
-
-func NewPatchedConfig(param struct {
-	fx.In
-
-	AppInstance app.Application
-	CommonArgs  CommonArgs
-}) conf.Config {
-	patchedCfg := patchConfig(param.AppInstance, param.CommonArgs)
-	param.AppInstance.SetConfig(patchedCfg)
-
-	return patchedCfg
 }
 
 func NewContext(appInstance app.Application) *app.Context {
@@ -95,59 +141,134 @@ func NewAndFinishNormalContext(param struct {
 	}
 }
 
-func NewDBManager(ctx *app.Context, appInstance app.Application) app.DBManager {
-	logger.Logger(ctx).Infof("start to init database, type: %s", appInstance.GetConfig().DB.Type)
-	mgr := models.NewDBManager(appInstance.GetConfig().DB.Type)
-	appInstance.SetDBManager(mgr)
-
-	if appInstance.GetConfig().IsDebug {
-		appInstance.GetDBManager().SetDebug(true)
+// NewDBManager 解析两个数据库目标、开池、迁移，并注册 Master 的路由事件回调。
+func NewDBManager(lc fx.Lifecycle, ctx *app.Context, appInstance app.Application) (app.DBManager, error) {
+	// 1. 确定核心库的实际位置，再解析统计库。
+	cfg := appInstance.GetConfig()
+	if cfg.DB.Type == defs.DBTypeSQLite3 {
+		if path := conf.SQLiteDatabasePath(cfg.DB.DSN); path != "" {
+			if err := utils.EnsureDirectoryExists(path); err != nil {
+				logger.Logger(ctx).Warn("cannot prepare core database directory, keeping data in current directory")
+				cfg.DB.DSN = strings.Replace(cfg.DB.DSN, path, filepath.Base(path), 1)
+			}
+		}
 	}
-
-	switch appInstance.GetConfig().DB.Type {
-	case defs.DBTypeSQLite3:
-		if err := utils.EnsureDirectoryExists(appInstance.GetConfig().DB.DSN); err != nil {
-			logger.Logger(ctx).WithError(err).Warnf("ensure directory failed, data location: [%s], keep data in current directory",
-				appInstance.GetConfig().DB.DSN)
-			tmpCfg := appInstance.GetConfig()
-			tmpCfg.DB.DSN = filepath.Base(appInstance.GetConfig().DB.DSN)
-			appInstance.SetConfig(tmpCfg)
-			logger.Logger(ctx).Infof("new data location: [%s]", appInstance.GetConfig().DB.DSN)
-		}
-
-		if sqlitedb, err := gorm.Open(sqlite.Open(appInstance.GetConfig().DB.DSN), &gorm.Config{}); err != nil {
-			logger.Logger(ctx).Panic(err)
-		} else {
-			appInstance.GetDBManager().SetDB(defs.DBTypeSQLite3, defs.DBRoleDefault, sqlitedb)
-			logger.Logger(ctx).Infof("init database success, data location: [%s]", appInstance.GetConfig().DB.DSN)
-		}
-	case defs.DBTypeMysql:
-		if mysqlDB, err := gorm.Open(mysql.Open(appInstance.GetConfig().DB.DSN), &gorm.Config{}); err != nil {
-			logger.Logger(ctx).Panic(err)
-		} else {
-			appInstance.GetDBManager().SetDB(defs.DBTypeMysql, defs.DBRoleDefault, mysqlDB)
-			logger.Logger(ctx).Infof("init database success, data type: [%s]", "mysql")
-		}
-	case defs.DBTypePostgres:
-		if postgresDB, err := gorm.Open(postgres.Open(appInstance.GetConfig().DB.DSN), &gorm.Config{}); err != nil {
-			logger.Logger(ctx).Panic(err)
-		} else {
-			appInstance.GetDBManager().SetDB(defs.DBTypePostgres, defs.DBRoleDefault, postgresDB)
-			logger.Logger(ctx).Infof("init database success, data type: [%s]", "postgres")
-		}
-	default:
-		logger.Logger(ctx).Panicf("currently unsupported database type: %s", appInstance.GetConfig().DB.Type)
-	}
-
-	memoryDB, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	logTarget, err := conf.ResolveLogDatabase(cfg)
 	if err != nil {
-		logger.Logger(ctx).Panic(err)
+		return nil, err
 	}
-	appInstance.GetDBManager().SetDB(defs.DBTypeSQLite3, defs.DBRoleRam, memoryDB)
-	logger.Logger(ctx).Infof("init memory database success")
 
-	appInstance.GetDBManager().Init()
-	return mgr
+	// 2. 分别打开两个连接池，关闭初始化失败的连接。
+	sqlLogger := gormlogger.New(log.New(os.Stdout, "\r\n", log.LstdFlags), gormlogger.Config{
+		SlowThreshold: 200 * time.Millisecond, LogLevel: gormlogger.Warn, ParameterizedQueries: true,
+	})
+	coreTarget := conf.DatabaseTarget{Type: cfg.DB.Type, DSN: cfg.DB.DSN}
+	core, corePool, err := openDatabase("core", coreTarget, sqlLogger)
+	if err != nil {
+		return nil, err
+	}
+	logDB, logPool, err := openDatabase(defs.DBRoleLogDB, logTarget, sqlLogger)
+	if err != nil {
+		_ = corePool.Close()
+		return nil, err
+	}
+
+	// 3. 按角色迁移，成功后发布连接并登记退出清理。
+	manager := models.NewDBManager(coreTarget.Type)
+	manager.SetDB(coreTarget.Type, defs.DBRoleDefault, core)
+	manager.SetDB(logTarget.Type, defs.DBRoleLogDB, logDB)
+	if err := manager.InitSplit(); err != nil {
+		_ = logPool.Close()
+		_ = corePool.Close()
+		return nil, err
+	}
+	manager.SetDebug(cfg.IsDebug)
+	appInstance.SetConfig(cfg)
+	appInstance.SetDBManager(manager)
+	lc.Append(fx.Hook{OnStop: func(context.Context) error {
+		return errors.Join(logPool.Close(), corePool.Close())
+	}})
+	registerRouteEventPersistence(ctx, appInstance)
+	logger.Logger(ctx).Infof("initialized databases, core: %s, logdb: %s", coreTarget.Type, logTarget.Type)
+	return manager, nil
+}
+
+// openDatabase 按驱动打开连接，并应用连接池和 SQL 日志设置。
+func openDatabase(role string, target conf.DatabaseTarget, sqlLogger gormlogger.Interface) (*gorm.DB, *sql.DB, error) {
+	// 1. 选择驱动并准备 SQLite 文件目录。
+	var dialector gorm.Dialector
+	switch target.Type {
+	case defs.DBTypeSQLite3:
+		if path := conf.SQLiteDatabasePath(target.DSN); path != "" {
+			if err := utils.EnsureDirectoryExists(path); err != nil {
+				return nil, nil, fmt.Errorf("%s (%s): prepare database directory failed", role, target.Type)
+			}
+			if err := checkSQLiteV1Database(role, target); err != nil {
+				return nil, nil, err
+			}
+		}
+		dialector = sqlite.Open(target.DSN)
+	case defs.DBTypeMysql:
+		dialector = mysql.Open(target.DSN)
+	case defs.DBTypePostgres:
+		dialector = postgres.Open(target.DSN)
+	default:
+		return nil, nil, fmt.Errorf("%s: unsupported database driver", role)
+	}
+
+	// 2. 打开连接池，连接失败时只报告角色与驱动。
+	db, err := gorm.Open(dialector, &gorm.Config{Logger: sqlLogger.LogMode(gormlogger.Silent)})
+	if err != nil {
+		if db != nil {
+			if pool, poolErr := db.DB(); poolErr == nil {
+				_ = pool.Close()
+			}
+		}
+		return nil, nil, fmt.Errorf("%s (%s): open database failed", role, target.Type)
+	}
+	pool, err := db.DB()
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s (%s): get connection pool failed", role, target.Type)
+	}
+	if target.Type == defs.DBTypeSQLite3 {
+		pool.SetMaxOpenConns(1)
+	} else if err := checkV1Database(db, role, target); err != nil {
+		_ = pool.Close()
+		return nil, nil, err
+	}
+	db.Logger = sqlLogger
+	return db, pool, nil
+}
+
+// registerRouteEventPersistence 订阅路由状态翻动事件（RouteStateCache.OnChange）并落库为 WGRouteEvent。
+// 回调体内只做 DB I/O，不会同步触发同一 network 的重新 plan，符合 RouteStateCache 的 no-reentry 约束。
+func registerRouteEventPersistence(ctx *app.Context, appInstance app.Application) {
+	appInstance.GetRouteStateCache().OnChange(func(payload any) {
+		change, ok := payload.(*wg.RouteChange)
+		if !ok {
+			return
+		}
+		sum := models.RouteChangeSummary{}
+		for _, e := range change.AddedEdges {
+			sum.Added = append(sum.Added, models.EdgeRef{From: uint32(e.From), To: uint32(e.To)})
+		}
+		for _, e := range change.RemovedEdges {
+			sum.Removed = append(sum.Removed, models.EdgeRef{From: uint32(e.From), To: uint32(e.To)})
+		}
+		ev := &models.WGRouteEvent{
+			NetworkID:     change.NetworkID,
+			PlanHash:      change.PlanHash,
+			ChangeSummary: datatypes.NewJSONType(sum),
+		}
+		if err := dao.NewQuery(ctx).CreateRouteEvent(ev); err != nil {
+			logger.Logger(ctx).WithError(err).Warn("persist route event failed")
+		}
+
+		// Task 14: 变更推送——只是给防抖定时器上弦（time.AfterFunc），不会同步重入
+		// PlanAllowedIPsWithState/WithLock，符合本回调运行于 per-network 锁内的约束（见
+		// routeStateCache.EmitChange 的调用点：services/wg/route_state_cache.go）。
+		masterwg.DefaultNotifier.Notify(ctx, change.NetworkID)
+	})
 }
 
 func NewMasterTLSConfig(ctx *app.Context) *tls.Config {
@@ -191,78 +312,10 @@ func NewWSListener(ctx *app.Context, cfg conf.Config) *wsgrpc.WSListener {
 	return wsgrpc.NewWSListener("ws-listener", "wsgrpc", 100)
 }
 
-func NewWSGrpcHandler(ctx *app.Context, ws *wsgrpc.WSListener, upgrader *websocket.Upgrader) gin.HandlerFunc {
-	return wsgrpc.GinWSHandler(ws, upgrader)
-}
-
 func NewWSUpgrader(ctx *app.Context, cfg conf.Config) *websocket.Upgrader {
 	return &websocket.Upgrader{
 		CheckOrigin: func(r *http.Request) bool { return true },
 	}
-}
-
-func NewServerAPI(param struct {
-	fx.In
-	Ctx          *app.Context
-	ServerRouter *gin.Engine `name:"serverRouter"`
-}) app.Service {
-	l, err := net.Listen("tcp", conf.ServerAPIListenAddr(param.Ctx.GetApp().GetConfig()))
-	if err != nil {
-		logger.Logger(param.Ctx).WithError(err).Fatalf("failed to listen addr: %v", conf.ServerAPIListenAddr(param.Ctx.GetApp().GetConfig()))
-		return nil
-	}
-
-	return api.NewApiService(l, param.ServerRouter, true)
-}
-
-func NewServerCred(appInstance app.Application) credentials.TransportCredentials {
-	cfg := appInstance.GetConfig()
-	clientID := cfg.Client.ID
-	clientSecret := cfg.Client.Secret
-	ctx := context.Background()
-
-	cred, err := utils.TLSClientCertNoValidate(rpc.GetClientCert(appInstance, clientID, clientSecret, pb.ClientType_CLIENT_TYPE_FRPS))
-	if err != nil {
-		logger.Logger(ctx).WithError(err).Fatal("new tls client cert failed")
-	}
-	logger.Logger(ctx).Infof("new tls server cert success")
-
-	return cred
-}
-
-func NewClientCred(appInstance app.Application) credentials.TransportCredentials {
-	cfg := appInstance.GetConfig()
-	clientID := cfg.Client.ID
-	clientSecret := cfg.Client.Secret
-	ctx := context.Background()
-
-	cred, err := utils.TLSClientCertNoValidate(rpc.GetClientCert(appInstance, clientID, clientSecret, pb.ClientType_CLIENT_TYPE_FRPC))
-	if err != nil {
-		logger.Logger(ctx).WithError(err).Fatal("new tls client cert failed")
-	}
-	logger.Logger(ctx).Infof("new tls client cert success")
-
-	return cred
-}
-
-func NewDefaultServerConfig(ctx *app.Context) conf.Config {
-	appInstance := ctx.GetApp()
-
-	logger.Logger(ctx).Infof("init default internal server")
-
-	dao.NewMutation(ctx).InitDefaultServer(appInstance.GetConfig().Master.APIHost)
-	defaultServer, err := dao.NewQuery(ctx).GetDefaultServer()
-
-	if err != nil {
-		logger.Logger(ctx).WithError(err).Fatal("get default server failed")
-	}
-
-	tmpCfg := appInstance.GetConfig()
-	tmpCfg.Client.ID = defaultServer.ServerID
-	tmpCfg.Client.Secret = defaultServer.ConnectSecret
-	appInstance.SetConfig(tmpCfg)
-
-	return tmpCfg
 }
 
 const splitter = "\n--------------------------------------------\n"
@@ -277,60 +330,14 @@ func NewConfigPrinter(param struct {
 		ctx    = param.Ctx
 		config = param.Config
 	)
+	if config.DB.DSN != "" {
+		config.DB.DSN = "[redacted]"
+	}
+	if config.DB.LogDBDSN != "" {
+		config.DB.LogDBDSN = "[redacted]"
+	}
 	logger.Logger(ctx).Infof("%srunning config is: %s%s", splitter, config.PrintStr(), splitter)
 	logger.Logger(ctx).Infof("%scurrent version: \n%s%s", splitter, conf.GetVersion().String(), splitter)
-}
-
-func NewAutoJoin(param struct {
-	fx.In
-
-	Role       defs.AppRole
-	Ctx        *app.Context
-	Cfg        conf.Config `name:"argsPatchedConfig"`
-	CommonArgs CommonArgs
-}) conf.Config { // provide final config
-	var (
-		ctx          = param.Ctx
-		clientID     = param.Cfg.Client.ID
-		clientSecret = param.Cfg.Client.Secret
-		autoJoin     = false
-		appInstance  = param.Ctx.GetApp()
-	)
-
-	appInstance.SetConfig(param.Cfg)
-
-	if param.Role != defs.AppRole_Client {
-		return param.Cfg
-	}
-
-	// 用户不输入clientID和clientSecret时，使用autoJoin
-	if len(clientSecret) == 0 || len(clientID) == 0 {
-		if param.CommonArgs.JoinToken != nil && len(*param.CommonArgs.JoinToken) > 0 {
-			autoJoin = true
-		} else {
-			if len(clientSecret) == 0 {
-				logger.Logger(ctx).Fatal("client secret cannot be empty")
-			}
-
-			if len(clientID) == 0 {
-				logger.Logger(ctx).Fatal("client id cannot be empty")
-			}
-		}
-	}
-
-	if autoJoin {
-		logger.Logger(ctx).Infof("start to try join master, clientID: [%s], clientSecret: [%s]", clientID, clientSecret)
-		cli, err := JoinMaster(param.Cfg, param.CommonArgs)
-		if err != nil {
-			logger.Logger(ctx).Fatalf("join master failed: %s", err.Error())
-		}
-		logger.Logger(ctx).Infof("join master success, clientID: [%s], clientInfo: [%s]", cli.GetId(), cli.String())
-		tmpCfg := appInstance.GetConfig()
-		tmpCfg.Client.ID = cli.GetId()
-		tmpCfg.Client.Secret = cli.GetSecret()
-		appInstance.SetConfig(tmpCfg)
-	}
-	return appInstance.GetConfig()
 }
 
 func NewPermissionManager(param struct {
@@ -360,9 +367,6 @@ func NewEnforcer(param struct {
 }
 
 func NewWorkersManager(lx fx.Lifecycle, mgr app.WorkerExecManager, appInstance app.Application) app.WorkersManager {
-	if !appInstance.GetConfig().Client.Features.EnableFunctions {
-		return nil
-	}
 
 	workerMgr := workerd.NewWorkersManager()
 	appInstance.SetWorkersManager(workerMgr)
@@ -378,21 +382,18 @@ func NewWorkersManager(lx fx.Lifecycle, mgr app.WorkerExecManager, appInstance a
 	return workerMgr
 }
 
-func NewWorkerExecManager(cfg conf.Config, appInstance app.Application) app.WorkerExecManager {
-	if !appInstance.GetConfig().Client.Features.EnableFunctions {
-		return nil
+func NewWorkerExecManager(cfg conf.Config, appInstance app.Application) (app.WorkerExecManager, error) {
+
+	workerdBinaryPath := cfg.Agent.Worker.WorkerdBinaryPath
+	workerdWorkDir := cfg.Agent.Worker.WorkerdWorkDir
+
+	if err := os.MkdirAll(workerdWorkDir, os.ModePerm); err != nil {
+		return nil, fmt.Errorf("create worker directory: %w", err)
 	}
 
-	workerdBinPath := cfg.Client.Worker.WorkerdBinaryPath
-
-	if err := os.MkdirAll(cfg.Client.Worker.WorkerdWorkDir, os.ModePerm); err != nil {
-		logger.Logger(context.Background()).WithError(err).Fatalf("create work dir failed, path: [%s]", cfg.Client.Worker.WorkerdWorkDir)
-	}
-
-	mgr := workerd.NewExecManager(workerdBinPath,
-		[]string{"serve", "--watch", "--verbose"})
+	mgr := workerd.NewExecManager(workerdBinaryPath, nil)
 	appInstance.SetWorkerExecManager(mgr)
-	return mgr
+	return mgr, nil
 }
 
 func NewWireGuardManager(appInstance app.Application) app.WireGuardManager {

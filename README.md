@@ -1,8 +1,8 @@
-# FRP-Panel
+# FRP-Panel v0.2
 
-FRP-Panel is a visualization management dashboard for FRP, offering centralized configuration, unified credentials, dynamic scheduling, and edge Worker support—making NAT traversal and service exposure simpler, safer, and more efficient.
+Manage NAT traversal with frp, WireGuard mesh networking, and JavaScript Workers on your nodes from one web console.
 
-[Detailed Documentation (Wiki)](https://vaala.cat/frp-panel/en/) · [Development Blog](https://vaala.cat/posts/frp-panel-doc/) · [Screenshots & Videos](https://vaala.cat/frp-panel/en/screenshots) · QQ Group: 830620423
+[Quickstart](docs/en/v2/getting-started/quickstart.md) · [Development Blog](https://vaala.cat/posts/frp-panel-doc/) · [Screenshots & Videos](https://vaala.cat/frp-panel/en/screenshots) · QQ Group: 830620423
 
 > [WireGuard Multi-Hop Smart Networking Dev Notes](https://vaala.cat/posts/frp-panel-with-wireguard/) — includes a funny demo you can try.
 
@@ -14,27 +14,17 @@ English | [中文](./README_zh.md)
   </a>
 </div>
 
-## Key Advantages
+## Capabilities
 
-| Advantage               | Description                                                                 |
-|:-----------------------|:----------------------------------------------------------------------------|
-| Centralized Configuration | All client/server configs are managed by Master—no manual JSON editing       |
-| Multi-node Management     | Monitor and orchestrate any number of frpc (clients) and frps (servers)      |
-| Visual Interface          | Create, edit, and monitor tunnels and Workers via Web UI, with real-time logs and stats |
-| Simplified Credential Distribution | Auto-generate and distribute startup commands—no manual parameter passing |
-| Edge Worker Deployment    | Deploy custom Workers on Clients, expose them via Server, and adjust configs live via Master |
-| WireGuard Smart Networking | WireGuard over UDP/WebSocket with multi-hop routing, custom routes/topology, and latency + bandwidth-aware path selection |
-
-> Networking is currently in beta. Please share feedback.  
-> Networking requires at least one client with a public IP as a relay, and currently supports Linux systems only.
+- **frp tunneling.** Publish an internal website or TCP/UDP service over a tunnel. Configure and monitor tunnels in the console.
+- **WireGuard mesh networking.** Connect devices on different networks over an encrypted mesh with optional multi-hop relays and subnet routes.
+- **Edge Worker functions.** Run JavaScript functions on selected nodes and publish them as services through an frp gateway when needed.
+- **Unified node runtime.** Run `frp-panel agent` on each managed device and use the console to enroll it and enable the capabilities it needs.
 
 ## Architecture Overview
 
-![Architecture Diagram](./docs/public/images/arch.svg)
-
-1. **Master** – Centralized management and authentication; requires access from all Servers and Clients  
-2. **Server** – Public-facing entry point that handles traffic for Clients  
-3. **Client** – Internal proxy that supports deploying Workers and WireGuard mesh networking  
+- **Master** is the control plane and configuration center. It serves the web console and HTTP API on port `9881` by default and uses gRPC on port `9882` by default to push configuration and collect node status.
+- **Agent** is the unified runtime on each managed device. It can run a Gateway (FRPS), Connector (FRPC), WireGuard, and Workers as needed.
 
 ## Community & Sponsorship
 
@@ -67,4 +57,4 @@ Sponsored by [NodeSupport](https://github.com/NodeSeekDev/NodeSupport) / [DartNo
 
 ---
 
-For more deployment, usage, and configuration details, see the Wiki → [FRP-Panel Wiki](https://vaala.cat/frp-panel/en/)
+For existing v1 deployments, see [Upgrading from v1 and migrating your database](docs/en/v2/getting-started/migration.md) and the [legacy v1 docs](docs/en/quick-start.md).

@@ -2,6 +2,7 @@ package models
 
 import (
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/VaalaCat/frp-panel/pb"
@@ -20,7 +21,8 @@ type WorkerModel struct {
 type Worker struct {
 	*WorkerModel
 	*WorkerEntity
-	Clients []Client `gorm:"many2many:worker_clients;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
+	Agents  []Agent `gorm:"many2many:worker_agents;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`
+	Version int64   `gorm:"not null;default:0"`
 }
 
 type WorkerEntity struct {
@@ -73,6 +75,7 @@ func (w *Worker) FromPB(worker *pb.Worker) *Worker {
 	}
 
 	w.WorkerEntity = w.WorkerEntity.FromPB(worker)
+	w.Version = worker.GetVersion()
 	return w
 }
 
@@ -85,6 +88,12 @@ func (w *Worker) ToPB() *pb.Worker {
 	}
 
 	ret := w.WorkerEntity.ToPB()
+	ret.Version = w.Version
+	ret.AgentIds = make([]string, 0, len(w.Agents))
+	for _, agent := range w.Agents {
+		ret.AgentIds = append(ret.AgentIds, agent.AgentID)
+	}
+	sort.Strings(ret.AgentIds)
 	return ret
 }
 

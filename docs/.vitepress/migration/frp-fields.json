@@ -1,0 +1,708 @@
+{
+  "common": {
+    "auth": {
+      "additionalScopes": [
+        "string"
+      ],
+      "method": "string",
+      "oidc": {
+        "additionalEndpointParams": {
+          "$map": "string"
+        },
+        "audience": "string",
+        "clientID": "string",
+        "clientSecret": "string",
+        "insecureSkipVerify": "boolean",
+        "proxyURL": "string",
+        "scope": "string",
+        "tokenEndpointURL": "string",
+        "trustedCaFile": "string"
+      },
+      "token": "string",
+      "tokenSource": {
+        "file": {
+          "path": "string"
+        },
+        "type": "string"
+      }
+    },
+    "dnsServer": "string",
+    "featureGates": {
+      "$map": "boolean"
+    },
+    "includes": [
+      "string"
+    ],
+    "log": {
+      "disablePrintColor": "boolean",
+      "level": "string",
+      "maxDays": "integer",
+      "to": "string"
+    },
+    "loginFailExit": "boolean",
+    "metadatas": {
+      "$map": "string"
+    },
+    "natHoleStunServer": "string",
+    "serverAddr": "string",
+    "serverPort": "integer",
+    "start": [
+      "string"
+    ],
+    "transport": {
+      "connectServerLocalIP": "string",
+      "dialServerKeepalive": "integer",
+      "dialServerTimeout": "integer",
+      "heartbeatInterval": "integer",
+      "heartbeatTimeout": "integer",
+      "poolCount": "integer",
+      "protocol": "string",
+      "proxyURL": "string",
+      "quic": {
+        "keepalivePeriod": "integer",
+        "maxIdleTimeout": "integer",
+        "maxIncomingStreams": "integer"
+      },
+      "tcpMux": "boolean",
+      "tcpMuxKeepaliveInterval": "integer",
+      "tls": {
+        "certFile": "string",
+        "disableCustomTLSFirstByte": "boolean",
+        "enable": "boolean",
+        "keyFile": "string",
+        "serverName": "string",
+        "trustedCaFile": "string"
+      }
+    },
+    "udpPacketSize": "integer",
+    "user": "string",
+    "version": "string",
+    "virtualNet": {
+      "address": "string"
+    },
+    "webServer": {
+      "addr": "string",
+      "assetsDir": "string",
+      "password": "string",
+      "port": "integer",
+      "pprofEnable": "boolean",
+      "tls": {
+        "certFile": "string",
+        "keyFile": "string",
+        "serverName": "string",
+        "trustedCaFile": "string"
+      },
+      "user": "string"
+    }
+  },
+  "plugin": {
+    "http2http": {
+      "hostHeaderRewrite": "string",
+      "localAddr": "string",
+      "requestHeaders": {
+        "set": {
+          "$map": "string"
+        }
+      },
+      "type": "string"
+    },
+    "http2https": {
+      "hostHeaderRewrite": "string",
+      "localAddr": "string",
+      "requestHeaders": {
+        "set": {
+          "$map": "string"
+        }
+      },
+      "type": "string"
+    },
+    "http_proxy": {
+      "httpPassword": "string",
+      "httpUser": "string",
+      "type": "string"
+    },
+    "https2http": {
+      "crtPath": "string",
+      "enableHTTP2": "boolean",
+      "hostHeaderRewrite": "string",
+      "keyPath": "string",
+      "localAddr": "string",
+      "requestHeaders": {
+        "set": {
+          "$map": "string"
+        }
+      },
+      "type": "string"
+    },
+    "https2https": {
+      "crtPath": "string",
+      "enableHTTP2": "boolean",
+      "hostHeaderRewrite": "string",
+      "keyPath": "string",
+      "localAddr": "string",
+      "requestHeaders": {
+        "set": {
+          "$map": "string"
+        }
+      },
+      "type": "string"
+    },
+    "socks5": {
+      "password": "string",
+      "type": "string",
+      "username": "string"
+    },
+    "static_file": {
+      "httpPassword": "string",
+      "httpUser": "string",
+      "localPath": "string",
+      "stripPrefix": "string",
+      "type": "string"
+    },
+    "tls2raw": {
+      "crtPath": "string",
+      "keyPath": "string",
+      "localAddr": "string",
+      "type": "string"
+    },
+    "unix_domain_socket": {
+      "type": "string",
+      "unixPath": "string"
+    },
+    "virtual_net": {
+      "type": "string"
+    }
+  },
+  "proxy": {
+    "http": {
+      "annotations": {
+        "$map": "string"
+      },
+      "customDomains": [
+        "string"
+      ],
+      "healthCheck": {
+        "httpHeaders": [
+          {
+            "name": "string",
+            "value": "string"
+          }
+        ],
+        "intervalSeconds": "integer",
+        "maxFailed": "integer",
+        "path": "string",
+        "timeoutSeconds": "integer",
+        "type": "string"
+      },
+      "hostHeaderRewrite": "string",
+      "httpPassword": "string",
+      "httpUser": "string",
+      "loadBalancer": {
+        "group": "string",
+        "groupKey": "string"
+      },
+      "localIP": "string",
+      "localPort": "integer",
+      "locations": [
+        "string"
+      ],
+      "metadatas": {
+        "$map": "string"
+      },
+      "name": "string",
+      "plugin": {
+        "type": "string"
+      },
+      "requestHeaders": {
+        "set": {
+          "$map": "string"
+        }
+      },
+      "responseHeaders": {
+        "set": {
+          "$map": "string"
+        }
+      },
+      "routeByHTTPUser": "string",
+      "subdomain": "string",
+      "transport": {
+        "bandwidthLimit": "bandwidth",
+        "bandwidthLimitMode": "string",
+        "proxyProtocolVersion": "string",
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    },
+    "https": {
+      "annotations": {
+        "$map": "string"
+      },
+      "customDomains": [
+        "string"
+      ],
+      "healthCheck": {
+        "httpHeaders": [
+          {
+            "name": "string",
+            "value": "string"
+          }
+        ],
+        "intervalSeconds": "integer",
+        "maxFailed": "integer",
+        "path": "string",
+        "timeoutSeconds": "integer",
+        "type": "string"
+      },
+      "loadBalancer": {
+        "group": "string",
+        "groupKey": "string"
+      },
+      "localIP": "string",
+      "localPort": "integer",
+      "metadatas": {
+        "$map": "string"
+      },
+      "name": "string",
+      "plugin": {
+        "type": "string"
+      },
+      "subdomain": "string",
+      "transport": {
+        "bandwidthLimit": "bandwidth",
+        "bandwidthLimitMode": "string",
+        "proxyProtocolVersion": "string",
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    },
+    "stcp": {
+      "allowUsers": [
+        "string"
+      ],
+      "annotations": {
+        "$map": "string"
+      },
+      "healthCheck": {
+        "httpHeaders": [
+          {
+            "name": "string",
+            "value": "string"
+          }
+        ],
+        "intervalSeconds": "integer",
+        "maxFailed": "integer",
+        "path": "string",
+        "timeoutSeconds": "integer",
+        "type": "string"
+      },
+      "loadBalancer": {
+        "group": "string",
+        "groupKey": "string"
+      },
+      "localIP": "string",
+      "localPort": "integer",
+      "metadatas": {
+        "$map": "string"
+      },
+      "name": "string",
+      "plugin": {
+        "type": "string"
+      },
+      "secretKey": "string",
+      "transport": {
+        "bandwidthLimit": "bandwidth",
+        "bandwidthLimitMode": "string",
+        "proxyProtocolVersion": "string",
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    },
+    "sudp": {
+      "allowUsers": [
+        "string"
+      ],
+      "annotations": {
+        "$map": "string"
+      },
+      "healthCheck": {
+        "httpHeaders": [
+          {
+            "name": "string",
+            "value": "string"
+          }
+        ],
+        "intervalSeconds": "integer",
+        "maxFailed": "integer",
+        "path": "string",
+        "timeoutSeconds": "integer",
+        "type": "string"
+      },
+      "loadBalancer": {
+        "group": "string",
+        "groupKey": "string"
+      },
+      "localIP": "string",
+      "localPort": "integer",
+      "metadatas": {
+        "$map": "string"
+      },
+      "name": "string",
+      "plugin": {
+        "type": "string"
+      },
+      "secretKey": "string",
+      "transport": {
+        "bandwidthLimit": "bandwidth",
+        "bandwidthLimitMode": "string",
+        "proxyProtocolVersion": "string",
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    },
+    "tcp": {
+      "annotations": {
+        "$map": "string"
+      },
+      "healthCheck": {
+        "httpHeaders": [
+          {
+            "name": "string",
+            "value": "string"
+          }
+        ],
+        "intervalSeconds": "integer",
+        "maxFailed": "integer",
+        "path": "string",
+        "timeoutSeconds": "integer",
+        "type": "string"
+      },
+      "loadBalancer": {
+        "group": "string",
+        "groupKey": "string"
+      },
+      "localIP": "string",
+      "localPort": "integer",
+      "metadatas": {
+        "$map": "string"
+      },
+      "name": "string",
+      "plugin": {
+        "type": "string"
+      },
+      "remotePort": "integer",
+      "transport": {
+        "bandwidthLimit": "bandwidth",
+        "bandwidthLimitMode": "string",
+        "proxyProtocolVersion": "string",
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    },
+    "tcpmux": {
+      "annotations": {
+        "$map": "string"
+      },
+      "customDomains": [
+        "string"
+      ],
+      "healthCheck": {
+        "httpHeaders": [
+          {
+            "name": "string",
+            "value": "string"
+          }
+        ],
+        "intervalSeconds": "integer",
+        "maxFailed": "integer",
+        "path": "string",
+        "timeoutSeconds": "integer",
+        "type": "string"
+      },
+      "httpPassword": "string",
+      "httpUser": "string",
+      "loadBalancer": {
+        "group": "string",
+        "groupKey": "string"
+      },
+      "localIP": "string",
+      "localPort": "integer",
+      "metadatas": {
+        "$map": "string"
+      },
+      "multiplexer": "string",
+      "name": "string",
+      "plugin": {
+        "type": "string"
+      },
+      "routeByHTTPUser": "string",
+      "subdomain": "string",
+      "transport": {
+        "bandwidthLimit": "bandwidth",
+        "bandwidthLimitMode": "string",
+        "proxyProtocolVersion": "string",
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    },
+    "udp": {
+      "annotations": {
+        "$map": "string"
+      },
+      "healthCheck": {
+        "httpHeaders": [
+          {
+            "name": "string",
+            "value": "string"
+          }
+        ],
+        "intervalSeconds": "integer",
+        "maxFailed": "integer",
+        "path": "string",
+        "timeoutSeconds": "integer",
+        "type": "string"
+      },
+      "loadBalancer": {
+        "group": "string",
+        "groupKey": "string"
+      },
+      "localIP": "string",
+      "localPort": "integer",
+      "metadatas": {
+        "$map": "string"
+      },
+      "name": "string",
+      "plugin": {
+        "type": "string"
+      },
+      "remotePort": "integer",
+      "transport": {
+        "bandwidthLimit": "bandwidth",
+        "bandwidthLimitMode": "string",
+        "proxyProtocolVersion": "string",
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    },
+    "xtcp": {
+      "allowUsers": [
+        "string"
+      ],
+      "annotations": {
+        "$map": "string"
+      },
+      "healthCheck": {
+        "httpHeaders": [
+          {
+            "name": "string",
+            "value": "string"
+          }
+        ],
+        "intervalSeconds": "integer",
+        "maxFailed": "integer",
+        "path": "string",
+        "timeoutSeconds": "integer",
+        "type": "string"
+      },
+      "loadBalancer": {
+        "group": "string",
+        "groupKey": "string"
+      },
+      "localIP": "string",
+      "localPort": "integer",
+      "metadatas": {
+        "$map": "string"
+      },
+      "name": "string",
+      "natTraversal": {
+        "disableAssistedAddrs": "boolean"
+      },
+      "plugin": {
+        "type": "string"
+      },
+      "secretKey": "string",
+      "transport": {
+        "bandwidthLimit": "bandwidth",
+        "bandwidthLimitMode": "string",
+        "proxyProtocolVersion": "string",
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    }
+  },
+  "server": {
+    "allowPorts": [
+      {
+        "end": "integer",
+        "single": "integer",
+        "start": "integer"
+      }
+    ],
+    "auth": {
+      "additionalScopes": [
+        "string"
+      ],
+      "method": "string",
+      "oidc": {
+        "audience": "string",
+        "issuer": "string",
+        "skipExpiryCheck": "boolean",
+        "skipIssuerCheck": "boolean"
+      },
+      "token": "string",
+      "tokenSource": {
+        "file": {
+          "path": "string"
+        },
+        "type": "string"
+      }
+    },
+    "bindAddr": "string",
+    "bindPort": "integer",
+    "custom404Page": "string",
+    "detailedErrorsToClient": "boolean",
+    "enablePrometheus": "boolean",
+    "httpPlugins": [
+      {
+        "addr": "string",
+        "name": "string",
+        "ops": [
+          "string"
+        ],
+        "path": "string",
+        "tlsVerify": "boolean"
+      }
+    ],
+    "kcpBindPort": "integer",
+    "log": {
+      "disablePrintColor": "boolean",
+      "level": "string",
+      "maxDays": "integer",
+      "to": "string"
+    },
+    "maxPortsPerClient": "integer",
+    "natholeAnalysisDataReserveHours": "integer",
+    "proxyBindAddr": "string",
+    "quicBindPort": "integer",
+    "sshTunnelGateway": {
+      "authorizedKeysFile": "string",
+      "autoGenPrivateKeyPath": "string",
+      "bindPort": "integer",
+      "privateKeyFile": "string"
+    },
+    "subDomainHost": "string",
+    "tcpmuxHTTPConnectPort": "integer",
+    "tcpmuxPassthrough": "boolean",
+    "transport": {
+      "heartbeatTimeout": "integer",
+      "maxPoolCount": "integer",
+      "quic": {
+        "keepalivePeriod": "integer",
+        "maxIdleTimeout": "integer",
+        "maxIncomingStreams": "integer"
+      },
+      "tcpKeepalive": "integer",
+      "tcpMux": "boolean",
+      "tcpMuxKeepaliveInterval": "integer",
+      "tls": {
+        "certFile": "string",
+        "force": "boolean",
+        "keyFile": "string",
+        "serverName": "string",
+        "trustedCaFile": "string"
+      }
+    },
+    "udpPacketSize": "integer",
+    "userConnTimeout": "integer",
+    "version": "string",
+    "vhostHTTPPort": "integer",
+    "vhostHTTPSPort": "integer",
+    "vhostHTTPTimeout": "integer",
+    "webServer": {
+      "addr": "string",
+      "assetsDir": "string",
+      "password": "string",
+      "port": "integer",
+      "pprofEnable": "boolean",
+      "tls": {
+        "certFile": "string",
+        "keyFile": "string",
+        "serverName": "string",
+        "trustedCaFile": "string"
+      },
+      "user": "string"
+    }
+  },
+  "visitor": {
+    "stcp": {
+      "bindAddr": "string",
+      "bindPort": "integer",
+      "name": "string",
+      "plugin": {
+        "type": "string"
+      },
+      "secretKey": "string",
+      "serverName": "string",
+      "serverUser": "string",
+      "transport": {
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    },
+    "sudp": {
+      "bindAddr": "string",
+      "bindPort": "integer",
+      "name": "string",
+      "plugin": {
+        "type": "string"
+      },
+      "secretKey": "string",
+      "serverName": "string",
+      "serverUser": "string",
+      "transport": {
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    },
+    "xtcp": {
+      "bindAddr": "string",
+      "bindPort": "integer",
+      "fallbackTimeoutMs": "integer",
+      "fallbackTo": "string",
+      "keepTunnelOpen": "boolean",
+      "maxRetriesAnHour": "integer",
+      "minRetryInterval": "integer",
+      "name": "string",
+      "natTraversal": {
+        "disableAssistedAddrs": "boolean"
+      },
+      "plugin": {
+        "type": "string"
+      },
+      "protocol": "string",
+      "secretKey": "string",
+      "serverName": "string",
+      "serverUser": "string",
+      "transport": {
+        "useCompression": "boolean",
+        "useEncryption": "boolean"
+      },
+      "type": "string"
+    }
+  },
+  "visitorPlugin": {
+    "virtual_net": {
+      "destinationIP": "string",
+      "type": "string"
+    }
+  }
+}

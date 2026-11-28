@@ -2,14 +2,14 @@ package mux
 
 import (
 	"crypto/tls"
+	"errors"
 	"log"
 	"net"
 	"net/http"
 	"strings"
 	"time"
 
-	"golang.org/x/net/http2"
-	"golang.org/x/net/http2/h2c"
+	"google.golang.org/grpc"
 )
 
 type MuxServer interface {
@@ -18,43 +18,56 @@ type MuxServer interface {
 }
 
 type muxImpl struct {
-	srv *http.Server
-	lis net.Listener
-	tls bool
+	srv        *http.Server
+	grpcServer *grpc.Server
+	lis        net.Listener
+	tls        bool
 }
 
-func NewMux(grpcServer, apiServer http.Handler, lis net.Listener, creds *tls.Config) MuxServer {
+func NewMux(grpcServer *grpc.Server, apiServer http.Handler, lis net.Listener, creds *tls.Config) MuxServer {
 	tlsServer := grpcHandlerFunc(grpcServer, apiServer)
 	tlsServer.TLSConfig = creds
 	return &muxImpl{
-		srv: tlsServer,
-		lis: lis,
-		tls: creds != nil,
+		srv:        tlsServer,
+		grpcServer: grpcServer,
+		lis:        lis,
+		tls:        creds != nil,
 	}
 }
 
 func (m *muxImpl) Run() {
+	if m.lis == nil {
+		return
+	}
+	var err error
 	if m.tls {
-		if err := m.srv.ServeTLS(m.lis, "", ""); err != nil {
-			log.Fatal(err)
-		}
+		err = m.srv.ServeTLS(m.lis, "", "")
 	} else {
-		if err := m.srv.Serve(m.lis); err != nil {
-			log.Fatal(err)
-		}
+		err = m.srv.Serve(m.lis)
+	}
+	if err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {
+		log.Printf("mux server: %v", err)
 	}
 }
 
 func (m *muxImpl) Stop() {
+	_ = m.srv.Close()
+	m.grpcServer.Stop()
+	if m.lis != nil {
+		_ = m.lis.Close()
+	}
 }
 
 func grpcHandlerFunc(grpcServer http.Handler, httpHandler http.Handler) *http.Server {
-	return &http.Server{Handler: h2c.NewHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// fmt.Printf("proto major: %d,  %s , %s\n", r.ProtoMajor, r.RequestURI, r.Header.Get("Content-Type"))
+	protocols := &http.Protocols{}
+	protocols.SetHTTP1(true)
+	protocols.SetHTTP2(true)
+	protocols.SetUnencryptedHTTP2(true)
+	return &http.Server{Protocols: protocols, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.ProtoMajor == 2 && strings.Contains(r.Header.Get("Content-Type"), "application/grpc") {
 			grpcServer.ServeHTTP(w, r)
 		} else {
 			httpHandler.ServeHTTP(w, r)
 		}
-	}), &http2.Server{}), ReadHeaderTimeout: time.Second * 30}
+	}), ReadHeaderTimeout: time.Second * 30}
 }

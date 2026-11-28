@@ -1,7 +1,6 @@
 package master
 
 import (
-	"embed"
 	"io/fs"
 	"net/http"
 	"strings"
@@ -15,10 +14,14 @@ type embedFileSystem struct {
 }
 
 func (e embedFileSystem) Exists(prefix string, path string) bool {
-	_, err := e.Open(path)
-	return err == nil
+	file, err := e.Open(path)
+	if err != nil {
+		return false
+	}
+	_ = file.Close()
+	return true
 }
-func EmbedFolder(fsEmbed embed.FS, targetPath string) static.ServeFileSystem {
+func EmbedFolder(fsEmbed fs.FS, targetPath string) static.ServeFileSystem {
 	fsys, err := fs.Sub(fsEmbed, targetPath)
 	if err != nil {
 		panic(err)
@@ -28,24 +31,26 @@ func EmbedFolder(fsEmbed embed.FS, targetPath string) static.ServeFileSystem {
 	}
 }
 
-func HandleStaticFile(f embed.FS, router *gin.Engine) {
+func HandleStaticFile(f fs.FS, router *gin.Engine) {
 	root := EmbedFolder(f, "out")
-	router.Use(static.Serve("/", root))
 	staticServer := static.Serve("/", root)
-	router.NoRoute(func(c *gin.Context) {
-		if c.Request.Method == http.MethodGet &&
-			!strings.ContainsRune(c.Request.URL.Path, '.') &&
-			!strings.HasPrefix(c.Request.URL.Path, "/v1/") {
-			if strings.HasSuffix(c.Request.URL.Path, "/") {
-				c.Request.URL.Path += "index.html"
-				staticServer(c)
-				return
-			}
-			if !strings.HasSuffix(c.Request.URL.Path, ".html") {
-				c.Request.URL.Path += ".html"
-				staticServer(c)
-				return
-			}
+	router.Use(func(c *gin.Context) {
+		if c.Request.Method == http.MethodGet && c.FullPath() == "" && !isAPIPath(c.Request.URL.Path) {
+			staticServer(c)
 		}
 	})
+	router.NoRoute(func(c *gin.Context) {
+		path := c.Request.URL.Path
+		if c.Request.Method != http.MethodGet || isAPIPath(path) ||
+			strings.HasPrefix(path, "/assets/") || strings.ContainsRune(path, '.') {
+			c.String(http.StatusNotFound, "404 page not found")
+			return
+		}
+		c.Request.URL.Path = "/"
+		staticServer(c)
+	})
+}
+
+func isAPIPath(path string) bool {
+	return path == "/api" || strings.HasPrefix(path, "/api/")
 }

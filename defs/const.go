@@ -21,6 +21,8 @@ const (
 	ErrKey              = "err"
 	UserInfoKey         = "x-vaala-userinfo"
 	FRPClientIDKey      = "x-vaala-frp-client-id"
+
+	TunnelWebSocketCloseWriteControl = "frp-panel.tunnel.close-write.v1"
 )
 
 const (
@@ -50,22 +52,10 @@ const (
 )
 
 const (
-	CliTypeServer = "server"
-	CliTypeClient = "client"
-)
-
-type AppRole string
-
-const (
-	AppRole_Client AppRole = CliTypeClient
-	AppRole_Server AppRole = CliTypeServer
-	AppRole_Master AppRole = "master"
-)
-
-const (
-	DefaultServerID    = "default"
 	DefaultAdminUserID = 1
-	DefaultServiceName = "frpp"
+	MasterServiceName  = "frpp-master-v02"
+	AgentServiceName   = "frpp-agent-v02"
+	DefaultRPCWSPath   = "/api/v2/wsgrpc"
 )
 
 const (
@@ -74,10 +64,7 @@ const (
 )
 
 const (
-	PullConfigDuration           = 30 * time.Second
-	PushProxyInfoDuration        = 30 * time.Second
-	PullClientWorkersDuration    = 30 * time.Second
-	PullClientWireGuardsDuration = 30 * time.Second
+	PullConfigDuration = 30 * time.Second
 
 	ReportWireGuardRuntimeInfoDuration = 60 * time.Second
 
@@ -85,22 +72,13 @@ const (
 )
 
 const (
-	CurEnvPath         = ".env"
-	SysEnvPath         = "/etc/frpp/.env"
-	EnvClientID        = "CLIENT_ID"
-	EnvClientSecret    = "CLIENT_SECRET"
-	EnvMasterRPCHost   = "MASTER_RPC_HOST"
-	EnvMasterAPIHost   = "MASTER_API_HOST"
-	EnvMasterRPCPort   = "MASTER_RPC_PORT"
-	EnvMasterAPIPort   = "MASTER_API_PORT"
-	EnvMasterAPIScheme = "MASTER_API_SCHEME"
-	EnvClientAPIUrl    = "CLIENT_API_URL"
-	EnvClientRPCUrl    = "CLIENT_RPC_URL"
+	CurEnvPath = ".env"
+	SysEnvPath = "/etc/frpp-v02/.env"
 )
 
 const (
 	DBRoleDefault = "default"
-	DBRoleRam     = "ram"
+	DBRoleLogDB   = "logdb"
 )
 
 const (
@@ -121,7 +99,7 @@ const (
 	DefaultNodeName       = "default"
 	DefaultExternalPath   = "/"
 	DefaultEntry          = "entry.js"
-	DefaultSocketTemplate = "unix-abstract:/tmp/frpp-worker-%s.sock"
+	DefaultSocketTemplate = "unix-abstract:/tmp/frpp-v02-worker-%s.sock"
 	DefaultCode           = `export default {
   async fetch(req, env) {
     try {
@@ -203,4 +181,15 @@ const VaalaMagicBytesCookie = uint32(1630367849)
 
 const (
 	DefaultWSHandlerPath = "/api/x-vaala-transport/ws"
+)
+
+const (
+	// WireGuard 后端类型与成员类型(spec §3 两个正交维度)
+	WGBackendEmbedded = "embedded"
+	WGBackendKernel   = "kernel"
+	WGMemberManaged   = "managed"
+	WGMemberExternal  = "external"
+	// 传输能力名(与 multibind.TransportNameForEndpoint 的返回值、TransportStats key 一致)
+	TransportUDP = "udp"
+	TransportWS  = "ws"
 )

@@ -5,7 +5,7 @@ package workerd
 import (
 	"context"
 	"os/exec"
-	"syscall"
+	"slices"
 	"time"
 
 	"github.com/VaalaCat/frp-panel/services/app"
@@ -14,100 +14,82 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
+type workerCommand struct {
+	cancel context.CancelFunc
+	done   chan struct{}
+}
+
 type workerExecManager struct {
-	//用于外层循坏的退出
-	signMap *utils.SyncMap[string, bool]
-	//用于执行cancel函数
-	chanMap *utils.SyncMap[string, chan struct{}]
+	commands utils.SyncMap[string, *workerCommand]
 	// 可执行文件路径
 	binaryPath string
 	// 默认参数
 	defaultArgs []string
 }
 
-// var ExecManager *execManager
-
+// NewExecManager 配置 workerd 的可执行文件和启动参数。
 func NewExecManager(binPath string, defaultArgs []string) app.WorkerExecManager {
-
+	// 1. 配置启动命令。
 	if len(defaultArgs) == 0 {
-		defaultArgs = []string{"--watch", "--verbose"}
+		defaultArgs = []string{"serve", "--verbose"}
 	}
 
 	return &workerExecManager{
-		signMap:     new(utils.SyncMap[string, bool]),
-		chanMap:     new(utils.SyncMap[string, chan struct{}]),
 		binaryPath:  binPath,
 		defaultArgs: defaultArgs,
 	}
 }
 
+// RunCmd 启动 Worker 进程，并在进程意外退出后重启。
 func (m *workerExecManager) RunCmd(uid string, cwd string, argv []string) {
-	ctx := context.Background()
-	logger.Logger(context.Background()).Infof("start to run command, command id: [%s], argv: %s", uid, utils.MarshalForJson(argv))
-	if _, ok := m.chanMap.Load(uid); ok {
+	// 1. 按 Worker ID 登记本次命令。
+	ctx, cancel := context.WithCancel(context.Background())
+	command := &workerCommand{cancel: cancel, done: make(chan struct{})}
+	if _, loaded := m.commands.LoadOrStore(uid, command); loaded {
+		cancel()
 		logger.Logger(ctx).Infof("command id: [%s] is already running, ignore", uid)
 		return
 	}
 
-	c := make(chan struct{})
-	m.chanMap.Store(uid, c)
-
-	ctx, cancel := context.WithCancel(context.Background())
-
-	go func(ctx context.Context, uid string, argv []string, m *workerExecManager) {
-		defer func(uid string, m *workerExecManager) {
-			m.signMap.Delete(uid)
-		}(uid, m)
-
+	// 2. 运行进程；停止后移除命令记录并通知等待方。
+	args := slices.Concat(m.defaultArgs, argv)
+	go func() {
+		defer func() {
+			m.commands.Delete(uid)
+			close(command.done)
+		}()
 		logger.Logger(ctx).Infof("command id: [%s] is running!", uid)
-
 		for {
-			args := []string{}
-
-			args = append(args, m.defaultArgs...)
-			args = append(args, argv...)
-
 			cmd := exec.CommandContext(ctx, m.binaryPath, args...)
 			cmd.Dir = cwd
-			cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: false}
 			cmd.Stdout = logger.LoggerWriter("workerd", logrus.InfoLevel)
 			cmd.Stderr = logger.LoggerWriter("workerd", logrus.ErrorLevel)
-			if err := cmd.Run(); err != nil {
+			if err := cmd.Run(); err != nil && ctx.Err() == nil {
 				logger.Logger(ctx).WithError(err).Errorf("command id: [%s] run failed, binary path: [%s], args: %s", uid, m.binaryPath, utils.MarshalForJson(args))
 			}
 
-			if exit, ok := m.signMap.Load(uid); ok && exit {
+			select {
+			case <-ctx.Done():
 				return
+			case <-time.After(3 * time.Second):
 			}
-			time.Sleep(3 * time.Second)
 		}
-	}(ctx, uid, argv, m)
-
-	go func(cancel context.CancelFunc, uid string, m *workerExecManager) {
-		defer func(uid string, m *workerExecManager) {
-			m.chanMap.Delete(uid)
-		}(uid, m)
-
-		if channel, ok := m.chanMap.Load(uid); ok {
-			<-channel
-			m.signMap.Store(uid, true)
-			cancel()
-			return
-		} else {
-			logger.Logger(ctx).Errorf("command id: [%s] is not running!", uid)
-			return
-		}
-	}(cancel, uid, m)
+	}()
 }
 
+// ExitCmd 停止 Worker 并等待进程退出、命令记录清理完成。
 func (m *workerExecManager) ExitCmd(uid string) {
-	if channel, ok := m.chanMap.Load(uid); ok {
-		channel <- struct{}{}
+	// 1. 取消命令并等待监督循环结束。
+	if command, ok := m.commands.Load(uid); ok {
+		command.cancel()
+		<-command.done
 	}
 }
 
+// ExitAllCmd 停止所有已登记的 Worker。
 func (m *workerExecManager) ExitAllCmd() {
-	for uid := range m.chanMap.ToMap() {
+	// 1. 按 Worker ID 逐个停止。
+	for _, uid := range m.commands.Keys() {
 		m.ExitCmd(uid)
 	}
 }

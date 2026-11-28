@@ -1,0 +1,19 @@
+{
+  "source_commit": "1a58b856d7de19de8669b7072872986d2fa1604a",
+  "database_sha256": "8ca90565b3c6f63446755ff4bf0cfe8900ec830908dc1cb891519f7c51359a64",
+  "counts": {
+    "casbin_rule": 3,
+    "clients": 5,
+    "endpoints": 2,
+    "networks": 1,
+    "proxy_config": 4,
+    "servers": 2,
+    "user_group_memberships": 2,
+    "user_groups": 1,
+    "users": 2,
+    "wireguard_links": 2,
+    "wireguards": 2,
+    "worker_clients": 2,
+    "workers": 1
+  }
+}

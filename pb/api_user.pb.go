@@ -110,10 +110,11 @@ func (x *GetUserInfoResponse) GetUserInfo() *User {
 }
 
 type UpdateUserInfoRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserInfo      *User                  `protobuf:"bytes,1,opt,name=user_info,json=userInfo,proto3,oneof" json:"user_info,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	UserInfo        *User                  `protobuf:"bytes,1,opt,name=user_info,json=userInfo,proto3,oneof" json:"user_info,omitempty"`
+	CurrentPassword *string                `protobuf:"bytes,2,opt,name=current_password,json=currentPassword,proto3,oneof" json:"current_password,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateUserInfoRequest) Reset() {
@@ -151,6 +152,13 @@ func (x *UpdateUserInfoRequest) GetUserInfo() *User {
 		return x.UserInfo
 	}
 	return nil
+}
+
+func (x *UpdateUserInfoRequest) GetCurrentPassword() string {
+	if x != nil && x.CurrentPassword != nil {
+		return *x.CurrentPassword
+	}
+	return ""
 }
 
 type UpdateUserInfoResponse struct {
@@ -234,23 +242,22 @@ func (*GetPlatformInfoRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetPlatformInfoResponse struct {
-	state                   protoimpl.MessageState `protogen:"open.v1"`
-	Status                  *Status                `protobuf:"bytes,1,opt,name=status,proto3,oneof" json:"status,omitempty"`
-	TotalClientCount        int32                  `protobuf:"varint,2,opt,name=total_client_count,json=totalClientCount,proto3" json:"total_client_count,omitempty"`
-	TotalServerCount        int32                  `protobuf:"varint,3,opt,name=total_server_count,json=totalServerCount,proto3" json:"total_server_count,omitempty"`
-	UnconfiguredClientCount int32                  `protobuf:"varint,4,opt,name=unconfigured_client_count,json=unconfiguredClientCount,proto3" json:"unconfigured_client_count,omitempty"`
-	UnconfiguredServerCount int32                  `protobuf:"varint,5,opt,name=unconfigured_server_count,json=unconfiguredServerCount,proto3" json:"unconfigured_server_count,omitempty"`
-	ConfiguredClientCount   int32                  `protobuf:"varint,6,opt,name=configured_client_count,json=configuredClientCount,proto3" json:"configured_client_count,omitempty"`
-	ConfiguredServerCount   int32                  `protobuf:"varint,7,opt,name=configured_server_count,json=configuredServerCount,proto3" json:"configured_server_count,omitempty"`
-	MasterRpcHost           string                 `protobuf:"bytes,8,opt,name=master_rpc_host,json=masterRpcHost,proto3" json:"master_rpc_host,omitempty"`
-	MasterRpcPort           int32                  `protobuf:"varint,9,opt,name=master_rpc_port,json=masterRpcPort,proto3" json:"master_rpc_port,omitempty"`
-	MasterApiPort           int32                  `protobuf:"varint,10,opt,name=master_api_port,json=masterApiPort,proto3" json:"master_api_port,omitempty"`
-	MasterApiScheme         string                 `protobuf:"bytes,11,opt,name=master_api_scheme,json=masterApiScheme,proto3" json:"master_api_scheme,omitempty"`
-	ClientRpcUrl            string                 `protobuf:"bytes,12,opt,name=client_rpc_url,json=clientRpcUrl,proto3" json:"client_rpc_url,omitempty"`
-	ClientApiUrl            string                 `protobuf:"bytes,13,opt,name=client_api_url,json=clientApiUrl,proto3" json:"client_api_url,omitempty"`
-	GithubProxyUrl          string                 `protobuf:"bytes,14,opt,name=github_proxy_url,json=githubProxyUrl,proto3" json:"github_proxy_url,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Status              *Status                `protobuf:"bytes,1,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	MasterRpcHost       string                 `protobuf:"bytes,8,opt,name=master_rpc_host,json=masterRpcHost,proto3" json:"master_rpc_host,omitempty"`
+	MasterRpcPort       int32                  `protobuf:"varint,9,opt,name=master_rpc_port,json=masterRpcPort,proto3" json:"master_rpc_port,omitempty"`
+	MasterApiPort       int32                  `protobuf:"varint,10,opt,name=master_api_port,json=masterApiPort,proto3" json:"master_api_port,omitempty"`
+	MasterApiScheme     string                 `protobuf:"bytes,11,opt,name=master_api_scheme,json=masterApiScheme,proto3" json:"master_api_scheme,omitempty"`
+	GithubProxyUrl      string                 `protobuf:"bytes,14,opt,name=github_proxy_url,json=githubProxyUrl,proto3" json:"github_proxy_url,omitempty"`
+	TotalAgentCount     int64                  `protobuf:"varint,15,opt,name=total_agent_count,json=totalAgentCount,proto3" json:"total_agent_count,omitempty"`
+	TotalFrpClientCount int64                  `protobuf:"varint,16,opt,name=total_frp_client_count,json=totalFrpClientCount,proto3" json:"total_frp_client_count,omitempty"`
+	TotalFrpServerCount int64                  `protobuf:"varint,17,opt,name=total_frp_server_count,json=totalFrpServerCount,proto3" json:"total_frp_server_count,omitempty"`
+	BoundFrpClientCount int64                  `protobuf:"varint,18,opt,name=bound_frp_client_count,json=boundFrpClientCount,proto3" json:"bound_frp_client_count,omitempty"`
+	BoundFrpServerCount int64                  `protobuf:"varint,19,opt,name=bound_frp_server_count,json=boundFrpServerCount,proto3" json:"bound_frp_server_count,omitempty"`
+	AgentRpcUrl         string                 `protobuf:"bytes,20,opt,name=agent_rpc_url,json=agentRpcUrl,proto3" json:"agent_rpc_url,omitempty"`
+	AgentApiUrl         string                 `protobuf:"bytes,21,opt,name=agent_api_url,json=agentApiUrl,proto3" json:"agent_api_url,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *GetPlatformInfoResponse) Reset() {
@@ -290,48 +297,6 @@ func (x *GetPlatformInfoResponse) GetStatus() *Status {
 	return nil
 }
 
-func (x *GetPlatformInfoResponse) GetTotalClientCount() int32 {
-	if x != nil {
-		return x.TotalClientCount
-	}
-	return 0
-}
-
-func (x *GetPlatformInfoResponse) GetTotalServerCount() int32 {
-	if x != nil {
-		return x.TotalServerCount
-	}
-	return 0
-}
-
-func (x *GetPlatformInfoResponse) GetUnconfiguredClientCount() int32 {
-	if x != nil {
-		return x.UnconfiguredClientCount
-	}
-	return 0
-}
-
-func (x *GetPlatformInfoResponse) GetUnconfiguredServerCount() int32 {
-	if x != nil {
-		return x.UnconfiguredServerCount
-	}
-	return 0
-}
-
-func (x *GetPlatformInfoResponse) GetConfiguredClientCount() int32 {
-	if x != nil {
-		return x.ConfiguredClientCount
-	}
-	return 0
-}
-
-func (x *GetPlatformInfoResponse) GetConfiguredServerCount() int32 {
-	if x != nil {
-		return x.ConfiguredServerCount
-	}
-	return 0
-}
-
 func (x *GetPlatformInfoResponse) GetMasterRpcHost() string {
 	if x != nil {
 		return x.MasterRpcHost
@@ -360,20 +325,6 @@ func (x *GetPlatformInfoResponse) GetMasterApiScheme() string {
 	return ""
 }
 
-func (x *GetPlatformInfoResponse) GetClientRpcUrl() string {
-	if x != nil {
-		return x.ClientRpcUrl
-	}
-	return ""
-}
-
-func (x *GetPlatformInfoResponse) GetClientApiUrl() string {
-	if x != nil {
-		return x.ClientApiUrl
-	}
-	return ""
-}
-
 func (x *GetPlatformInfoResponse) GetGithubProxyUrl() string {
 	if x != nil {
 		return x.GithubProxyUrl
@@ -381,43 +332,1024 @@ func (x *GetPlatformInfoResponse) GetGithubProxyUrl() string {
 	return ""
 }
 
+func (x *GetPlatformInfoResponse) GetTotalAgentCount() int64 {
+	if x != nil {
+		return x.TotalAgentCount
+	}
+	return 0
+}
+
+func (x *GetPlatformInfoResponse) GetTotalFrpClientCount() int64 {
+	if x != nil {
+		return x.TotalFrpClientCount
+	}
+	return 0
+}
+
+func (x *GetPlatformInfoResponse) GetTotalFrpServerCount() int64 {
+	if x != nil {
+		return x.TotalFrpServerCount
+	}
+	return 0
+}
+
+func (x *GetPlatformInfoResponse) GetBoundFrpClientCount() int64 {
+	if x != nil {
+		return x.BoundFrpClientCount
+	}
+	return 0
+}
+
+func (x *GetPlatformInfoResponse) GetBoundFrpServerCount() int64 {
+	if x != nil {
+		return x.BoundFrpServerCount
+	}
+	return 0
+}
+
+func (x *GetPlatformInfoResponse) GetAgentRpcUrl() string {
+	if x != nil {
+		return x.AgentRpcUrl
+	}
+	return ""
+}
+
+func (x *GetPlatformInfoResponse) GetAgentApiUrl() string {
+	if x != nil {
+		return x.AgentApiUrl
+	}
+	return ""
+}
+
+type OverviewTrafficBucket struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Day           string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	ProxyType     string                 `protobuf:"bytes,2,opt,name=proxy_type,json=proxyType,proto3" json:"proxy_type,omitempty"`
+	TrafficIn     int64                  `protobuf:"varint,3,opt,name=traffic_in,json=trafficIn,proto3" json:"traffic_in,omitempty"`
+	TrafficOut    int64                  `protobuf:"varint,4,opt,name=traffic_out,json=trafficOut,proto3" json:"traffic_out,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OverviewTrafficBucket) Reset() {
+	*x = OverviewTrafficBucket{}
+	mi := &file_api_user_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewTrafficBucket) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewTrafficBucket) ProtoMessage() {}
+
+func (x *OverviewTrafficBucket) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewTrafficBucket.ProtoReflect.Descriptor instead.
+func (*OverviewTrafficBucket) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *OverviewTrafficBucket) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *OverviewTrafficBucket) GetProxyType() string {
+	if x != nil {
+		return x.ProxyType
+	}
+	return ""
+}
+
+func (x *OverviewTrafficBucket) GetTrafficIn() int64 {
+	if x != nil {
+		return x.TrafficIn
+	}
+	return 0
+}
+
+func (x *OverviewTrafficBucket) GetTrafficOut() int64 {
+	if x != nil {
+		return x.TrafficOut
+	}
+	return 0
+}
+
+type OverviewTopService struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ProxyName        string                 `protobuf:"bytes,1,opt,name=proxy_name,json=proxyName,proto3" json:"proxy_name,omitempty"`
+	ProxyType        string                 `protobuf:"bytes,2,opt,name=proxy_type,json=proxyType,proto3" json:"proxy_type,omitempty"`
+	TrafficIn        int64                  `protobuf:"varint,3,opt,name=traffic_in,json=trafficIn,proto3" json:"traffic_in,omitempty"`
+	TrafficOut       int64                  `protobuf:"varint,4,opt,name=traffic_out,json=trafficOut,proto3" json:"traffic_out,omitempty"`
+	FrpClientProxyId *string                `protobuf:"bytes,5,opt,name=frp_client_proxy_id,json=frpClientProxyId,proto3,oneof" json:"frp_client_proxy_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *OverviewTopService) Reset() {
+	*x = OverviewTopService{}
+	mi := &file_api_user_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewTopService) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewTopService) ProtoMessage() {}
+
+func (x *OverviewTopService) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewTopService.ProtoReflect.Descriptor instead.
+func (*OverviewTopService) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *OverviewTopService) GetProxyName() string {
+	if x != nil {
+		return x.ProxyName
+	}
+	return ""
+}
+
+func (x *OverviewTopService) GetProxyType() string {
+	if x != nil {
+		return x.ProxyType
+	}
+	return ""
+}
+
+func (x *OverviewTopService) GetTrafficIn() int64 {
+	if x != nil {
+		return x.TrafficIn
+	}
+	return 0
+}
+
+func (x *OverviewTopService) GetTrafficOut() int64 {
+	if x != nil {
+		return x.TrafficOut
+	}
+	return 0
+}
+
+func (x *OverviewTopService) GetFrpClientProxyId() string {
+	if x != nil && x.FrpClientProxyId != nil {
+		return *x.FrpClientProxyId
+	}
+	return ""
+}
+
+type GetOverviewTrafficResponse struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Status        *Status                  `protobuf:"bytes,1,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	StartDay      string                   `protobuf:"bytes,2,opt,name=start_day,json=startDay,proto3" json:"start_day,omitempty"`
+	EndDay        string                   `protobuf:"bytes,3,opt,name=end_day,json=endDay,proto3" json:"end_day,omitempty"`
+	Buckets       []*OverviewTrafficBucket `protobuf:"bytes,4,rep,name=buckets,proto3" json:"buckets,omitempty"`
+	TopServices   []*OverviewTopService    `protobuf:"bytes,5,rep,name=top_services,json=topServices,proto3" json:"top_services,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOverviewTrafficResponse) Reset() {
+	*x = GetOverviewTrafficResponse{}
+	mi := &file_api_user_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOverviewTrafficResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOverviewTrafficResponse) ProtoMessage() {}
+
+func (x *GetOverviewTrafficResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOverviewTrafficResponse.ProtoReflect.Descriptor instead.
+func (*GetOverviewTrafficResponse) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetOverviewTrafficResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *GetOverviewTrafficResponse) GetStartDay() string {
+	if x != nil {
+		return x.StartDay
+	}
+	return ""
+}
+
+func (x *GetOverviewTrafficResponse) GetEndDay() string {
+	if x != nil {
+		return x.EndDay
+	}
+	return ""
+}
+
+func (x *GetOverviewTrafficResponse) GetBuckets() []*OverviewTrafficBucket {
+	if x != nil {
+		return x.Buckets
+	}
+	return nil
+}
+
+func (x *GetOverviewTrafficResponse) GetTopServices() []*OverviewTopService {
+	if x != nil {
+		return x.TopServices
+	}
+	return nil
+}
+
+type OverviewClient struct {
+	state         protoimpl.MessageState       `protogen:"open.v1"`
+	FrpClientId   string                       `protobuf:"bytes,1,opt,name=frp_client_id,json=frpClientId,proto3" json:"frp_client_id,omitempty"`
+	AgentId       *string                      `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3,oneof" json:"agent_id,omitempty"`
+	Version       int64                        `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	Report        *GetFRPClientRuntimeResponse `protobuf:"bytes,4,opt,name=report,proto3" json:"report,omitempty"`
+	FrpServerId   *string                      `protobuf:"bytes,5,opt,name=frp_server_id,json=frpServerId,proto3,oneof" json:"frp_server_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OverviewClient) Reset() {
+	*x = OverviewClient{}
+	mi := &file_api_user_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewClient) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewClient) ProtoMessage() {}
+
+func (x *OverviewClient) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewClient.ProtoReflect.Descriptor instead.
+func (*OverviewClient) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *OverviewClient) GetFrpClientId() string {
+	if x != nil {
+		return x.FrpClientId
+	}
+	return ""
+}
+
+func (x *OverviewClient) GetAgentId() string {
+	if x != nil && x.AgentId != nil {
+		return *x.AgentId
+	}
+	return ""
+}
+
+func (x *OverviewClient) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *OverviewClient) GetReport() *GetFRPClientRuntimeResponse {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+func (x *OverviewClient) GetFrpServerId() string {
+	if x != nil && x.FrpServerId != nil {
+		return *x.FrpServerId
+	}
+	return ""
+}
+
+type OverviewServer struct {
+	state         protoimpl.MessageState       `protogen:"open.v1"`
+	FrpServerId   string                       `protobuf:"bytes,1,opt,name=frp_server_id,json=frpServerId,proto3" json:"frp_server_id,omitempty"`
+	AgentId       *string                      `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3,oneof" json:"agent_id,omitempty"`
+	Version       int64                        `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	Report        *GetFRPServerRuntimeResponse `protobuf:"bytes,4,opt,name=report,proto3" json:"report,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OverviewServer) Reset() {
+	*x = OverviewServer{}
+	mi := &file_api_user_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewServer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewServer) ProtoMessage() {}
+
+func (x *OverviewServer) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewServer.ProtoReflect.Descriptor instead.
+func (*OverviewServer) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *OverviewServer) GetFrpServerId() string {
+	if x != nil {
+		return x.FrpServerId
+	}
+	return ""
+}
+
+func (x *OverviewServer) GetAgentId() string {
+	if x != nil && x.AgentId != nil {
+		return *x.AgentId
+	}
+	return ""
+}
+
+func (x *OverviewServer) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *OverviewServer) GetReport() *GetFRPServerRuntimeResponse {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+type OverviewLoadBucket struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	BucketMs            int64                  `protobuf:"varint,1,opt,name=bucket_ms,json=bucketMs,proto3" json:"bucket_ms,omitempty"`
+	CpuCoresUsed        *float64               `protobuf:"fixed64,2,opt,name=cpu_cores_used,json=cpuCoresUsed,proto3,oneof" json:"cpu_cores_used,omitempty"`
+	CpuCoresTotal       *uint64                `protobuf:"varint,3,opt,name=cpu_cores_total,json=cpuCoresTotal,proto3,oneof" json:"cpu_cores_total,omitempty"`
+	MemoryUsedBytes     *uint64                `protobuf:"varint,4,opt,name=memory_used_bytes,json=memoryUsedBytes,proto3,oneof" json:"memory_used_bytes,omitempty"`
+	MemoryTotalBytes    *uint64                `protobuf:"varint,5,opt,name=memory_total_bytes,json=memoryTotalBytes,proto3,oneof" json:"memory_total_bytes,omitempty"`
+	DiskUsedBytes       *uint64                `protobuf:"varint,6,opt,name=disk_used_bytes,json=diskUsedBytes,proto3,oneof" json:"disk_used_bytes,omitempty"`
+	DiskTotalBytes      *uint64                `protobuf:"varint,7,opt,name=disk_total_bytes,json=diskTotalBytes,proto3,oneof" json:"disk_total_bytes,omitempty"`
+	NetRxBytesPerSecond *float64               `protobuf:"fixed64,8,opt,name=net_rx_bytes_per_second,json=netRxBytesPerSecond,proto3,oneof" json:"net_rx_bytes_per_second,omitempty"`
+	NetTxBytesPerSecond *float64               `protobuf:"fixed64,9,opt,name=net_tx_bytes_per_second,json=netTxBytesPerSecond,proto3,oneof" json:"net_tx_bytes_per_second,omitempty"`
+	NodeCount           uint32                 `protobuf:"varint,10,opt,name=node_count,json=nodeCount,proto3" json:"node_count,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *OverviewLoadBucket) Reset() {
+	*x = OverviewLoadBucket{}
+	mi := &file_api_user_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewLoadBucket) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewLoadBucket) ProtoMessage() {}
+
+func (x *OverviewLoadBucket) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewLoadBucket.ProtoReflect.Descriptor instead.
+func (*OverviewLoadBucket) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *OverviewLoadBucket) GetBucketMs() int64 {
+	if x != nil {
+		return x.BucketMs
+	}
+	return 0
+}
+
+func (x *OverviewLoadBucket) GetCpuCoresUsed() float64 {
+	if x != nil && x.CpuCoresUsed != nil {
+		return *x.CpuCoresUsed
+	}
+	return 0
+}
+
+func (x *OverviewLoadBucket) GetCpuCoresTotal() uint64 {
+	if x != nil && x.CpuCoresTotal != nil {
+		return *x.CpuCoresTotal
+	}
+	return 0
+}
+
+func (x *OverviewLoadBucket) GetMemoryUsedBytes() uint64 {
+	if x != nil && x.MemoryUsedBytes != nil {
+		return *x.MemoryUsedBytes
+	}
+	return 0
+}
+
+func (x *OverviewLoadBucket) GetMemoryTotalBytes() uint64 {
+	if x != nil && x.MemoryTotalBytes != nil {
+		return *x.MemoryTotalBytes
+	}
+	return 0
+}
+
+func (x *OverviewLoadBucket) GetDiskUsedBytes() uint64 {
+	if x != nil && x.DiskUsedBytes != nil {
+		return *x.DiskUsedBytes
+	}
+	return 0
+}
+
+func (x *OverviewLoadBucket) GetDiskTotalBytes() uint64 {
+	if x != nil && x.DiskTotalBytes != nil {
+		return *x.DiskTotalBytes
+	}
+	return 0
+}
+
+func (x *OverviewLoadBucket) GetNetRxBytesPerSecond() float64 {
+	if x != nil && x.NetRxBytesPerSecond != nil {
+		return *x.NetRxBytesPerSecond
+	}
+	return 0
+}
+
+func (x *OverviewLoadBucket) GetNetTxBytesPerSecond() float64 {
+	if x != nil && x.NetTxBytesPerSecond != nil {
+		return *x.NetTxBytesPerSecond
+	}
+	return 0
+}
+
+func (x *OverviewLoadBucket) GetNodeCount() uint32 {
+	if x != nil {
+		return x.NodeCount
+	}
+	return 0
+}
+
+type OverviewWorkerDeployment struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	WorkerId      string                    `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
+	AgentId       string                    `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	Report        *GetWorkerRuntimeResponse `protobuf:"bytes,3,opt,name=report,proto3" json:"report,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OverviewWorkerDeployment) Reset() {
+	*x = OverviewWorkerDeployment{}
+	mi := &file_api_user_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewWorkerDeployment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewWorkerDeployment) ProtoMessage() {}
+
+func (x *OverviewWorkerDeployment) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewWorkerDeployment.ProtoReflect.Descriptor instead.
+func (*OverviewWorkerDeployment) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *OverviewWorkerDeployment) GetWorkerId() string {
+	if x != nil {
+		return x.WorkerId
+	}
+	return ""
+}
+
+func (x *OverviewWorkerDeployment) GetAgentId() string {
+	if x != nil {
+		return x.AgentId
+	}
+	return ""
+}
+
+func (x *OverviewWorkerDeployment) GetReport() *GetWorkerRuntimeResponse {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+type OverviewInterface struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	AgentId       string                   `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	Summary       *WireGuardRuntimeSummary `protobuf:"bytes,2,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OverviewInterface) Reset() {
+	*x = OverviewInterface{}
+	mi := &file_api_user_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewInterface) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewInterface) ProtoMessage() {}
+
+func (x *OverviewInterface) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewInterface.ProtoReflect.Descriptor instead.
+func (*OverviewInterface) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *OverviewInterface) GetAgentId() string {
+	if x != nil {
+		return x.AgentId
+	}
+	return ""
+}
+
+func (x *OverviewInterface) GetSummary() *WireGuardRuntimeSummary {
+	if x != nil {
+		return x.Summary
+	}
+	return nil
+}
+
+type OverviewWGLink struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	NetworkId     uint32                 `protobuf:"varint,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
+	FromAgentId   string                 `protobuf:"bytes,2,opt,name=from_agent_id,json=fromAgentId,proto3" json:"from_agent_id,omitempty"`
+	ToAgentId     string                 `protobuf:"bytes,3,opt,name=to_agent_id,json=toAgentId,proto3" json:"to_agent_id,omitempty"`
+	LatencyMs     uint32                 `protobuf:"varint,4,opt,name=latency_ms,json=latencyMs,proto3" json:"latency_ms,omitempty"`
+	Unreachable   bool                   `protobuf:"varint,5,opt,name=unreachable,proto3" json:"unreachable,omitempty"`
+	Direct        bool                   `protobuf:"varint,6,opt,name=direct,proto3" json:"direct,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OverviewWGLink) Reset() {
+	*x = OverviewWGLink{}
+	mi := &file_api_user_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverviewWGLink) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverviewWGLink) ProtoMessage() {}
+
+func (x *OverviewWGLink) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverviewWGLink.ProtoReflect.Descriptor instead.
+func (*OverviewWGLink) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *OverviewWGLink) GetNetworkId() uint32 {
+	if x != nil {
+		return x.NetworkId
+	}
+	return 0
+}
+
+func (x *OverviewWGLink) GetFromAgentId() string {
+	if x != nil {
+		return x.FromAgentId
+	}
+	return ""
+}
+
+func (x *OverviewWGLink) GetToAgentId() string {
+	if x != nil {
+		return x.ToAgentId
+	}
+	return ""
+}
+
+func (x *OverviewWGLink) GetLatencyMs() uint32 {
+	if x != nil {
+		return x.LatencyMs
+	}
+	return 0
+}
+
+func (x *OverviewWGLink) GetUnreachable() bool {
+	if x != nil {
+		return x.Unreachable
+	}
+	return false
+}
+
+func (x *OverviewWGLink) GetDirect() bool {
+	if x != nil {
+		return x.Direct
+	}
+	return false
+}
+
+type GetPlatformOverviewResponse struct {
+	state             protoimpl.MessageState      `protogen:"open.v1"`
+	Status            *Status                     `protobuf:"bytes,1,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	CapturedAtMs      int64                       `protobuf:"varint,2,opt,name=captured_at_ms,json=capturedAtMs,proto3" json:"captured_at_ms,omitempty"`
+	Agents            []*AgentInfo                `protobuf:"bytes,3,rep,name=agents,proto3" json:"agents,omitempty"`
+	Clients           []*OverviewClient           `protobuf:"bytes,4,rep,name=clients,proto3" json:"clients,omitempty"`
+	Servers           []*OverviewServer           `protobuf:"bytes,5,rep,name=servers,proto3" json:"servers,omitempty"`
+	ServiceCount      int64                       `protobuf:"varint,6,opt,name=service_count,json=serviceCount,proto3" json:"service_count,omitempty"`
+	WorkerCount       int64                       `protobuf:"varint,7,opt,name=worker_count,json=workerCount,proto3" json:"worker_count,omitempty"`
+	NetworkCount      int64                       `protobuf:"varint,8,opt,name=network_count,json=networkCount,proto3" json:"network_count,omitempty"`
+	InterfaceCount    int64                       `protobuf:"varint,9,opt,name=interface_count,json=interfaceCount,proto3" json:"interface_count,omitempty"`
+	MasterVersion     string                      `protobuf:"bytes,10,opt,name=master_version,json=masterVersion,proto3" json:"master_version,omitempty"`
+	LoadSeries        []*OverviewLoadBucket       `protobuf:"bytes,11,rep,name=load_series,json=loadSeries,proto3" json:"load_series,omitempty"`
+	WorkerDeployments []*OverviewWorkerDeployment `protobuf:"bytes,12,rep,name=worker_deployments,json=workerDeployments,proto3" json:"worker_deployments,omitempty"`
+	Interfaces        []*OverviewInterface        `protobuf:"bytes,13,rep,name=interfaces,proto3" json:"interfaces,omitempty"`
+	WgLinks           []*OverviewWGLink           `protobuf:"bytes,14,rep,name=wg_links,json=wgLinks,proto3" json:"wg_links,omitempty"`
+	MasterLocation    *GeoLocation                `protobuf:"bytes,15,opt,name=master_location,json=masterLocation,proto3,oneof" json:"master_location,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *GetPlatformOverviewResponse) Reset() {
+	*x = GetPlatformOverviewResponse{}
+	mi := &file_api_user_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPlatformOverviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPlatformOverviewResponse) ProtoMessage() {}
+
+func (x *GetPlatformOverviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPlatformOverviewResponse.ProtoReflect.Descriptor instead.
+func (*GetPlatformOverviewResponse) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetPlatformOverviewResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *GetPlatformOverviewResponse) GetCapturedAtMs() int64 {
+	if x != nil {
+		return x.CapturedAtMs
+	}
+	return 0
+}
+
+func (x *GetPlatformOverviewResponse) GetAgents() []*AgentInfo {
+	if x != nil {
+		return x.Agents
+	}
+	return nil
+}
+
+func (x *GetPlatformOverviewResponse) GetClients() []*OverviewClient {
+	if x != nil {
+		return x.Clients
+	}
+	return nil
+}
+
+func (x *GetPlatformOverviewResponse) GetServers() []*OverviewServer {
+	if x != nil {
+		return x.Servers
+	}
+	return nil
+}
+
+func (x *GetPlatformOverviewResponse) GetServiceCount() int64 {
+	if x != nil {
+		return x.ServiceCount
+	}
+	return 0
+}
+
+func (x *GetPlatformOverviewResponse) GetWorkerCount() int64 {
+	if x != nil {
+		return x.WorkerCount
+	}
+	return 0
+}
+
+func (x *GetPlatformOverviewResponse) GetNetworkCount() int64 {
+	if x != nil {
+		return x.NetworkCount
+	}
+	return 0
+}
+
+func (x *GetPlatformOverviewResponse) GetInterfaceCount() int64 {
+	if x != nil {
+		return x.InterfaceCount
+	}
+	return 0
+}
+
+func (x *GetPlatformOverviewResponse) GetMasterVersion() string {
+	if x != nil {
+		return x.MasterVersion
+	}
+	return ""
+}
+
+func (x *GetPlatformOverviewResponse) GetLoadSeries() []*OverviewLoadBucket {
+	if x != nil {
+		return x.LoadSeries
+	}
+	return nil
+}
+
+func (x *GetPlatformOverviewResponse) GetWorkerDeployments() []*OverviewWorkerDeployment {
+	if x != nil {
+		return x.WorkerDeployments
+	}
+	return nil
+}
+
+func (x *GetPlatformOverviewResponse) GetInterfaces() []*OverviewInterface {
+	if x != nil {
+		return x.Interfaces
+	}
+	return nil
+}
+
+func (x *GetPlatformOverviewResponse) GetWgLinks() []*OverviewWGLink {
+	if x != nil {
+		return x.WgLinks
+	}
+	return nil
+}
+
+func (x *GetPlatformOverviewResponse) GetMasterLocation() *GeoLocation {
+	if x != nil {
+		return x.MasterLocation
+	}
+	return nil
+}
+
 var File_api_user_proto protoreflect.FileDescriptor
 
 const file_api_user_proto_rawDesc = "" +
 	"\n" +
-	"\x0eapi_user.proto\x12\bapi_user\x1a\fcommon.proto\"\x14\n" +
+	"\x0eapi_user.proto\x12\bapi_user\x1a\fcommon.proto\x1a\x11types_agent.proto\x1a\rapi_frp.proto\x1a\x10api_worker.proto\x1a\x0etypes_wg.proto\"\x14\n" +
 	"\x12GetUserInfoRequest\"\x8b\x01\n" +
 	"\x13GetUserInfoResponse\x12+\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01\x12.\n" +
 	"\tuser_info\x18\x02 \x01(\v2\f.common.UserH\x01R\buserInfo\x88\x01\x01B\t\n" +
 	"\a_statusB\f\n" +
 	"\n" +
-	"_user_info\"U\n" +
+	"_user_info\"\x9a\x01\n" +
 	"\x15UpdateUserInfoRequest\x12.\n" +
-	"\tuser_info\x18\x01 \x01(\v2\f.common.UserH\x00R\buserInfo\x88\x01\x01B\f\n" +
+	"\tuser_info\x18\x01 \x01(\v2\f.common.UserH\x00R\buserInfo\x88\x01\x01\x12.\n" +
+	"\x10current_password\x18\x02 \x01(\tH\x01R\x0fcurrentPassword\x88\x01\x01B\f\n" +
 	"\n" +
-	"_user_info\"P\n" +
+	"_user_infoB\x13\n" +
+	"\x11_current_password\"P\n" +
 	"\x16UpdateUserInfoResponse\x12+\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01B\t\n" +
 	"\a_status\"\x18\n" +
-	"\x16GetPlatformInfoRequest\"\xaf\x05\n" +
+	"\x16GetPlatformInfoRequest\"\xa9\x06\n" +
 	"\x17GetPlatformInfoResponse\x12+\n" +
-	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01\x12,\n" +
-	"\x12total_client_count\x18\x02 \x01(\x05R\x10totalClientCount\x12,\n" +
-	"\x12total_server_count\x18\x03 \x01(\x05R\x10totalServerCount\x12:\n" +
-	"\x19unconfigured_client_count\x18\x04 \x01(\x05R\x17unconfiguredClientCount\x12:\n" +
-	"\x19unconfigured_server_count\x18\x05 \x01(\x05R\x17unconfiguredServerCount\x126\n" +
-	"\x17configured_client_count\x18\x06 \x01(\x05R\x15configuredClientCount\x126\n" +
-	"\x17configured_server_count\x18\a \x01(\x05R\x15configuredServerCount\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01\x12&\n" +
 	"\x0fmaster_rpc_host\x18\b \x01(\tR\rmasterRpcHost\x12&\n" +
 	"\x0fmaster_rpc_port\x18\t \x01(\x05R\rmasterRpcPort\x12&\n" +
 	"\x0fmaster_api_port\x18\n" +
 	" \x01(\x05R\rmasterApiPort\x12*\n" +
-	"\x11master_api_scheme\x18\v \x01(\tR\x0fmasterApiScheme\x12$\n" +
-	"\x0eclient_rpc_url\x18\f \x01(\tR\fclientRpcUrl\x12$\n" +
-	"\x0eclient_api_url\x18\r \x01(\tR\fclientApiUrl\x12(\n" +
-	"\x10github_proxy_url\x18\x0e \x01(\tR\x0egithubProxyUrlB\t\n" +
-	"\a_statusB\aZ\x05../pbb\x06proto3"
+	"\x11master_api_scheme\x18\v \x01(\tR\x0fmasterApiScheme\x12(\n" +
+	"\x10github_proxy_url\x18\x0e \x01(\tR\x0egithubProxyUrl\x12*\n" +
+	"\x11total_agent_count\x18\x0f \x01(\x03R\x0ftotalAgentCount\x123\n" +
+	"\x16total_frp_client_count\x18\x10 \x01(\x03R\x13totalFrpClientCount\x123\n" +
+	"\x16total_frp_server_count\x18\x11 \x01(\x03R\x13totalFrpServerCount\x123\n" +
+	"\x16bound_frp_client_count\x18\x12 \x01(\x03R\x13boundFrpClientCount\x123\n" +
+	"\x16bound_frp_server_count\x18\x13 \x01(\x03R\x13boundFrpServerCount\x12\"\n" +
+	"\ragent_rpc_url\x18\x14 \x01(\tR\vagentRpcUrl\x12\"\n" +
+	"\ragent_api_url\x18\x15 \x01(\tR\vagentApiUrlB\t\n" +
+	"\a_statusJ\x04\b\x02\x10\bJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eR\x12total_client_countR\x12total_server_countR\x19unconfigured_client_countR\x19unconfigured_server_countR\x17configured_client_countR\x17configured_server_countR\x0eclient_rpc_urlR\x0eclient_api_url\"\x88\x01\n" +
+	"\x15OverviewTrafficBucket\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12\x1d\n" +
+	"\n" +
+	"proxy_type\x18\x02 \x01(\tR\tproxyType\x12\x1d\n" +
+	"\n" +
+	"traffic_in\x18\x03 \x01(\x03R\ttrafficIn\x12\x1f\n" +
+	"\vtraffic_out\x18\x04 \x01(\x03R\n" +
+	"trafficOut\"\xde\x01\n" +
+	"\x12OverviewTopService\x12\x1d\n" +
+	"\n" +
+	"proxy_name\x18\x01 \x01(\tR\tproxyName\x12\x1d\n" +
+	"\n" +
+	"proxy_type\x18\x02 \x01(\tR\tproxyType\x12\x1d\n" +
+	"\n" +
+	"traffic_in\x18\x03 \x01(\x03R\ttrafficIn\x12\x1f\n" +
+	"\vtraffic_out\x18\x04 \x01(\x03R\n" +
+	"trafficOut\x122\n" +
+	"\x13frp_client_proxy_id\x18\x05 \x01(\tH\x00R\x10frpClientProxyId\x88\x01\x01B\x16\n" +
+	"\x14_frp_client_proxy_id\"\x86\x02\n" +
+	"\x1aGetOverviewTrafficResponse\x12+\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01\x12\x1b\n" +
+	"\tstart_day\x18\x02 \x01(\tR\bstartDay\x12\x17\n" +
+	"\aend_day\x18\x03 \x01(\tR\x06endDay\x129\n" +
+	"\abuckets\x18\x04 \x03(\v2\x1f.api_user.OverviewTrafficBucketR\abuckets\x12?\n" +
+	"\ftop_services\x18\x05 \x03(\v2\x1c.api_user.OverviewTopServiceR\vtopServicesB\t\n" +
+	"\a_status\"\xf4\x01\n" +
+	"\x0eOverviewClient\x12\"\n" +
+	"\rfrp_client_id\x18\x01 \x01(\tR\vfrpClientId\x12\x1e\n" +
+	"\bagent_id\x18\x02 \x01(\tH\x00R\aagentId\x88\x01\x01\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\x12<\n" +
+	"\x06report\x18\x04 \x01(\v2$.api_frp.GetFRPClientRuntimeResponseR\x06report\x12'\n" +
+	"\rfrp_server_id\x18\x05 \x01(\tH\x01R\vfrpServerId\x88\x01\x01B\v\n" +
+	"\t_agent_idB\x10\n" +
+	"\x0e_frp_server_id\"\xb9\x01\n" +
+	"\x0eOverviewServer\x12\"\n" +
+	"\rfrp_server_id\x18\x01 \x01(\tR\vfrpServerId\x12\x1e\n" +
+	"\bagent_id\x18\x02 \x01(\tH\x00R\aagentId\x88\x01\x01\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\x12<\n" +
+	"\x06report\x18\x04 \x01(\v2$.api_frp.GetFRPServerRuntimeResponseR\x06reportB\v\n" +
+	"\t_agent_id\"\x93\x05\n" +
+	"\x12OverviewLoadBucket\x12\x1b\n" +
+	"\tbucket_ms\x18\x01 \x01(\x03R\bbucketMs\x12)\n" +
+	"\x0ecpu_cores_used\x18\x02 \x01(\x01H\x00R\fcpuCoresUsed\x88\x01\x01\x12+\n" +
+	"\x0fcpu_cores_total\x18\x03 \x01(\x04H\x01R\rcpuCoresTotal\x88\x01\x01\x12/\n" +
+	"\x11memory_used_bytes\x18\x04 \x01(\x04H\x02R\x0fmemoryUsedBytes\x88\x01\x01\x121\n" +
+	"\x12memory_total_bytes\x18\x05 \x01(\x04H\x03R\x10memoryTotalBytes\x88\x01\x01\x12+\n" +
+	"\x0fdisk_used_bytes\x18\x06 \x01(\x04H\x04R\rdiskUsedBytes\x88\x01\x01\x12-\n" +
+	"\x10disk_total_bytes\x18\a \x01(\x04H\x05R\x0ediskTotalBytes\x88\x01\x01\x129\n" +
+	"\x17net_rx_bytes_per_second\x18\b \x01(\x01H\x06R\x13netRxBytesPerSecond\x88\x01\x01\x129\n" +
+	"\x17net_tx_bytes_per_second\x18\t \x01(\x01H\aR\x13netTxBytesPerSecond\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"node_count\x18\n" +
+	" \x01(\rR\tnodeCountB\x11\n" +
+	"\x0f_cpu_cores_usedB\x12\n" +
+	"\x10_cpu_cores_totalB\x14\n" +
+	"\x12_memory_used_bytesB\x15\n" +
+	"\x13_memory_total_bytesB\x12\n" +
+	"\x10_disk_used_bytesB\x13\n" +
+	"\x11_disk_total_bytesB\x1a\n" +
+	"\x18_net_rx_bytes_per_secondB\x1a\n" +
+	"\x18_net_tx_bytes_per_second\"\x90\x01\n" +
+	"\x18OverviewWorkerDeployment\x12\x1b\n" +
+	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12\x19\n" +
+	"\bagent_id\x18\x02 \x01(\tR\aagentId\x12<\n" +
+	"\x06report\x18\x03 \x01(\v2$.api_worker.GetWorkerRuntimeResponseR\x06report\"l\n" +
+	"\x11OverviewInterface\x12\x19\n" +
+	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12<\n" +
+	"\asummary\x18\x02 \x01(\v2\".wireguard.WireGuardRuntimeSummaryR\asummary\"\xcc\x01\n" +
+	"\x0eOverviewWGLink\x12\x1d\n" +
+	"\n" +
+	"network_id\x18\x01 \x01(\rR\tnetworkId\x12\"\n" +
+	"\rfrom_agent_id\x18\x02 \x01(\tR\vfromAgentId\x12\x1e\n" +
+	"\vto_agent_id\x18\x03 \x01(\tR\ttoAgentId\x12\x1d\n" +
+	"\n" +
+	"latency_ms\x18\x04 \x01(\rR\tlatencyMs\x12 \n" +
+	"\vunreachable\x18\x05 \x01(\bR\vunreachable\x12\x16\n" +
+	"\x06direct\x18\x06 \x01(\bR\x06direct\"\xab\x06\n" +
+	"\x1bGetPlatformOverviewResponse\x12+\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01\x12$\n" +
+	"\x0ecaptured_at_ms\x18\x02 \x01(\x03R\fcapturedAtMs\x12.\n" +
+	"\x06agents\x18\x03 \x03(\v2\x16.types_agent.AgentInfoR\x06agents\x122\n" +
+	"\aclients\x18\x04 \x03(\v2\x18.api_user.OverviewClientR\aclients\x122\n" +
+	"\aservers\x18\x05 \x03(\v2\x18.api_user.OverviewServerR\aservers\x12#\n" +
+	"\rservice_count\x18\x06 \x01(\x03R\fserviceCount\x12!\n" +
+	"\fworker_count\x18\a \x01(\x03R\vworkerCount\x12#\n" +
+	"\rnetwork_count\x18\b \x01(\x03R\fnetworkCount\x12'\n" +
+	"\x0finterface_count\x18\t \x01(\x03R\x0einterfaceCount\x12%\n" +
+	"\x0emaster_version\x18\n" +
+	" \x01(\tR\rmasterVersion\x12=\n" +
+	"\vload_series\x18\v \x03(\v2\x1c.api_user.OverviewLoadBucketR\n" +
+	"loadSeries\x12Q\n" +
+	"\x12worker_deployments\x18\f \x03(\v2\".api_user.OverviewWorkerDeploymentR\x11workerDeployments\x12;\n" +
+	"\n" +
+	"interfaces\x18\r \x03(\v2\x1b.api_user.OverviewInterfaceR\n" +
+	"interfaces\x123\n" +
+	"\bwg_links\x18\x0e \x03(\v2\x18.api_user.OverviewWGLinkR\awgLinks\x12A\n" +
+	"\x0fmaster_location\x18\x0f \x01(\v2\x13.common.GeoLocationH\x01R\x0emasterLocation\x88\x01\x01B\t\n" +
+	"\a_statusB\x12\n" +
+	"\x10_master_locationB\aZ\x05../pbb\x06proto3"
 
 var (
 	file_api_user_proto_rawDescOnce sync.Once
@@ -431,28 +1363,60 @@ func file_api_user_proto_rawDescGZIP() []byte {
 	return file_api_user_proto_rawDescData
 }
 
-var file_api_user_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_api_user_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_api_user_proto_goTypes = []any{
-	(*GetUserInfoRequest)(nil),      // 0: api_user.GetUserInfoRequest
-	(*GetUserInfoResponse)(nil),     // 1: api_user.GetUserInfoResponse
-	(*UpdateUserInfoRequest)(nil),   // 2: api_user.UpdateUserInfoRequest
-	(*UpdateUserInfoResponse)(nil),  // 3: api_user.UpdateUserInfoResponse
-	(*GetPlatformInfoRequest)(nil),  // 4: api_user.GetPlatformInfoRequest
-	(*GetPlatformInfoResponse)(nil), // 5: api_user.GetPlatformInfoResponse
-	(*Status)(nil),                  // 6: common.Status
-	(*User)(nil),                    // 7: common.User
+	(*GetUserInfoRequest)(nil),          // 0: api_user.GetUserInfoRequest
+	(*GetUserInfoResponse)(nil),         // 1: api_user.GetUserInfoResponse
+	(*UpdateUserInfoRequest)(nil),       // 2: api_user.UpdateUserInfoRequest
+	(*UpdateUserInfoResponse)(nil),      // 3: api_user.UpdateUserInfoResponse
+	(*GetPlatformInfoRequest)(nil),      // 4: api_user.GetPlatformInfoRequest
+	(*GetPlatformInfoResponse)(nil),     // 5: api_user.GetPlatformInfoResponse
+	(*OverviewTrafficBucket)(nil),       // 6: api_user.OverviewTrafficBucket
+	(*OverviewTopService)(nil),          // 7: api_user.OverviewTopService
+	(*GetOverviewTrafficResponse)(nil),  // 8: api_user.GetOverviewTrafficResponse
+	(*OverviewClient)(nil),              // 9: api_user.OverviewClient
+	(*OverviewServer)(nil),              // 10: api_user.OverviewServer
+	(*OverviewLoadBucket)(nil),          // 11: api_user.OverviewLoadBucket
+	(*OverviewWorkerDeployment)(nil),    // 12: api_user.OverviewWorkerDeployment
+	(*OverviewInterface)(nil),           // 13: api_user.OverviewInterface
+	(*OverviewWGLink)(nil),              // 14: api_user.OverviewWGLink
+	(*GetPlatformOverviewResponse)(nil), // 15: api_user.GetPlatformOverviewResponse
+	(*Status)(nil),                      // 16: common.Status
+	(*User)(nil),                        // 17: common.User
+	(*GetFRPClientRuntimeResponse)(nil), // 18: api_frp.GetFRPClientRuntimeResponse
+	(*GetFRPServerRuntimeResponse)(nil), // 19: api_frp.GetFRPServerRuntimeResponse
+	(*GetWorkerRuntimeResponse)(nil),    // 20: api_worker.GetWorkerRuntimeResponse
+	(*WireGuardRuntimeSummary)(nil),     // 21: wireguard.WireGuardRuntimeSummary
+	(*AgentInfo)(nil),                   // 22: types_agent.AgentInfo
+	(*GeoLocation)(nil),                 // 23: common.GeoLocation
 }
 var file_api_user_proto_depIdxs = []int32{
-	6, // 0: api_user.GetUserInfoResponse.status:type_name -> common.Status
-	7, // 1: api_user.GetUserInfoResponse.user_info:type_name -> common.User
-	7, // 2: api_user.UpdateUserInfoRequest.user_info:type_name -> common.User
-	6, // 3: api_user.UpdateUserInfoResponse.status:type_name -> common.Status
-	6, // 4: api_user.GetPlatformInfoResponse.status:type_name -> common.Status
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	16, // 0: api_user.GetUserInfoResponse.status:type_name -> common.Status
+	17, // 1: api_user.GetUserInfoResponse.user_info:type_name -> common.User
+	17, // 2: api_user.UpdateUserInfoRequest.user_info:type_name -> common.User
+	16, // 3: api_user.UpdateUserInfoResponse.status:type_name -> common.Status
+	16, // 4: api_user.GetPlatformInfoResponse.status:type_name -> common.Status
+	16, // 5: api_user.GetOverviewTrafficResponse.status:type_name -> common.Status
+	6,  // 6: api_user.GetOverviewTrafficResponse.buckets:type_name -> api_user.OverviewTrafficBucket
+	7,  // 7: api_user.GetOverviewTrafficResponse.top_services:type_name -> api_user.OverviewTopService
+	18, // 8: api_user.OverviewClient.report:type_name -> api_frp.GetFRPClientRuntimeResponse
+	19, // 9: api_user.OverviewServer.report:type_name -> api_frp.GetFRPServerRuntimeResponse
+	20, // 10: api_user.OverviewWorkerDeployment.report:type_name -> api_worker.GetWorkerRuntimeResponse
+	21, // 11: api_user.OverviewInterface.summary:type_name -> wireguard.WireGuardRuntimeSummary
+	16, // 12: api_user.GetPlatformOverviewResponse.status:type_name -> common.Status
+	22, // 13: api_user.GetPlatformOverviewResponse.agents:type_name -> types_agent.AgentInfo
+	9,  // 14: api_user.GetPlatformOverviewResponse.clients:type_name -> api_user.OverviewClient
+	10, // 15: api_user.GetPlatformOverviewResponse.servers:type_name -> api_user.OverviewServer
+	11, // 16: api_user.GetPlatformOverviewResponse.load_series:type_name -> api_user.OverviewLoadBucket
+	12, // 17: api_user.GetPlatformOverviewResponse.worker_deployments:type_name -> api_user.OverviewWorkerDeployment
+	13, // 18: api_user.GetPlatformOverviewResponse.interfaces:type_name -> api_user.OverviewInterface
+	14, // 19: api_user.GetPlatformOverviewResponse.wg_links:type_name -> api_user.OverviewWGLink
+	23, // 20: api_user.GetPlatformOverviewResponse.master_location:type_name -> common.GeoLocation
+	21, // [21:21] is the sub-list for method output_type
+	21, // [21:21] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_api_user_proto_init() }
@@ -461,17 +1425,27 @@ func file_api_user_proto_init() {
 		return
 	}
 	file_common_proto_init()
+	file_types_agent_proto_init()
+	file_api_frp_proto_init()
+	file_api_worker_proto_init()
+	file_types_wg_proto_init()
 	file_api_user_proto_msgTypes[1].OneofWrappers = []any{}
 	file_api_user_proto_msgTypes[2].OneofWrappers = []any{}
 	file_api_user_proto_msgTypes[3].OneofWrappers = []any{}
 	file_api_user_proto_msgTypes[5].OneofWrappers = []any{}
+	file_api_user_proto_msgTypes[7].OneofWrappers = []any{}
+	file_api_user_proto_msgTypes[8].OneofWrappers = []any{}
+	file_api_user_proto_msgTypes[9].OneofWrappers = []any{}
+	file_api_user_proto_msgTypes[10].OneofWrappers = []any{}
+	file_api_user_proto_msgTypes[11].OneofWrappers = []any{}
+	file_api_user_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_user_proto_rawDesc), len(file_api_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

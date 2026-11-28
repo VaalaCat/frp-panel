@@ -1,10 +1,6 @@
 package utils
 
-import (
-	"fmt"
-
-	v1 "github.com/fatedier/frp/pkg/config/v1"
-)
+import v1 "github.com/fatedier/frp/pkg/config/v1"
 
 func NewBaseFRPServerConfig(port int, token string) *v1.ServerConfig {
 	resp := &v1.ServerConfig{
@@ -63,8 +59,4 @@ func TransformVisitorConfigurerToMap(origin v1.VisitorConfigurer) (key string, r
 	key = origin.GetBaseConfig().Name
 	r = origin
 	return
-}
-
-func NewProxyKey(clientID, serverID, proxyName string) string {
-	return fmt.Sprintf("%s/%s/%s", clientID, serverID, proxyName)
 }

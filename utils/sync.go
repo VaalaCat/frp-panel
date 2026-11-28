@@ -68,6 +68,16 @@ func (s *SyncMap[K, V]) Store(key K, value V) {
 	s.m[key] = value
 }
 
+// Swap 在同一把 map 锁内保存新值并返回旧值。
+func (s *SyncMap[K, V]) Swap(key K, value V) (previous V, loaded bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.grow()
+	previous, loaded = s.m[key]
+	s.m[key] = value
+	return
+}
+
 // LoadOrStore returns the existing value for the key if present. Otherwise, it stores and returns the given value.
 // The loaded result is true if the value was loaded, false if stored.
 func (s *SyncMap[K, V]) LoadOrStore(key K, value V) (actual V, loaded bool) {
@@ -114,6 +124,20 @@ func (s *SyncMap[K, V]) Delete(key K) {
 	s.grow()
 
 	delete(s.m, key)
+}
+
+// DeleteIf deletes key only when predicate accepts the value observed while the map lock is held.
+// The predicate must not call methods on this SyncMap.
+func (s *SyncMap[K, V]) DeleteIf(key K, predicate func(V) bool) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	value, loaded := s.m[key]
+	if !loaded || !predicate(value) {
+		return false
+	}
+	delete(s.m, key)
+	return true
 }
 
 // Range calls f sequentially for each key and value present in the map. If f returns false, range stops the iteration.

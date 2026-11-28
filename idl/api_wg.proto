@@ -17,6 +17,7 @@ message CreateNetworkResponse {
 
 message DeleteNetworkRequest {
   optional uint32 id = 1;
+  optional string uuid = 2;
 }
 
 message DeleteNetworkResponse {
@@ -34,6 +35,7 @@ message UpdateNetworkResponse {
 
 message GetNetworkRequest {
   optional uint32 id = 1;
+  optional string uuid = 2;
 }
 
 message GetNetworkResponse {
@@ -45,6 +47,7 @@ message ListNetworksRequest {
   optional int32 page = 1;
   optional int32 page_size = 2;
   optional string keyword = 3;
+  optional common.ListSort sort = 4;
 }
 
 message ListNetworksResponse {
@@ -56,6 +59,7 @@ message ListNetworksResponse {
 message GetNetworkTopologyRequest {
   optional uint32 id = 1;
   optional bool spf = 2;
+  optional string uuid = 3;
 }
 
 message GetNetworkTopologyResponse {
@@ -74,6 +78,7 @@ message CreateEndpointResponse {
 
 message DeleteEndpointRequest {
   optional uint32 id = 1;
+  optional string uuid = 2;
 }
 
 message DeleteEndpointResponse {
@@ -91,6 +96,7 @@ message UpdateEndpointResponse {
 
 message GetEndpointRequest {
   optional uint32 id = 1;
+  optional string uuid = 2;
 }
 
 message GetEndpointResponse {
@@ -102,8 +108,9 @@ message ListEndpointsRequest {
   optional int32 page = 1;
   optional int32 page_size = 2;
   optional string keyword = 3;
-  optional string client_id = 4;
+  optional string agent_id = 4;
   optional uint32 wireguard_id = 5;
+  optional string wireguard_uuid = 6;
 }
 
 message ListEndpointsResponse {
@@ -123,8 +130,9 @@ message CreateWireGuardResponse {
 
 message DeleteWireGuardRequest {
   optional uint32 id = 1;
-  optional string client_id = 2;
+  optional string agent_id = 2;
   optional string interface_name = 3;
+  optional string uuid = 4;
 }
 
 message DeleteWireGuardResponse {
@@ -133,8 +141,9 @@ message DeleteWireGuardResponse {
 
 message RestartWireGuardRequest {
   optional uint32 id = 1;
-  optional string client_id = 2;
+  optional string agent_id = 2;
   optional string interface_name = 3;
+  optional string uuid = 4;
 }
 
 message RestartWireGuardResponse {
@@ -159,8 +168,9 @@ message UpdateWireGuardResponse {
 
 message GetWireGuardRequest {
   optional uint32 id = 1;
-  optional string client_id = 2;
+  optional string agent_id = 2;
   optional string interface_name = 3;
+  optional string uuid = 4;
 }
 
 message GetWireGuardResponse {
@@ -170,8 +180,9 @@ message GetWireGuardResponse {
 
 message GetWireGuardRuntimeInfoRequest {
   optional uint32 id = 1;
-  optional string client_id = 2;
+  optional string agent_id = 2;
   optional string interface_name = 3;
+  optional string uuid = 4;
 }
 
 message GetWireGuardRuntimeInfoResponse {
@@ -183,8 +194,9 @@ message ListWireGuardsRequest {
   optional int32 page = 1;
   optional int32 page_size = 2;
   optional string keyword = 3;
-  optional string client_id = 4;
+  optional string agent_id = 4;
   optional uint32 network_id = 5;
+  optional string network_uuid = 6;
 }
 
 message ListWireGuardsResponse {
@@ -204,6 +216,7 @@ message CreateWireGuardLinkResponse {
 
 message DeleteWireGuardLinkRequest {
   optional uint32 id = 1;
+  optional string uuid = 2;
 }
 
 message DeleteWireGuardLinkResponse {
@@ -221,6 +234,7 @@ message UpdateWireGuardLinkResponse {
 
 message GetWireGuardLinkRequest {
   optional uint32 id = 1;
+  optional string uuid = 2;
 }
 
 message GetWireGuardLinkResponse {
@@ -233,10 +247,87 @@ message ListWireGuardLinksRequest {
   optional int32 page_size = 2;
   optional string keyword = 3;
   optional uint32 network_id = 4;
+  optional string network_uuid = 5;
 }
 
 message ListWireGuardLinksResponse {
   optional common.Status status = 1;
   optional int32 total = 2;
   repeated wireguard.WireGuardLink wireguard_links = 3;
+}
+
+message ListRouteEventsRequest {
+  optional uint32 network_id = 1;
+  optional uint32 limit = 2;
+  optional string network_uuid = 3;
+}
+
+message RouteEvent {
+  optional uint32 id = 1;
+  optional int64 created_at_unix = 2;
+  optional string plan_hash = 3;
+  optional string change_summary_json = 4;
+}
+
+message ListRouteEventsResponse {
+  optional common.Status status = 1;
+  repeated RouteEvent events = 2;
+  map<uint32, string> wireguard_display_names = 3;
+}
+
+message GetNextAddressRequest {
+  optional uint32 network_id = 1;
+  optional string network_uuid = 2;
+}
+
+message GetNextAddressResponse {
+  optional common.Status status = 1;
+  optional string address = 2; // CIDR 形式,如 10.10.0.5/24
+}
+
+message GetExternalDeviceConfRequest {
+  optional uint32 wireguard_id = 1;
+  optional string wireguard_uuid = 2;
+}
+
+message GetExternalDeviceConfResponse {
+  optional common.Status status = 1;
+  optional string conf = 2;  // wg-quick 格式;用户提交公钥模式时 PrivateKey 为占位符
+  optional bool stale = 3;   // 本次导出前,库中记录的上次导出已过期
+}
+
+message RotateWireGuardKeyRequest {
+  optional uint32 wireguard_id = 1;
+  optional string wireguard_uuid = 2;
+}
+
+message RotateWireGuardKeyResponse {
+  optional common.Status status = 1;
+  optional string conf = 2; // external 面板生成模式:轮换后的新 conf;managed 为空
+}
+
+message DiagnoseNetworkRequest {
+  optional uint32 network_id = 1;
+  optional uint32 src_wireguard_id = 2; // 必须是 managed 成员
+  optional uint32 dst_wireguard_id = 3; // 可为 external(只能作目标)
+  repeated string kinds = 4;            // "ping" | "path" | "port"
+  optional uint32 port = 5;
+  optional string network_uuid = 6;
+  optional string src_wireguard_uuid = 7;
+  optional string dst_wireguard_uuid = 8;
+}
+
+message DiagnoseHop {
+  optional uint32 wireguard_id = 1;
+  optional string virtual_ip = 2;
+  repeated wireguard.WGDiagnoseResult results = 3;
+  optional string error = 4; // 该跳下发失败原因，如所属 Agent 离线
+  optional string wireguard_display_name = 5;
+}
+
+message DiagnoseNetworkResponse {
+  optional common.Status status = 1;
+  repeated uint32 expected_path = 2; // plan 预期路径:wireguard_id 序列(含 src 与 dst)
+  repeated DiagnoseHop hops = 3;     // 逐跳实测(不含 dst 自身;dst 由前一跳探测)
+  map<uint32, string> wireguard_display_names = 4;
 }

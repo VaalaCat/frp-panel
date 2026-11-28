@@ -1,0 +1,33 @@
+import {
+  ArrowLeftRight,
+  Bug,
+  Code,
+  EthernetPort,
+  FileCog,
+  FileText,
+  Orbit,
+  Plug,
+  Router,
+  Server,
+  ServerCog,
+  Terminal,
+  User,
+  Waypoints,
+} from "lucide-react"
+
+export const entityIcons = {
+  node: Server,
+  master: ServerCog,
+  gateway: Router,
+  connector: Plug,
+  service: Waypoints,
+  worker: Code,
+  network: Orbit,
+  interface: EthernetPort,
+  user: User,
+  logs: FileText,
+  terminal: Terminal,
+  debug: Bug,
+  traffic: ArrowLeftRight,
+  configuration: FileCog,
+} as const

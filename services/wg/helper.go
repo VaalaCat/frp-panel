@@ -52,6 +52,37 @@ func InitAndValidateWGConfig(cfg *defs.WireGuardConfig, logger *logrus.Entry) er
 	return nil
 }
 
+// validateKernelWGConfig 是 kernel 后端构造器(NewKernelWireGuard)专用的校验/回填,
+// 对照 InitAndValidateWGConfig 补 PrivateKey 非空/可解析、LocalAddress 必填且是合法
+// CIDR 两项 fail-fast 校验,加上 MTU 缺省回填。不复用整个 InitAndValidateWGConfig,
+// 因为它还会强制 ListenPort != 0(第 36-38 行),而 kernel 后端的 ListenPort==0 是刻意
+// 保留的"由内核随机选端口"语义(TestKernelWireGuardStartStop 既有集成测试即用
+// ListenPort: 0)。
+func validateKernelWGConfig(cfg *defs.WireGuardConfig, logger *logrus.Entry) error {
+	logEntry := logger.WithField("op", "initKernelCfg").WithField("iface", cfg.InterfaceName)
+
+	if cfg.GetPrivateKey() == "" || cfg.GetPrivateKey() == defs.PlaceholderPrivateKey {
+		return errors.New("private key is required")
+	}
+	if _, err := wgtypes.ParseKey(cfg.GetPrivateKey()); err != nil {
+		return errors.Join(errors.New("invalid PrivateKey"), err)
+	}
+
+	if cfg.GetLocalAddress() == "" {
+		return errors.New("local address is required")
+	}
+	if _, _, err := net.ParseCIDR(cfg.GetLocalAddress()); err != nil {
+		return errors.Join(fmt.Errorf("invalid LocalAddress ('%s')", cfg.GetLocalAddress()), err)
+	}
+
+	// 使用默认MTU
+	if cfg.GetInterfaceMtu() == 0 {
+		cfg.InterfaceMtu = defs.DefaultDeviceMTU
+		logEntry.Debugf("InterfaceMTU using default: %d", cfg.GetInterfaceMtu())
+	}
+	return nil
+}
+
 type WGKeys struct {
 	PrivateKeyBase64 string
 	PublicKeyBase64  string
@@ -82,11 +113,11 @@ func parseAndValidatePeerConfigs(peerConfigs []*defs.WireGuardPeerConfig) ([]*de
 	}
 	wgTypedPeers := make([]*defs.WireGuardPeerConfig, 0, len(peerConfigs))
 	for i, pCfg := range peerConfigs {
-		peerIDForLog := pCfg.ClientId
+		peerIDForLog := pCfg.AgentId
 		if peerIDForLog == "" {
 			peerIDForLog = fmt.Sprintf("index %d (PK: %s...)", i, truncate(pCfg.PublicKey, 10))
 		} else {
-			peerIDForLog = fmt.Sprintf("'%s' (PK: %s...)", pCfg.ClientId, truncate(pCfg.PublicKey, 10))
+			peerIDForLog = fmt.Sprintf("'%s' (PK: %s...)", pCfg.AgentId, truncate(pCfg.PublicKey, 10))
 		}
 
 		typedPeer, err := parseAndValidatePeerConfig(pCfg)

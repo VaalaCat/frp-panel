@@ -1,0 +1,364 @@
+/* ---------- 场景画布与图元 ---------- */
+
+/* 场景线条分三档墨色，信号蓝只给场景里处于活动状态的焦点元素；plate 是遮挡用的纸面底色。 */
+.scene-canvas {
+  --scene-edge: color-mix(in srgb, var(--ink) 58%, transparent);
+  --scene-mid: color-mix(in srgb, var(--ink) 38%, transparent);
+  --scene-lo: color-mix(in srgb, var(--ink) 20%, transparent);
+  --scene-hi: var(--signal);
+  --scene-plate: var(--paper);
+}
+
+.scene-canvas svg.scene-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  overflow: hidden;
+}
+
+.scene-canvas :is(path, rect, circle, ellipse, line, polygon, polyline) {
+  vector-effect: non-scaling-stroke;
+}
+
+/* 画布不在视口内时，场景里的 CSS 动画一起暂停。 */
+.scene-canvas:not(.is-playing) * {
+  animation-play-state: paused !important;
+}
+
+.iso-silhouette {
+  fill: var(--scene-plate);
+  stroke: var(--scene-edge);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.iso-rim,
+.iso-inset {
+  fill: none;
+  stroke: var(--scene-mid);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.iso-corner {
+  fill: none;
+  stroke: var(--scene-lo);
+  stroke-width: 1;
+}
+
+.iso-row {
+  fill: none;
+  stroke: var(--scene-lo);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.iso-row--hi {
+  stroke: var(--scene-hi);
+}
+
+.iso-slab--hi .iso-silhouette {
+  stroke: var(--scene-hi);
+}
+
+.iso-slab--hi .iso-rim {
+  stroke: color-mix(in srgb, var(--scene-hi) 55%, transparent);
+}
+
+.iso-slab--ghost {
+  opacity: 0.5;
+}
+
+.iso-slab--ghost :is(.iso-silhouette, .iso-rim, .iso-inset) {
+  stroke: var(--scene-mid);
+  stroke-dasharray: 2 3;
+}
+
+.scene-wire {
+  fill: none;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scene-wire--lo {
+  stroke: var(--scene-lo);
+}
+
+.scene-wire--mid {
+  stroke: var(--scene-mid);
+}
+
+.scene-wire--hi {
+  stroke: var(--scene-hi);
+}
+
+.scene-wire--ghost {
+  stroke: var(--scene-lo);
+  stroke-dasharray: 2 3;
+}
+
+/* 数据包沿连线移动，静态画面里隐藏。 */
+.scene-canvas .scene-packet {
+  fill: var(--scene-hi);
+  stroke: none;
+  opacity: 0;
+}
+
+/* 工作灯：模块或端口正在工作时亮起的信号蓝小椭圆。 */
+.scene-light {
+  fill: var(--scene-hi);
+  stroke: none;
+}
+
+.iso-cursor-arrow {
+  fill: var(--scene-hi);
+  stroke: var(--scene-plate);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.iso-cursor-tag {
+  fill: var(--scene-hi);
+}
+
+.iso-cursor-text {
+  fill: var(--paper);
+  font-family: var(--font-code);
+  font-size: 7px;
+  letter-spacing: 0.04em;
+}
+
+.scene-label {
+  fill: var(--ink-muted);
+  font-family: var(--font-code);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
+.scene-label--ink {
+  fill: var(--ink-soft);
+}
+
+.scene-label--hi {
+  fill: var(--signal);
+}
+
+.iso-zone .iso-silhouette {
+  fill: var(--paper-sunken);
+  stroke: var(--scene-lo);
+}
+
+.iso-zone .iso-rim {
+  stroke: var(--scene-lo);
+}
+
+.iso-zone--public .iso-silhouette {
+  fill: color-mix(in srgb, var(--scene-hi) 7%, var(--paper));
+}
+
+.iso-zone--visitor .iso-silhouette {
+  fill: var(--paper-raised);
+}
+
+.scene-face-text {
+  font-family: var(--font-text);
+  font-weight: 500;
+}
+
+.scene-face-text.scene-label--muted {
+  fill: var(--ink-muted);
+}
+
+.scene-console .iso-inset {
+  fill: var(--paper-sunken);
+  stroke: none;
+}
+
+.scene-port {
+  fill: var(--scene-plate);
+  stroke: var(--scene-edge);
+  stroke-width: 1;
+}
+
+.scene-port-plug {
+  fill: var(--scene-edge);
+  stroke: none;
+}
+
+.scene-port--lit .scene-port {
+  fill: color-mix(in srgb, var(--scene-hi) 40%, var(--scene-plate));
+  stroke: var(--scene-hi);
+}
+
+.scene-port--lit .scene-port-plug {
+  fill: var(--scene-hi);
+}
+
+.scene-port--ghost .scene-port {
+  fill: var(--paper-sunken);
+  stroke-dasharray: 2 1.5;
+}
+
+.scene-veil {
+  opacity: 0;
+  fill: var(--scene-plate);
+  stroke: none;
+}
+
+.scene-config-link {
+  stroke-dasharray: 4 4;
+}
+
+.scene-traffic-link {
+  stroke-width: 1.35;
+}
+
+.scene-canvas .scene-config-packet {
+  r: 3.4px;
+  fill: var(--scene-plate);
+  stroke: var(--scene-hi);
+  stroke-width: 1.5;
+}
+
+.scene-canvas .scene-traffic-packet {
+  r: 3.4px;
+  stroke: var(--scene-plate);
+  stroke-width: 1;
+}
+
+.scene-tunnel {
+  stroke-width: 4;
+}
+
+.scene-tunnel--active {
+  stroke-opacity: 0.35;
+}
+
+.scene-user-service .iso-silhouette {
+  fill: var(--paper-sunken);
+  stroke: var(--scene-edge);
+  stroke-dasharray: 3 2;
+}
+
+/* ---------- 场景容器 ---------- */
+
+.scene-layout--narrow {
+  display: none;
+  max-width: 400px;
+  margin-inline: auto;
+}
+
+.scene-figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.scene-figure figcaption {
+  margin-top: 12px;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* 页面顶部插图带：插图居中，下方一条细线把它和页面标题分开，首屏同时呈现插图与标题。 */
+.scene-figure--band {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 18px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.scene-figure--band .scene-canvas {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.scene-figure--band .scene-canvas svg.scene-drawing {
+  width: auto;
+  height: 212px;
+  max-width: 100%;
+}
+
+@media (min-width: 720px) {
+  .scene-figure--band .scene-canvas--storyboard svg.scene-drawing {
+    height: 300px;
+  }
+}
+
+.scene-figure--inline {
+  margin: 24px 0 32px;
+}
+
+.scene-figure--inline .scene-canvas svg.scene-drawing {
+  max-width: 480px;
+}
+
+.scene-figure--pillar {
+  align-self: center;
+}
+
+.scene-figure--pillar .scene-canvas {
+  --scene-plate: var(--paper-raised);
+  padding: 28px;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--paper-raised);
+}
+
+.scene-figure--pillar .scene-canvas svg.scene-drawing {
+  max-width: 520px;
+}
+
+.scene-captions {
+  display: grid;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.scene-captions .scene-caption {
+  grid-area: 1 / 1;
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 719px) {
+  .scene-layout--wide {
+    display: none;
+  }
+
+  .scene-layout--narrow {
+    display: block;
+  }
+
+  .scene-label {
+    font-size: 10.5px;
+  }
+
+  .scene-figure--pillar .scene-canvas {
+    padding: 10px;
+    border-radius: 12px;
+  }
+
+  .scene-figure--band {
+    padding: 2px 0 14px;
+  }
+
+  .scene-figure--band .scene-canvas svg.scene-drawing {
+    height: 156px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-packet {
+    visibility: hidden;
+  }
+}

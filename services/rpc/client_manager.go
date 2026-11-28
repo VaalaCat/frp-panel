@@ -7,85 +7,92 @@ import (
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/utils"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/peer"
+	"google.golang.org/grpc/status"
 )
 
-type ClientsManager interface {
-	Get(cliID string) *defs.Connector
-	Set(cliID, clientType string, sender pb.Master_ServerSendServer)
-	Remove(cliID string)
-	ClientAddr(cliID string) string
-	ConnectTime(cliID string) (time.Time, bool)
+type controlConnectionsImpl struct {
+	senders       utils.SyncMap[string, *defs.Connector]
+	registrations utils.KeyedLocker[string]
 }
 
-type ClientsManagerImpl struct {
-	senders     *utils.SyncMap[string, *defs.Connector]
-	connectTime *utils.SyncMap[string, time.Time]
-	lastSeenAt  *utils.SyncMap[string, time.Time]
+func (c *controlConnectionsImpl) Get(agentID string) *defs.Connector {
+	connector, _ := c.senders.Load(agentID)
+	return connector
 }
 
-// Get implements ClientsManager.
-func (c *ClientsManagerImpl) Get(cliID string) *defs.Connector {
-	cliAny, ok := c.senders.Load(cliID)
-	if !ok {
-		return nil
+func (c *controlConnectionsImpl) Publish(connector *defs.Connector) {
+	if connector == nil || connector.AgentID == "" || connector.SessionID == "" {
+		return
 	}
-	return cliAny
+	// 每个已认证 Agent 只保留一条当前控制连接。
+	previous, _ := c.senders.Swap(connector.AgentID, connector)
+	if previous != nil && previous != connector {
+		previous.Terminate(nil)
+	}
 }
 
-// Set implements ClientsManager.
-func (c *ClientsManagerImpl) Set(cliID, clientType string, sender pb.Master_ServerSendServer) {
-	c.senders.Store(cliID, &defs.Connector{
-		CliID:   cliID,
-		Conn:    sender,
-		CliType: clientType,
+// Register 保留已有有效连接；同一节点的注册确认完成后才发布控制连接。
+func (c *controlConnectionsImpl) Register(connector *defs.Connector, acknowledge func() error) error {
+	unlock := c.registrations.Lock(connector.AgentID)
+	defer unlock()
+	if current := c.Get(connector.AgentID); current != nil && current.TerminalError() == nil {
+		return status.Error(codes.AlreadyExists, "agent already connected")
+	}
+	if err := acknowledge(); err != nil {
+		return err
+	}
+	c.Publish(connector)
+	return nil
+}
+
+func (c *controlConnectionsImpl) RemoveIfCurrent(agentID string, expected *defs.Connector) bool {
+	return c.senders.DeleteIf(agentID, func(current *defs.Connector) bool {
+		return current == expected
 	})
-	c.connectTime.Store(cliID, time.Now())
-	c.lastSeenAt.Store(cliID, time.Now())
 }
 
-func (c *ClientsManagerImpl) Remove(cliID string) {
-	c.senders.Delete(cliID)
-	c.connectTime.Delete(cliID)
-	c.lastSeenAt.Delete(cliID)
+func (c *controlConnectionsImpl) AgentAddr(agentID string) string {
+	return ConnectorAddr(c.Get(agentID))
 }
 
-func (c *ClientsManagerImpl) ClientAddr(cliID string) string {
-	connector := c.Get(cliID)
+func ConnectorAddr(connector *defs.Connector) string {
 	if connector == nil {
 		return ""
 	}
-	p, ok := peer.FromContext(connector.Conn.Context())
-	if !ok || p == nil {
+	p, ok := peer.FromContext(connector.Context())
+	if !ok || p == nil || p.Addr == nil {
 		return ""
 	}
 	return p.Addr.String()
 }
 
-func (c *ClientsManagerImpl) ConnectTime(cliID string) (time.Time, bool) {
-	t, ok := c.connectTime.Load(cliID)
-	if !ok {
+func (c *controlConnectionsImpl) ConnectTime(agentID string) (time.Time, bool) {
+	connector := c.Get(agentID)
+	if connector == nil {
 		return time.Time{}, false
 	}
-	return t, true
+	return connector.ConnectedAt, true
 }
 
-func (c *ClientsManagerImpl) UpdateLastSeenAt(cliID string) {
-	c.lastSeenAt.Store(cliID, time.Now())
-}
-
-func (c *ClientsManagerImpl) GetLastSeenAt(cliID string) (time.Time, bool) {
-	t, ok := c.lastSeenAt.Load(cliID)
-	if !ok {
+func (c *controlConnectionsImpl) GetLastSeenAt(agentID string) (time.Time, bool) {
+	connector := c.Get(agentID)
+	if connector == nil {
 		return time.Time{}, false
 	}
-	return t, true
+	return connector.GetLastSeenAt()
 }
 
-func NewClientsManager() app.ClientsManager {
-	return &ClientsManagerImpl{
-		senders:     &utils.SyncMap[string, *defs.Connector]{},
-		connectTime: &utils.SyncMap[string, time.Time]{},
-		lastSeenAt:  &utils.SyncMap[string, time.Time]{},
+func (c *controlConnectionsImpl) AgentConnection(agentID string) *pb.AgentConnectionInfo {
+	connector := c.Get(agentID)
+	if connector == nil || connector.TerminalError() != nil {
+		return &pb.AgentConnectionInfo{}
 	}
+	seen, _ := connector.GetLastSeenAt()
+	return &pb.AgentConnectionInfo{Online: true, SessionId: connector.SessionID, LastSeenAtMs: seen.UnixMilli(), ProgramVersion: connector.ProgramVersion}
+}
+
+func NewControlConnections() app.ControlConnections {
+	return &controlConnectionsImpl{}
 }

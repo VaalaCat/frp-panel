@@ -19,16 +19,22 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Master_ServerSend_FullMethodName                 = "/master.Master/ServerSend"
-	Master_PullClientConfig_FullMethodName           = "/master.Master/PullClientConfig"
-	Master_PullServerConfig_FullMethodName           = "/master.Master/PullServerConfig"
-	Master_ListClientWorkers_FullMethodName          = "/master.Master/ListClientWorkers"
-	Master_ListClientWireGuards_FullMethodName       = "/master.Master/ListClientWireGuards"
-	Master_FRPCAuth_FullMethodName                   = "/master.Master/FRPCAuth"
-	Master_PushProxyInfo_FullMethodName              = "/master.Master/PushProxyInfo"
-	Master_PushClientStreamLog_FullMethodName        = "/master.Master/PushClientStreamLog"
-	Master_PushServerStreamLog_FullMethodName        = "/master.Master/PushServerStreamLog"
+	Master_ReportAgentMetrics_FullMethodName         = "/master.Master/ReportAgentMetrics"
+	Master_ReportFRPTraffic_FullMethodName           = "/master.Master/ReportFRPTraffic"
+	Master_ReportFRPClientRuntime_FullMethodName     = "/master.Master/ReportFRPClientRuntime"
+	Master_ReportFRPServerRuntime_FullMethodName     = "/master.Master/ReportFRPServerRuntime"
+	Master_ReportWorkerRuntime_FullMethodName        = "/master.Master/ReportWorkerRuntime"
+	Master_Connect_FullMethodName                    = "/master.Master/Connect"
+	Master_ListFRPClientVersions_FullMethodName      = "/master.Master/ListFRPClientVersions"
+	Master_PullFRPClientConfig_FullMethodName        = "/master.Master/PullFRPClientConfig"
+	Master_ListFRPServerVersions_FullMethodName      = "/master.Master/ListFRPServerVersions"
+	Master_PullFRPServerConfig_FullMethodName        = "/master.Master/PullFRPServerConfig"
+	Master_ListWorkerVersions_FullMethodName         = "/master.Master/ListWorkerVersions"
+	Master_PullWorkerConfig_FullMethodName           = "/master.Master/PullWorkerConfig"
+	Master_ListAgentWireGuards_FullMethodName        = "/master.Master/ListAgentWireGuards"
+	Master_PushAgentStreamLog_FullMethodName         = "/master.Master/PushAgentStreamLog"
 	Master_PTYConnect_FullMethodName                 = "/master.Master/PTYConnect"
+	Master_Tunnel_FullMethodName                     = "/master.Master/Tunnel"
 	Master_ReportWireGuardRuntimeInfo_FullMethodName = "/master.Master/ReportWireGuardRuntimeInfo"
 )
 
@@ -36,16 +42,22 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MasterClient interface {
-	ServerSend(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ClientMessage, ServerMessage], error)
-	PullClientConfig(ctx context.Context, in *PullClientConfigReq, opts ...grpc.CallOption) (*PullClientConfigResp, error)
-	PullServerConfig(ctx context.Context, in *PullServerConfigReq, opts ...grpc.CallOption) (*PullServerConfigResp, error)
-	ListClientWorkers(ctx context.Context, in *ListClientWorkersRequest, opts ...grpc.CallOption) (*ListClientWorkersResponse, error)
-	ListClientWireGuards(ctx context.Context, in *ListClientWireGuardsRequest, opts ...grpc.CallOption) (*ListClientWireGuardsResponse, error)
-	FRPCAuth(ctx context.Context, in *FRPAuthRequest, opts ...grpc.CallOption) (*FRPAuthResponse, error)
-	PushProxyInfo(ctx context.Context, in *PushProxyInfoReq, opts ...grpc.CallOption) (*PushProxyInfoResp, error)
-	PushClientStreamLog(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushClientStreamLogReq, PushStreamLogResp], error)
-	PushServerStreamLog(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushServerStreamLogReq, PushStreamLogResp], error)
+	ReportAgentMetrics(ctx context.Context, in *ReportAgentMetricsRequest, opts ...grpc.CallOption) (*CommonResponse, error)
+	ReportFRPTraffic(ctx context.Context, in *ReportFRPTrafficRequest, opts ...grpc.CallOption) (*CommonResponse, error)
+	ReportFRPClientRuntime(ctx context.Context, in *ReportFRPClientRuntimeRequest, opts ...grpc.CallOption) (*ReportFRPClientRuntimeResponse, error)
+	ReportFRPServerRuntime(ctx context.Context, in *ReportFRPServerRuntimeRequest, opts ...grpc.CallOption) (*ReportFRPServerRuntimeResponse, error)
+	ReportWorkerRuntime(ctx context.Context, in *ReportWorkerRuntimeRequest, opts ...grpc.CallOption) (*ReportWorkerRuntimeResponse, error)
+	Connect(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AgentMessage, MasterMessage], error)
+	ListFRPClientVersions(ctx context.Context, in *ListFRPClientVersionsRequest, opts ...grpc.CallOption) (*ListFRPClientVersionsResponse, error)
+	PullFRPClientConfig(ctx context.Context, in *PullFRPClientConfigRequest, opts ...grpc.CallOption) (*PullFRPClientConfigResponse, error)
+	ListFRPServerVersions(ctx context.Context, in *ListFRPServerVersionsRequest, opts ...grpc.CallOption) (*ListFRPServerVersionsResponse, error)
+	PullFRPServerConfig(ctx context.Context, in *PullFRPServerConfigRequest, opts ...grpc.CallOption) (*PullFRPServerConfigResponse, error)
+	ListWorkerVersions(ctx context.Context, in *ListWorkerVersionsRequest, opts ...grpc.CallOption) (*ListWorkerVersionsResponse, error)
+	PullWorkerConfig(ctx context.Context, in *PullWorkerConfigRequest, opts ...grpc.CallOption) (*PullWorkerConfigResponse, error)
+	ListAgentWireGuards(ctx context.Context, in *ListAgentWireGuardsRequest, opts ...grpc.CallOption) (*ListAgentWireGuardsResponse, error)
+	PushAgentStreamLog(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushAgentStreamLogReq, PushStreamLogResp], error)
 	PTYConnect(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[PTYClientMessage, PTYServerMessage], error)
+	Tunnel(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[TunnelMessage, TunnelMessage], error)
 	ReportWireGuardRuntimeInfo(ctx context.Context, in *ReportWireGuardRuntimeInfoReq, opts ...grpc.CallOption) (*ReportWireGuardRuntimeInfoResp, error)
 }
 
@@ -57,108 +69,155 @@ func NewMasterClient(cc grpc.ClientConnInterface) MasterClient {
 	return &masterClient{cc}
 }
 
-func (c *masterClient) ServerSend(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ClientMessage, ServerMessage], error) {
+func (c *masterClient) ReportAgentMetrics(ctx context.Context, in *ReportAgentMetricsRequest, opts ...grpc.CallOption) (*CommonResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Master_ServiceDesc.Streams[0], Master_ServerSend_FullMethodName, cOpts...)
+	out := new(CommonResponse)
+	err := c.cc.Invoke(ctx, Master_ReportAgentMetrics_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[ClientMessage, ServerMessage]{ClientStream: stream}
+	return out, nil
+}
+
+func (c *masterClient) ReportFRPTraffic(ctx context.Context, in *ReportFRPTrafficRequest, opts ...grpc.CallOption) (*CommonResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CommonResponse)
+	err := c.cc.Invoke(ctx, Master_ReportFRPTraffic_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterClient) ReportFRPClientRuntime(ctx context.Context, in *ReportFRPClientRuntimeRequest, opts ...grpc.CallOption) (*ReportFRPClientRuntimeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportFRPClientRuntimeResponse)
+	err := c.cc.Invoke(ctx, Master_ReportFRPClientRuntime_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterClient) ReportFRPServerRuntime(ctx context.Context, in *ReportFRPServerRuntimeRequest, opts ...grpc.CallOption) (*ReportFRPServerRuntimeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportFRPServerRuntimeResponse)
+	err := c.cc.Invoke(ctx, Master_ReportFRPServerRuntime_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterClient) ReportWorkerRuntime(ctx context.Context, in *ReportWorkerRuntimeRequest, opts ...grpc.CallOption) (*ReportWorkerRuntimeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportWorkerRuntimeResponse)
+	err := c.cc.Invoke(ctx, Master_ReportWorkerRuntime_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterClient) Connect(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AgentMessage, MasterMessage], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Master_ServiceDesc.Streams[0], Master_Connect_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[AgentMessage, MasterMessage]{ClientStream: stream}
 	return x, nil
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type Master_ServerSendClient = grpc.BidiStreamingClient[ClientMessage, ServerMessage]
+type Master_ConnectClient = grpc.BidiStreamingClient[AgentMessage, MasterMessage]
 
-func (c *masterClient) PullClientConfig(ctx context.Context, in *PullClientConfigReq, opts ...grpc.CallOption) (*PullClientConfigResp, error) {
+func (c *masterClient) ListFRPClientVersions(ctx context.Context, in *ListFRPClientVersionsRequest, opts ...grpc.CallOption) (*ListFRPClientVersionsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PullClientConfigResp)
-	err := c.cc.Invoke(ctx, Master_PullClientConfig_FullMethodName, in, out, cOpts...)
+	out := new(ListFRPClientVersionsResponse)
+	err := c.cc.Invoke(ctx, Master_ListFRPClientVersions_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *masterClient) PullServerConfig(ctx context.Context, in *PullServerConfigReq, opts ...grpc.CallOption) (*PullServerConfigResp, error) {
+func (c *masterClient) PullFRPClientConfig(ctx context.Context, in *PullFRPClientConfigRequest, opts ...grpc.CallOption) (*PullFRPClientConfigResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PullServerConfigResp)
-	err := c.cc.Invoke(ctx, Master_PullServerConfig_FullMethodName, in, out, cOpts...)
+	out := new(PullFRPClientConfigResponse)
+	err := c.cc.Invoke(ctx, Master_PullFRPClientConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *masterClient) ListClientWorkers(ctx context.Context, in *ListClientWorkersRequest, opts ...grpc.CallOption) (*ListClientWorkersResponse, error) {
+func (c *masterClient) ListFRPServerVersions(ctx context.Context, in *ListFRPServerVersionsRequest, opts ...grpc.CallOption) (*ListFRPServerVersionsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListClientWorkersResponse)
-	err := c.cc.Invoke(ctx, Master_ListClientWorkers_FullMethodName, in, out, cOpts...)
+	out := new(ListFRPServerVersionsResponse)
+	err := c.cc.Invoke(ctx, Master_ListFRPServerVersions_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *masterClient) ListClientWireGuards(ctx context.Context, in *ListClientWireGuardsRequest, opts ...grpc.CallOption) (*ListClientWireGuardsResponse, error) {
+func (c *masterClient) PullFRPServerConfig(ctx context.Context, in *PullFRPServerConfigRequest, opts ...grpc.CallOption) (*PullFRPServerConfigResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListClientWireGuardsResponse)
-	err := c.cc.Invoke(ctx, Master_ListClientWireGuards_FullMethodName, in, out, cOpts...)
+	out := new(PullFRPServerConfigResponse)
+	err := c.cc.Invoke(ctx, Master_PullFRPServerConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *masterClient) FRPCAuth(ctx context.Context, in *FRPAuthRequest, opts ...grpc.CallOption) (*FRPAuthResponse, error) {
+func (c *masterClient) ListWorkerVersions(ctx context.Context, in *ListWorkerVersionsRequest, opts ...grpc.CallOption) (*ListWorkerVersionsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(FRPAuthResponse)
-	err := c.cc.Invoke(ctx, Master_FRPCAuth_FullMethodName, in, out, cOpts...)
+	out := new(ListWorkerVersionsResponse)
+	err := c.cc.Invoke(ctx, Master_ListWorkerVersions_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *masterClient) PushProxyInfo(ctx context.Context, in *PushProxyInfoReq, opts ...grpc.CallOption) (*PushProxyInfoResp, error) {
+func (c *masterClient) PullWorkerConfig(ctx context.Context, in *PullWorkerConfigRequest, opts ...grpc.CallOption) (*PullWorkerConfigResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PushProxyInfoResp)
-	err := c.cc.Invoke(ctx, Master_PushProxyInfo_FullMethodName, in, out, cOpts...)
+	out := new(PullWorkerConfigResponse)
+	err := c.cc.Invoke(ctx, Master_PullWorkerConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *masterClient) PushClientStreamLog(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushClientStreamLogReq, PushStreamLogResp], error) {
+func (c *masterClient) ListAgentWireGuards(ctx context.Context, in *ListAgentWireGuardsRequest, opts ...grpc.CallOption) (*ListAgentWireGuardsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Master_ServiceDesc.Streams[1], Master_PushClientStreamLog_FullMethodName, cOpts...)
+	out := new(ListAgentWireGuardsResponse)
+	err := c.cc.Invoke(ctx, Master_ListAgentWireGuards_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[PushClientStreamLogReq, PushStreamLogResp]{ClientStream: stream}
+	return out, nil
+}
+
+func (c *masterClient) PushAgentStreamLog(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushAgentStreamLogReq, PushStreamLogResp], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Master_ServiceDesc.Streams[1], Master_PushAgentStreamLog_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[PushAgentStreamLogReq, PushStreamLogResp]{ClientStream: stream}
 	return x, nil
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type Master_PushClientStreamLogClient = grpc.ClientStreamingClient[PushClientStreamLogReq, PushStreamLogResp]
-
-func (c *masterClient) PushServerStreamLog(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushServerStreamLogReq, PushStreamLogResp], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Master_ServiceDesc.Streams[2], Master_PushServerStreamLog_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[PushServerStreamLogReq, PushStreamLogResp]{ClientStream: stream}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type Master_PushServerStreamLogClient = grpc.ClientStreamingClient[PushServerStreamLogReq, PushStreamLogResp]
+type Master_PushAgentStreamLogClient = grpc.ClientStreamingClient[PushAgentStreamLogReq, PushStreamLogResp]
 
 func (c *masterClient) PTYConnect(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[PTYClientMessage, PTYServerMessage], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Master_ServiceDesc.Streams[3], Master_PTYConnect_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &Master_ServiceDesc.Streams[2], Master_PTYConnect_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -168,6 +227,19 @@ func (c *masterClient) PTYConnect(ctx context.Context, opts ...grpc.CallOption) 
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Master_PTYConnectClient = grpc.BidiStreamingClient[PTYClientMessage, PTYServerMessage]
+
+func (c *masterClient) Tunnel(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[TunnelMessage, TunnelMessage], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Master_ServiceDesc.Streams[3], Master_Tunnel_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[TunnelMessage, TunnelMessage]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Master_TunnelClient = grpc.BidiStreamingClient[TunnelMessage, TunnelMessage]
 
 func (c *masterClient) ReportWireGuardRuntimeInfo(ctx context.Context, in *ReportWireGuardRuntimeInfoReq, opts ...grpc.CallOption) (*ReportWireGuardRuntimeInfoResp, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -183,16 +255,22 @@ func (c *masterClient) ReportWireGuardRuntimeInfo(ctx context.Context, in *Repor
 // All implementations must embed UnimplementedMasterServer
 // for forward compatibility.
 type MasterServer interface {
-	ServerSend(grpc.BidiStreamingServer[ClientMessage, ServerMessage]) error
-	PullClientConfig(context.Context, *PullClientConfigReq) (*PullClientConfigResp, error)
-	PullServerConfig(context.Context, *PullServerConfigReq) (*PullServerConfigResp, error)
-	ListClientWorkers(context.Context, *ListClientWorkersRequest) (*ListClientWorkersResponse, error)
-	ListClientWireGuards(context.Context, *ListClientWireGuardsRequest) (*ListClientWireGuardsResponse, error)
-	FRPCAuth(context.Context, *FRPAuthRequest) (*FRPAuthResponse, error)
-	PushProxyInfo(context.Context, *PushProxyInfoReq) (*PushProxyInfoResp, error)
-	PushClientStreamLog(grpc.ClientStreamingServer[PushClientStreamLogReq, PushStreamLogResp]) error
-	PushServerStreamLog(grpc.ClientStreamingServer[PushServerStreamLogReq, PushStreamLogResp]) error
+	ReportAgentMetrics(context.Context, *ReportAgentMetricsRequest) (*CommonResponse, error)
+	ReportFRPTraffic(context.Context, *ReportFRPTrafficRequest) (*CommonResponse, error)
+	ReportFRPClientRuntime(context.Context, *ReportFRPClientRuntimeRequest) (*ReportFRPClientRuntimeResponse, error)
+	ReportFRPServerRuntime(context.Context, *ReportFRPServerRuntimeRequest) (*ReportFRPServerRuntimeResponse, error)
+	ReportWorkerRuntime(context.Context, *ReportWorkerRuntimeRequest) (*ReportWorkerRuntimeResponse, error)
+	Connect(grpc.BidiStreamingServer[AgentMessage, MasterMessage]) error
+	ListFRPClientVersions(context.Context, *ListFRPClientVersionsRequest) (*ListFRPClientVersionsResponse, error)
+	PullFRPClientConfig(context.Context, *PullFRPClientConfigRequest) (*PullFRPClientConfigResponse, error)
+	ListFRPServerVersions(context.Context, *ListFRPServerVersionsRequest) (*ListFRPServerVersionsResponse, error)
+	PullFRPServerConfig(context.Context, *PullFRPServerConfigRequest) (*PullFRPServerConfigResponse, error)
+	ListWorkerVersions(context.Context, *ListWorkerVersionsRequest) (*ListWorkerVersionsResponse, error)
+	PullWorkerConfig(context.Context, *PullWorkerConfigRequest) (*PullWorkerConfigResponse, error)
+	ListAgentWireGuards(context.Context, *ListAgentWireGuardsRequest) (*ListAgentWireGuardsResponse, error)
+	PushAgentStreamLog(grpc.ClientStreamingServer[PushAgentStreamLogReq, PushStreamLogResp]) error
 	PTYConnect(grpc.BidiStreamingServer[PTYClientMessage, PTYServerMessage]) error
+	Tunnel(grpc.BidiStreamingServer[TunnelMessage, TunnelMessage]) error
 	ReportWireGuardRuntimeInfo(context.Context, *ReportWireGuardRuntimeInfoReq) (*ReportWireGuardRuntimeInfoResp, error)
 	mustEmbedUnimplementedMasterServer()
 }
@@ -204,35 +282,53 @@ type MasterServer interface {
 // pointer dereference when methods are called.
 type UnimplementedMasterServer struct{}
 
-func (UnimplementedMasterServer) ServerSend(grpc.BidiStreamingServer[ClientMessage, ServerMessage]) error {
-	return status.Errorf(codes.Unimplemented, "method ServerSend not implemented")
+func (UnimplementedMasterServer) ReportAgentMetrics(context.Context, *ReportAgentMetricsRequest) (*CommonResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReportAgentMetrics not implemented")
 }
-func (UnimplementedMasterServer) PullClientConfig(context.Context, *PullClientConfigReq) (*PullClientConfigResp, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method PullClientConfig not implemented")
+func (UnimplementedMasterServer) ReportFRPTraffic(context.Context, *ReportFRPTrafficRequest) (*CommonResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReportFRPTraffic not implemented")
 }
-func (UnimplementedMasterServer) PullServerConfig(context.Context, *PullServerConfigReq) (*PullServerConfigResp, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method PullServerConfig not implemented")
+func (UnimplementedMasterServer) ReportFRPClientRuntime(context.Context, *ReportFRPClientRuntimeRequest) (*ReportFRPClientRuntimeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReportFRPClientRuntime not implemented")
 }
-func (UnimplementedMasterServer) ListClientWorkers(context.Context, *ListClientWorkersRequest) (*ListClientWorkersResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListClientWorkers not implemented")
+func (UnimplementedMasterServer) ReportFRPServerRuntime(context.Context, *ReportFRPServerRuntimeRequest) (*ReportFRPServerRuntimeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReportFRPServerRuntime not implemented")
 }
-func (UnimplementedMasterServer) ListClientWireGuards(context.Context, *ListClientWireGuardsRequest) (*ListClientWireGuardsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListClientWireGuards not implemented")
+func (UnimplementedMasterServer) ReportWorkerRuntime(context.Context, *ReportWorkerRuntimeRequest) (*ReportWorkerRuntimeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReportWorkerRuntime not implemented")
 }
-func (UnimplementedMasterServer) FRPCAuth(context.Context, *FRPAuthRequest) (*FRPAuthResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method FRPCAuth not implemented")
+func (UnimplementedMasterServer) Connect(grpc.BidiStreamingServer[AgentMessage, MasterMessage]) error {
+	return status.Errorf(codes.Unimplemented, "method Connect not implemented")
 }
-func (UnimplementedMasterServer) PushProxyInfo(context.Context, *PushProxyInfoReq) (*PushProxyInfoResp, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method PushProxyInfo not implemented")
+func (UnimplementedMasterServer) ListFRPClientVersions(context.Context, *ListFRPClientVersionsRequest) (*ListFRPClientVersionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListFRPClientVersions not implemented")
 }
-func (UnimplementedMasterServer) PushClientStreamLog(grpc.ClientStreamingServer[PushClientStreamLogReq, PushStreamLogResp]) error {
-	return status.Errorf(codes.Unimplemented, "method PushClientStreamLog not implemented")
+func (UnimplementedMasterServer) PullFRPClientConfig(context.Context, *PullFRPClientConfigRequest) (*PullFRPClientConfigResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PullFRPClientConfig not implemented")
 }
-func (UnimplementedMasterServer) PushServerStreamLog(grpc.ClientStreamingServer[PushServerStreamLogReq, PushStreamLogResp]) error {
-	return status.Errorf(codes.Unimplemented, "method PushServerStreamLog not implemented")
+func (UnimplementedMasterServer) ListFRPServerVersions(context.Context, *ListFRPServerVersionsRequest) (*ListFRPServerVersionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListFRPServerVersions not implemented")
+}
+func (UnimplementedMasterServer) PullFRPServerConfig(context.Context, *PullFRPServerConfigRequest) (*PullFRPServerConfigResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PullFRPServerConfig not implemented")
+}
+func (UnimplementedMasterServer) ListWorkerVersions(context.Context, *ListWorkerVersionsRequest) (*ListWorkerVersionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListWorkerVersions not implemented")
+}
+func (UnimplementedMasterServer) PullWorkerConfig(context.Context, *PullWorkerConfigRequest) (*PullWorkerConfigResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PullWorkerConfig not implemented")
+}
+func (UnimplementedMasterServer) ListAgentWireGuards(context.Context, *ListAgentWireGuardsRequest) (*ListAgentWireGuardsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAgentWireGuards not implemented")
+}
+func (UnimplementedMasterServer) PushAgentStreamLog(grpc.ClientStreamingServer[PushAgentStreamLogReq, PushStreamLogResp]) error {
+	return status.Errorf(codes.Unimplemented, "method PushAgentStreamLog not implemented")
 }
 func (UnimplementedMasterServer) PTYConnect(grpc.BidiStreamingServer[PTYClientMessage, PTYServerMessage]) error {
 	return status.Errorf(codes.Unimplemented, "method PTYConnect not implemented")
+}
+func (UnimplementedMasterServer) Tunnel(grpc.BidiStreamingServer[TunnelMessage, TunnelMessage]) error {
+	return status.Errorf(codes.Unimplemented, "method Tunnel not implemented")
 }
 func (UnimplementedMasterServer) ReportWireGuardRuntimeInfo(context.Context, *ReportWireGuardRuntimeInfoReq) (*ReportWireGuardRuntimeInfoResp, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReportWireGuardRuntimeInfo not implemented")
@@ -258,134 +354,235 @@ func RegisterMasterServer(s grpc.ServiceRegistrar, srv MasterServer) {
 	s.RegisterService(&Master_ServiceDesc, srv)
 }
 
-func _Master_ServerSend_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(MasterServer).ServerSend(&grpc.GenericServerStream[ClientMessage, ServerMessage]{ServerStream: stream})
+func _Master_ReportAgentMetrics_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportAgentMetricsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterServer).ReportAgentMetrics(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Master_ReportAgentMetrics_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterServer).ReportAgentMetrics(ctx, req.(*ReportAgentMetricsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Master_ReportFRPTraffic_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportFRPTrafficRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterServer).ReportFRPTraffic(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Master_ReportFRPTraffic_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterServer).ReportFRPTraffic(ctx, req.(*ReportFRPTrafficRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Master_ReportFRPClientRuntime_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportFRPClientRuntimeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterServer).ReportFRPClientRuntime(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Master_ReportFRPClientRuntime_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterServer).ReportFRPClientRuntime(ctx, req.(*ReportFRPClientRuntimeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Master_ReportFRPServerRuntime_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportFRPServerRuntimeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterServer).ReportFRPServerRuntime(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Master_ReportFRPServerRuntime_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterServer).ReportFRPServerRuntime(ctx, req.(*ReportFRPServerRuntimeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Master_ReportWorkerRuntime_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportWorkerRuntimeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterServer).ReportWorkerRuntime(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Master_ReportWorkerRuntime_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterServer).ReportWorkerRuntime(ctx, req.(*ReportWorkerRuntimeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Master_Connect_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(MasterServer).Connect(&grpc.GenericServerStream[AgentMessage, MasterMessage]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type Master_ServerSendServer = grpc.BidiStreamingServer[ClientMessage, ServerMessage]
+type Master_ConnectServer = grpc.BidiStreamingServer[AgentMessage, MasterMessage]
 
-func _Master_PullClientConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PullClientConfigReq)
+func _Master_ListFRPClientVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListFRPClientVersionsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MasterServer).PullClientConfig(ctx, in)
+		return srv.(MasterServer).ListFRPClientVersions(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Master_PullClientConfig_FullMethodName,
+		FullMethod: Master_ListFRPClientVersions_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MasterServer).PullClientConfig(ctx, req.(*PullClientConfigReq))
+		return srv.(MasterServer).ListFRPClientVersions(ctx, req.(*ListFRPClientVersionsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Master_PullServerConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PullServerConfigReq)
+func _Master_PullFRPClientConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PullFRPClientConfigRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MasterServer).PullServerConfig(ctx, in)
+		return srv.(MasterServer).PullFRPClientConfig(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Master_PullServerConfig_FullMethodName,
+		FullMethod: Master_PullFRPClientConfig_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MasterServer).PullServerConfig(ctx, req.(*PullServerConfigReq))
+		return srv.(MasterServer).PullFRPClientConfig(ctx, req.(*PullFRPClientConfigRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Master_ListClientWorkers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListClientWorkersRequest)
+func _Master_ListFRPServerVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListFRPServerVersionsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MasterServer).ListClientWorkers(ctx, in)
+		return srv.(MasterServer).ListFRPServerVersions(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Master_ListClientWorkers_FullMethodName,
+		FullMethod: Master_ListFRPServerVersions_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MasterServer).ListClientWorkers(ctx, req.(*ListClientWorkersRequest))
+		return srv.(MasterServer).ListFRPServerVersions(ctx, req.(*ListFRPServerVersionsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Master_ListClientWireGuards_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListClientWireGuardsRequest)
+func _Master_PullFRPServerConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PullFRPServerConfigRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MasterServer).ListClientWireGuards(ctx, in)
+		return srv.(MasterServer).PullFRPServerConfig(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Master_ListClientWireGuards_FullMethodName,
+		FullMethod: Master_PullFRPServerConfig_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MasterServer).ListClientWireGuards(ctx, req.(*ListClientWireGuardsRequest))
+		return srv.(MasterServer).PullFRPServerConfig(ctx, req.(*PullFRPServerConfigRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Master_FRPCAuth_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(FRPAuthRequest)
+func _Master_ListWorkerVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListWorkerVersionsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MasterServer).FRPCAuth(ctx, in)
+		return srv.(MasterServer).ListWorkerVersions(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Master_FRPCAuth_FullMethodName,
+		FullMethod: Master_ListWorkerVersions_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MasterServer).FRPCAuth(ctx, req.(*FRPAuthRequest))
+		return srv.(MasterServer).ListWorkerVersions(ctx, req.(*ListWorkerVersionsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Master_PushProxyInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PushProxyInfoReq)
+func _Master_PullWorkerConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PullWorkerConfigRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MasterServer).PushProxyInfo(ctx, in)
+		return srv.(MasterServer).PullWorkerConfig(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Master_PushProxyInfo_FullMethodName,
+		FullMethod: Master_PullWorkerConfig_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MasterServer).PushProxyInfo(ctx, req.(*PushProxyInfoReq))
+		return srv.(MasterServer).PullWorkerConfig(ctx, req.(*PullWorkerConfigRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Master_PushClientStreamLog_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(MasterServer).PushClientStreamLog(&grpc.GenericServerStream[PushClientStreamLogReq, PushStreamLogResp]{ServerStream: stream})
+func _Master_ListAgentWireGuards_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAgentWireGuardsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterServer).ListAgentWireGuards(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Master_ListAgentWireGuards_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterServer).ListAgentWireGuards(ctx, req.(*ListAgentWireGuardsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Master_PushAgentStreamLog_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(MasterServer).PushAgentStreamLog(&grpc.GenericServerStream[PushAgentStreamLogReq, PushStreamLogResp]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type Master_PushClientStreamLogServer = grpc.ClientStreamingServer[PushClientStreamLogReq, PushStreamLogResp]
-
-func _Master_PushServerStreamLog_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(MasterServer).PushServerStreamLog(&grpc.GenericServerStream[PushServerStreamLogReq, PushStreamLogResp]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type Master_PushServerStreamLogServer = grpc.ClientStreamingServer[PushServerStreamLogReq, PushStreamLogResp]
+type Master_PushAgentStreamLogServer = grpc.ClientStreamingServer[PushAgentStreamLogReq, PushStreamLogResp]
 
 func _Master_PTYConnect_Handler(srv interface{}, stream grpc.ServerStream) error {
 	return srv.(MasterServer).PTYConnect(&grpc.GenericServerStream[PTYClientMessage, PTYServerMessage]{ServerStream: stream})
@@ -393,6 +590,13 @@ func _Master_PTYConnect_Handler(srv interface{}, stream grpc.ServerStream) error
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Master_PTYConnectServer = grpc.BidiStreamingServer[PTYClientMessage, PTYServerMessage]
+
+func _Master_Tunnel_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(MasterServer).Tunnel(&grpc.GenericServerStream[TunnelMessage, TunnelMessage]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Master_TunnelServer = grpc.BidiStreamingServer[TunnelMessage, TunnelMessage]
 
 func _Master_ReportWireGuardRuntimeInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ReportWireGuardRuntimeInfoReq)
@@ -420,28 +624,52 @@ var Master_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*MasterServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "PullClientConfig",
-			Handler:    _Master_PullClientConfig_Handler,
+			MethodName: "ReportAgentMetrics",
+			Handler:    _Master_ReportAgentMetrics_Handler,
 		},
 		{
-			MethodName: "PullServerConfig",
-			Handler:    _Master_PullServerConfig_Handler,
+			MethodName: "ReportFRPTraffic",
+			Handler:    _Master_ReportFRPTraffic_Handler,
 		},
 		{
-			MethodName: "ListClientWorkers",
-			Handler:    _Master_ListClientWorkers_Handler,
+			MethodName: "ReportFRPClientRuntime",
+			Handler:    _Master_ReportFRPClientRuntime_Handler,
 		},
 		{
-			MethodName: "ListClientWireGuards",
-			Handler:    _Master_ListClientWireGuards_Handler,
+			MethodName: "ReportFRPServerRuntime",
+			Handler:    _Master_ReportFRPServerRuntime_Handler,
 		},
 		{
-			MethodName: "FRPCAuth",
-			Handler:    _Master_FRPCAuth_Handler,
+			MethodName: "ReportWorkerRuntime",
+			Handler:    _Master_ReportWorkerRuntime_Handler,
 		},
 		{
-			MethodName: "PushProxyInfo",
-			Handler:    _Master_PushProxyInfo_Handler,
+			MethodName: "ListFRPClientVersions",
+			Handler:    _Master_ListFRPClientVersions_Handler,
+		},
+		{
+			MethodName: "PullFRPClientConfig",
+			Handler:    _Master_PullFRPClientConfig_Handler,
+		},
+		{
+			MethodName: "ListFRPServerVersions",
+			Handler:    _Master_ListFRPServerVersions_Handler,
+		},
+		{
+			MethodName: "PullFRPServerConfig",
+			Handler:    _Master_PullFRPServerConfig_Handler,
+		},
+		{
+			MethodName: "ListWorkerVersions",
+			Handler:    _Master_ListWorkerVersions_Handler,
+		},
+		{
+			MethodName: "PullWorkerConfig",
+			Handler:    _Master_PullWorkerConfig_Handler,
+		},
+		{
+			MethodName: "ListAgentWireGuards",
+			Handler:    _Master_ListAgentWireGuards_Handler,
 		},
 		{
 			MethodName: "ReportWireGuardRuntimeInfo",
@@ -450,24 +678,25 @@ var Master_ServiceDesc = grpc.ServiceDesc{
 	},
 	Streams: []grpc.StreamDesc{
 		{
-			StreamName:    "ServerSend",
-			Handler:       _Master_ServerSend_Handler,
+			StreamName:    "Connect",
+			Handler:       _Master_Connect_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},
 		{
-			StreamName:    "PushClientStreamLog",
-			Handler:       _Master_PushClientStreamLog_Handler,
-			ClientStreams: true,
-		},
-		{
-			StreamName:    "PushServerStreamLog",
-			Handler:       _Master_PushServerStreamLog_Handler,
+			StreamName:    "PushAgentStreamLog",
+			Handler:       _Master_PushAgentStreamLog_Handler,
 			ClientStreams: true,
 		},
 		{
 			StreamName:    "PTYConnect",
 			Handler:       _Master_PTYConnect_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "Tunnel",
+			Handler:       _Master_Tunnel_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},

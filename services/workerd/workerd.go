@@ -3,6 +3,7 @@ package workerd
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/VaalaCat/frp-panel/defs"
@@ -27,11 +28,6 @@ func NewWorkerdController(worker *pb.Worker, workerdCwd string) *workerdControll
 }
 
 func (w *workerdController) RunWorker(c *app.Context) {
-	if err := w.Init(c); err != nil {
-		logger.Logger(c).WithError(err).Errorf("init worker failed, workerId: [%s]", w.worker.GetWorkerId())
-		return
-	}
-
 	execMgr := c.GetApp().GetWorkerExecManager()
 	execMgr.RunCmd(
 		w.worker.GetWorkerId(), WorkerCWDPath(c, w.worker, w.workerdCwd),
@@ -42,7 +38,6 @@ func (w *workerdController) RunWorker(c *app.Context) {
 func (w *workerdController) StopWorker(c *app.Context) {
 	execMgr := c.GetApp().GetWorkerExecManager()
 	execMgr.ExitCmd(w.worker.GetWorkerId())
-	w.GarbageCollect()
 }
 
 func (w *workerdController) GetWorkerStatus(c *app.Context) defs.WorkerStatus {
@@ -61,14 +56,14 @@ func (w *workerdController) Init(c *app.Context) error {
 		return err
 	}
 
-	// 2. 写入配置文件和代码文件
-	if err := WriteWorkerCodeToFile(c, w.worker, w.workerdCwd); err != nil {
-		logger.Logger(c).WithError(err).Errorf("write worker code failed, workerId: [%s]", w.worker.GetWorkerId())
+	// 2. 先生成配置，配置无效时不覆盖已有代码。
+	if err := GenCapnpConfig(c, w.workerdCwd, &pb.WorkerList{Workers: []*pb.Worker{w.worker}}); err != nil {
+		logger.Logger(c).WithError(err).Errorf("gen worker capnp config failed, workerId: [%s]", w.worker.GetWorkerId())
 		return err
 	}
 
-	if err := GenCapnpConfig(c, w.workerdCwd, &pb.WorkerList{Workers: []*pb.Worker{w.worker}}); err != nil {
-		logger.Logger(c).WithError(err).Errorf("gen worker capnp config failed, workerId: [%s]", w.worker.GetWorkerId())
+	if err := WriteWorkerCodeToFile(c, w.worker, w.workerdCwd); err != nil {
+		logger.Logger(c).WithError(err).Errorf("write worker code failed, workerId: [%s]", w.worker.GetWorkerId())
 		return err
 	}
 
@@ -81,9 +76,11 @@ func (w *workerdController) GarbageCollect() {
 	ctx := context.Background()
 
 	pathToRemove := WorkerCWDPath(ctx, w.worker, w.workerdCwd)
-
-	if !strings.HasPrefix(pathToRemove, "/tmp") {
-		logger.Logger(ctx).Errorf("path not start with /tmp, do not remove path: [%s]", pathToRemove)
+	workerRoot := filepath.Join(w.workerdCwd, defs.WorkerInfoPath)
+	relativePath, err := filepath.Rel(workerRoot, pathToRemove)
+	// 只允许删除当前 workerd 工作目录下的单个 Worker 目录。
+	if err != nil || relativePath == "." || relativePath == ".." || filepath.IsAbs(relativePath) || strings.HasPrefix(relativePath, ".."+string(os.PathSeparator)) {
+		logger.Logger(ctx).Errorf("path outside workerd directory, do not remove path: [%s]", pathToRemove)
 		return
 	}
 

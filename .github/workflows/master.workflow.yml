@@ -16,7 +16,7 @@ jobs:
       - name: npm setup
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Setup Go
         uses: actions/setup-go@v4
         with:
@@ -24,7 +24,9 @@ jobs:
       - name: npm install and build
         run: |
           cd www
-          npm install && npm install -g pnpm
+          corepack enable
+          corepack prepare pnpm@11.10.0 --activate
+          pnpm install --frozen-lockfile
       - name: Install dependencies
         run: |
           go mod tidy

@@ -25,27 +25,13 @@ type Event int32
 
 const (
 	Event_EVENT_UNSPECIFIED                Event = 0
-	Event_EVENT_REGISTER_CLIENT            Event = 1
-	Event_EVENT_REGISTER_SERVER            Event = 2
 	Event_EVENT_ERROR                      Event = 3
 	Event_EVENT_DATA                       Event = 4
-	Event_EVENT_UPDATE_FRPC                Event = 5
-	Event_EVENT_REMOVE_FRPC                Event = 6
-	Event_EVENT_UPDATE_FRPS                Event = 7
-	Event_EVENT_REMOVE_FRPS                Event = 8
 	Event_EVENT_PING                       Event = 9
 	Event_EVENT_PONG                       Event = 10
-	Event_EVENT_STOP_FRPC                  Event = 11
-	Event_EVENT_START_FRPC                 Event = 12
-	Event_EVENT_STOP_FRPS                  Event = 13
-	Event_EVENT_START_FRPS                 Event = 14
 	Event_EVENT_START_STREAM_LOG           Event = 15
 	Event_EVENT_STOP_STREAM_LOG            Event = 16
 	Event_EVENT_START_PTY_CONNECT          Event = 17
-	Event_EVENT_GET_PROXY_INFO             Event = 18
-	Event_EVENT_CREATE_WORKER              Event = 19
-	Event_EVENT_REMOVE_WORKER              Event = 20
-	Event_EVENT_GET_WORKER_STATUS          Event = 21
 	Event_EVENT_INSTALL_WORKERD            Event = 22
 	Event_EVENT_CREATE_WIREGUARD           Event = 23
 	Event_EVENT_DELETE_WIREGUARD           Event = 24
@@ -53,33 +39,29 @@ const (
 	Event_EVENT_GET_WIREGUARD_RUNTIME_INFO Event = 26
 	Event_EVENT_RESTART_WIREGUARD          Event = 27
 	Event_EVENT_UPGRADE_FRPP               Event = 28
+	Event_EVENT_PULL_WIREGUARD_CONFIG      Event = 29 // Master 通知 Agent 立即拉取 WireGuard 配置（无 payload）
+	Event_EVENT_WG_DIAGNOSE                Event = 30 // master 下发诊断指令,payload=WGDiagnoseRequest,响应=WGDiagnoseResponse
+	Event_EVENT_START_TUNNEL_DIAL          Event = 31 // Master 通知 Agent 连接目标并建立反向 Tunnel 流
+	Event_EVENT_REGISTER_AGENT             Event = 32
+	Event_EVENT_FRPCLIENT_CHANGED          Event = 33
+	Event_EVENT_START_AGENT                Event = 34
+	Event_EVENT_STOP_AGENT                 Event = 35
+	Event_EVENT_FRPSERVER_CHANGED          Event = 36
+	Event_EVENT_WORKER_CHANGED             Event = 37
+	Event_EVENT_REDEPLOY_WORKER            Event = 38
 )
 
 // Enum value maps for Event.
 var (
 	Event_name = map[int32]string{
 		0:  "EVENT_UNSPECIFIED",
-		1:  "EVENT_REGISTER_CLIENT",
-		2:  "EVENT_REGISTER_SERVER",
 		3:  "EVENT_ERROR",
 		4:  "EVENT_DATA",
-		5:  "EVENT_UPDATE_FRPC",
-		6:  "EVENT_REMOVE_FRPC",
-		7:  "EVENT_UPDATE_FRPS",
-		8:  "EVENT_REMOVE_FRPS",
 		9:  "EVENT_PING",
 		10: "EVENT_PONG",
-		11: "EVENT_STOP_FRPC",
-		12: "EVENT_START_FRPC",
-		13: "EVENT_STOP_FRPS",
-		14: "EVENT_START_FRPS",
 		15: "EVENT_START_STREAM_LOG",
 		16: "EVENT_STOP_STREAM_LOG",
 		17: "EVENT_START_PTY_CONNECT",
-		18: "EVENT_GET_PROXY_INFO",
-		19: "EVENT_CREATE_WORKER",
-		20: "EVENT_REMOVE_WORKER",
-		21: "EVENT_GET_WORKER_STATUS",
 		22: "EVENT_INSTALL_WORKERD",
 		23: "EVENT_CREATE_WIREGUARD",
 		24: "EVENT_DELETE_WIREGUARD",
@@ -87,30 +69,26 @@ var (
 		26: "EVENT_GET_WIREGUARD_RUNTIME_INFO",
 		27: "EVENT_RESTART_WIREGUARD",
 		28: "EVENT_UPGRADE_FRPP",
+		29: "EVENT_PULL_WIREGUARD_CONFIG",
+		30: "EVENT_WG_DIAGNOSE",
+		31: "EVENT_START_TUNNEL_DIAL",
+		32: "EVENT_REGISTER_AGENT",
+		33: "EVENT_FRPCLIENT_CHANGED",
+		34: "EVENT_START_AGENT",
+		35: "EVENT_STOP_AGENT",
+		36: "EVENT_FRPSERVER_CHANGED",
+		37: "EVENT_WORKER_CHANGED",
+		38: "EVENT_REDEPLOY_WORKER",
 	}
 	Event_value = map[string]int32{
 		"EVENT_UNSPECIFIED":                0,
-		"EVENT_REGISTER_CLIENT":            1,
-		"EVENT_REGISTER_SERVER":            2,
 		"EVENT_ERROR":                      3,
 		"EVENT_DATA":                       4,
-		"EVENT_UPDATE_FRPC":                5,
-		"EVENT_REMOVE_FRPC":                6,
-		"EVENT_UPDATE_FRPS":                7,
-		"EVENT_REMOVE_FRPS":                8,
 		"EVENT_PING":                       9,
 		"EVENT_PONG":                       10,
-		"EVENT_STOP_FRPC":                  11,
-		"EVENT_START_FRPC":                 12,
-		"EVENT_STOP_FRPS":                  13,
-		"EVENT_START_FRPS":                 14,
 		"EVENT_START_STREAM_LOG":           15,
 		"EVENT_STOP_STREAM_LOG":            16,
 		"EVENT_START_PTY_CONNECT":          17,
-		"EVENT_GET_PROXY_INFO":             18,
-		"EVENT_CREATE_WORKER":              19,
-		"EVENT_REMOVE_WORKER":              20,
-		"EVENT_GET_WORKER_STATUS":          21,
 		"EVENT_INSTALL_WORKERD":            22,
 		"EVENT_CREATE_WIREGUARD":           23,
 		"EVENT_DELETE_WIREGUARD":           24,
@@ -118,6 +96,16 @@ var (
 		"EVENT_GET_WIREGUARD_RUNTIME_INFO": 26,
 		"EVENT_RESTART_WIREGUARD":          27,
 		"EVENT_UPGRADE_FRPP":               28,
+		"EVENT_PULL_WIREGUARD_CONFIG":      29,
+		"EVENT_WG_DIAGNOSE":                30,
+		"EVENT_START_TUNNEL_DIAL":          31,
+		"EVENT_REGISTER_AGENT":             32,
+		"EVENT_FRPCLIENT_CHANGED":          33,
+		"EVENT_START_AGENT":                34,
+		"EVENT_STOP_AGENT":                 35,
+		"EVENT_FRPSERVER_CHANGED":          36,
+		"EVENT_WORKER_CHANGED":             37,
+		"EVENT_REDEPLOY_WORKER":            38,
 	}
 )
 
@@ -148,134 +136,176 @@ func (Event) EnumDescriptor() ([]byte, []int) {
 	return file_rpc_master_proto_rawDescGZIP(), []int{0}
 }
 
-type ServerBase struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	ServerSecret  string                 `protobuf:"bytes,2,opt,name=server_secret,json=serverSecret,proto3" json:"server_secret,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
+type MessageKind int32
 
-func (x *ServerBase) Reset() {
-	*x = ServerBase{}
-	mi := &file_rpc_master_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
+const (
+	MessageKind_MESSAGE_KIND_UNSPECIFIED  MessageKind = 0
+	MessageKind_MESSAGE_KIND_REQUEST      MessageKind = 1
+	MessageKind_MESSAGE_KIND_RESPONSE     MessageKind = 2
+	MessageKind_MESSAGE_KIND_NOTIFICATION MessageKind = 3
+)
 
-func (x *ServerBase) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ServerBase) ProtoMessage() {}
-
-func (x *ServerBase) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
+// Enum value maps for MessageKind.
+var (
+	MessageKind_name = map[int32]string{
+		0: "MESSAGE_KIND_UNSPECIFIED",
+		1: "MESSAGE_KIND_REQUEST",
+		2: "MESSAGE_KIND_RESPONSE",
+		3: "MESSAGE_KIND_NOTIFICATION",
 	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ServerBase.ProtoReflect.Descriptor instead.
-func (*ServerBase) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *ServerBase) GetServerId() string {
-	if x != nil {
-		return x.ServerId
+	MessageKind_value = map[string]int32{
+		"MESSAGE_KIND_UNSPECIFIED":  0,
+		"MESSAGE_KIND_REQUEST":      1,
+		"MESSAGE_KIND_RESPONSE":     2,
+		"MESSAGE_KIND_NOTIFICATION": 3,
 	}
-	return ""
+)
+
+func (x MessageKind) Enum() *MessageKind {
+	p := new(MessageKind)
+	*p = x
+	return p
 }
 
-func (x *ServerBase) GetServerSecret() string {
-	if x != nil {
-		return x.ServerSecret
-	}
-	return ""
+func (x MessageKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-type ClientBase struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	ClientSecret  string                 `protobuf:"bytes,2,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+func (MessageKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_rpc_master_proto_enumTypes[1].Descriptor()
 }
 
-func (x *ClientBase) Reset() {
-	*x = ClientBase{}
-	mi := &file_rpc_master_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
+func (MessageKind) Type() protoreflect.EnumType {
+	return &file_rpc_master_proto_enumTypes[1]
 }
 
-func (x *ClientBase) String() string {
-	return protoimpl.X.MessageStringOf(x)
+func (x MessageKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
 }
 
-func (*ClientBase) ProtoMessage() {}
-
-func (x *ClientBase) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ClientBase.ProtoReflect.Descriptor instead.
-func (*ClientBase) Descriptor() ([]byte, []int) {
+// Deprecated: Use MessageKind.Descriptor instead.
+func (MessageKind) EnumDescriptor() ([]byte, []int) {
 	return file_rpc_master_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ClientBase) GetClientId() string {
+type AgentRegistration struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProtocolVersion uint32                 `protobuf:"varint,1,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
+	ProgramVersion  string                 `protobuf:"bytes,2,opt,name=program_version,json=programVersion,proto3" json:"program_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *AgentRegistration) Reset() {
+	*x = AgentRegistration{}
+	mi := &file_rpc_master_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentRegistration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentRegistration) ProtoMessage() {}
+
+func (x *AgentRegistration) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[0]
 	if x != nil {
-		return x.ClientId
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentRegistration.ProtoReflect.Descriptor instead.
+func (*AgentRegistration) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *AgentRegistration) GetProtocolVersion() uint32 {
+	if x != nil {
+		return x.ProtocolVersion
+	}
+	return 0
+}
+
+func (x *AgentRegistration) GetProgramVersion() string {
+	if x != nil {
+		return x.ProgramVersion
 	}
 	return ""
 }
 
-func (x *ClientBase) GetClientSecret() string {
-	if x != nil {
-		return x.ClientSecret
-	}
-	return ""
+type AgentRegistered struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProtocolVersion uint32                 `protobuf:"varint,1,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
-type ServerMessage struct {
+func (x *AgentRegistered) Reset() {
+	*x = AgentRegistered{}
+	mi := &file_rpc_master_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentRegistered) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentRegistered) ProtoMessage() {}
+
+func (x *AgentRegistered) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentRegistered.ProtoReflect.Descriptor instead.
+func (*AgentRegistered) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *AgentRegistered) GetProtocolVersion() uint32 {
+	if x != nil {
+		return x.ProtocolVersion
+	}
+	return 0
+}
+
+type ControlError struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Event         Event                  `protobuf:"varint,1,opt,name=event,proto3,enum=master.Event" json:"event,omitempty"`
-	ClientId      string                 `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	SessionId     string                 `protobuf:"bytes,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	Data          []byte                 `protobuf:"bytes,4,opt,name=data,proto3" json:"data,omitempty"`
+	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ServerMessage) Reset() {
-	*x = ServerMessage{}
+func (x *ControlError) Reset() {
+	*x = ControlError{}
 	mi := &file_rpc_master_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ServerMessage) String() string {
+func (x *ControlError) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ServerMessage) ProtoMessage() {}
+func (*ControlError) ProtoMessage() {}
 
-func (x *ServerMessage) ProtoReflect() protoreflect.Message {
+func (x *ControlError) ProtoReflect() protoreflect.Message {
 	mi := &file_rpc_master_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -287,65 +317,137 @@ func (x *ServerMessage) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ServerMessage.ProtoReflect.Descriptor instead.
-func (*ServerMessage) Descriptor() ([]byte, []int) {
+// Deprecated: Use ControlError.ProtoReflect.Descriptor instead.
+func (*ControlError) Descriptor() ([]byte, []int) {
 	return file_rpc_master_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *ServerMessage) GetEvent() Event {
+func (x *ControlError) GetCode() int32 {
+	if x != nil {
+		return x.Code
+	}
+	return 0
+}
+
+func (x *ControlError) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type MasterMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Event         Event                  `protobuf:"varint,1,opt,name=event,proto3,enum=master.Event" json:"event,omitempty"`
+	AgentId       string                 `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Data          []byte                 `protobuf:"bytes,4,opt,name=data,proto3" json:"data,omitempty"`
+	SessionId     string                 `protobuf:"bytes,5,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Kind          MessageKind            `protobuf:"varint,6,opt,name=kind,proto3,enum=master.MessageKind" json:"kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MasterMessage) Reset() {
+	*x = MasterMessage{}
+	mi := &file_rpc_master_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MasterMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MasterMessage) ProtoMessage() {}
+
+func (x *MasterMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MasterMessage.ProtoReflect.Descriptor instead.
+func (*MasterMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *MasterMessage) GetEvent() Event {
 	if x != nil {
 		return x.Event
 	}
 	return Event_EVENT_UNSPECIFIED
 }
 
-func (x *ServerMessage) GetClientId() string {
+func (x *MasterMessage) GetAgentId() string {
 	if x != nil {
-		return x.ClientId
+		return x.AgentId
 	}
 	return ""
 }
 
-func (x *ServerMessage) GetSessionId() string {
+func (x *MasterMessage) GetRequestId() string {
 	if x != nil {
-		return x.SessionId
+		return x.RequestId
 	}
 	return ""
 }
 
-func (x *ServerMessage) GetData() []byte {
+func (x *MasterMessage) GetData() []byte {
 	if x != nil {
 		return x.Data
 	}
 	return nil
 }
 
-type ClientMessage struct {
+func (x *MasterMessage) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *MasterMessage) GetKind() MessageKind {
+	if x != nil {
+		return x.Kind
+	}
+	return MessageKind_MESSAGE_KIND_UNSPECIFIED
+}
+
+type AgentMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Event         Event                  `protobuf:"varint,1,opt,name=event,proto3,enum=master.Event" json:"event,omitempty"`
-	ClientId      string                 `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	SessionId     string                 `protobuf:"bytes,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	AgentId       string                 `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	Secret        string                 `protobuf:"bytes,4,opt,name=secret,proto3" json:"secret,omitempty"`
 	Data          []byte                 `protobuf:"bytes,5,opt,name=data,proto3" json:"data,omitempty"`
+	SessionId     string                 `protobuf:"bytes,6,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Kind          MessageKind            `protobuf:"varint,7,opt,name=kind,proto3,enum=master.MessageKind" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ClientMessage) Reset() {
-	*x = ClientMessage{}
-	mi := &file_rpc_master_proto_msgTypes[3]
+func (x *AgentMessage) Reset() {
+	*x = AgentMessage{}
+	mi := &file_rpc_master_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ClientMessage) String() string {
+func (x *AgentMessage) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ClientMessage) ProtoMessage() {}
+func (*AgentMessage) ProtoMessage() {}
 
-func (x *ClientMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[3]
+func (x *AgentMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -356,68 +458,83 @@ func (x *ClientMessage) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ClientMessage.ProtoReflect.Descriptor instead.
-func (*ClientMessage) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{3}
+// Deprecated: Use AgentMessage.ProtoReflect.Descriptor instead.
+func (*AgentMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *ClientMessage) GetEvent() Event {
+func (x *AgentMessage) GetEvent() Event {
 	if x != nil {
 		return x.Event
 	}
 	return Event_EVENT_UNSPECIFIED
 }
 
-func (x *ClientMessage) GetClientId() string {
+func (x *AgentMessage) GetAgentId() string {
 	if x != nil {
-		return x.ClientId
+		return x.AgentId
 	}
 	return ""
 }
 
-func (x *ClientMessage) GetSessionId() string {
+func (x *AgentMessage) GetRequestId() string {
 	if x != nil {
-		return x.SessionId
+		return x.RequestId
 	}
 	return ""
 }
 
-func (x *ClientMessage) GetSecret() string {
+func (x *AgentMessage) GetSecret() string {
 	if x != nil {
 		return x.Secret
 	}
 	return ""
 }
 
-func (x *ClientMessage) GetData() []byte {
+func (x *AgentMessage) GetData() []byte {
 	if x != nil {
 		return x.Data
 	}
 	return nil
 }
 
-type PullClientConfigReq struct {
+func (x *AgentMessage) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *AgentMessage) GetKind() MessageKind {
+	if x != nil {
+		return x.Kind
+	}
+	return MessageKind_MESSAGE_KIND_UNSPECIFIED
+}
+
+type AgentBase struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Base          *ClientBase            `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	AgentId       string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	Secret        string                 `protobuf:"bytes,2,opt,name=secret,proto3" json:"secret,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PullClientConfigReq) Reset() {
-	*x = PullClientConfigReq{}
-	mi := &file_rpc_master_proto_msgTypes[4]
+func (x *AgentBase) Reset() {
+	*x = AgentBase{}
+	mi := &file_rpc_master_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PullClientConfigReq) String() string {
+func (x *AgentBase) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PullClientConfigReq) ProtoMessage() {}
+func (*AgentBase) ProtoMessage() {}
 
-func (x *PullClientConfigReq) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[4]
+func (x *AgentBase) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -428,41 +545,146 @@ func (x *PullClientConfigReq) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PullClientConfigReq.ProtoReflect.Descriptor instead.
-func (*PullClientConfigReq) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{4}
+// Deprecated: Use AgentBase.ProtoReflect.Descriptor instead.
+func (*AgentBase) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *PullClientConfigReq) GetBase() *ClientBase {
+func (x *AgentBase) GetAgentId() string {
+	if x != nil {
+		return x.AgentId
+	}
+	return ""
+}
+
+func (x *AgentBase) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+type FRPClientVersion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FrpClientId   string                 `protobuf:"bytes,1,opt,name=frp_client_id,json=frpClientId,proto3" json:"frp_client_id,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FRPClientVersion) Reset() {
+	*x = FRPClientVersion{}
+	mi := &file_rpc_master_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FRPClientVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FRPClientVersion) ProtoMessage() {}
+
+func (x *FRPClientVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FRPClientVersion.ProtoReflect.Descriptor instead.
+func (*FRPClientVersion) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *FRPClientVersion) GetFrpClientId() string {
+	if x != nil {
+		return x.FrpClientId
+	}
+	return ""
+}
+
+func (x *FRPClientVersion) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type ListFRPClientVersionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Base          *AgentBase             `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFRPClientVersionsRequest) Reset() {
+	*x = ListFRPClientVersionsRequest{}
+	mi := &file_rpc_master_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFRPClientVersionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFRPClientVersionsRequest) ProtoMessage() {}
+
+func (x *ListFRPClientVersionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFRPClientVersionsRequest.ProtoReflect.Descriptor instead.
+func (*ListFRPClientVersionsRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListFRPClientVersionsRequest) GetBase() *AgentBase {
 	if x != nil {
 		return x.Base
 	}
 	return nil
 }
 
-type PullClientConfigResp struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
-	Client        *Client                `protobuf:"bytes,2,opt,name=client,proto3" json:"client,omitempty"`
+type ListFRPClientVersionsResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Status *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	// A complete list from one query. RPC failures must not be treated as an empty list.
+	Clients       []*FRPClientVersion `protobuf:"bytes,2,rep,name=clients,proto3" json:"clients,omitempty"`
+	Agent         *AgentInfo          `protobuf:"bytes,3,opt,name=agent,proto3" json:"agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PullClientConfigResp) Reset() {
-	*x = PullClientConfigResp{}
-	mi := &file_rpc_master_proto_msgTypes[5]
+func (x *ListFRPClientVersionsResponse) Reset() {
+	*x = ListFRPClientVersionsResponse{}
+	mi := &file_rpc_master_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PullClientConfigResp) String() string {
+func (x *ListFRPClientVersionsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PullClientConfigResp) ProtoMessage() {}
+func (*ListFRPClientVersionsResponse) ProtoMessage() {}
 
-func (x *PullClientConfigResp) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[5]
+func (x *ListFRPClientVersionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -473,47 +695,159 @@ func (x *PullClientConfigResp) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PullClientConfigResp.ProtoReflect.Descriptor instead.
-func (*PullClientConfigResp) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{5}
+// Deprecated: Use ListFRPClientVersionsResponse.ProtoReflect.Descriptor instead.
+func (*ListFRPClientVersionsResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *PullClientConfigResp) GetStatus() *Status {
+func (x *ListFRPClientVersionsResponse) GetStatus() *Status {
 	if x != nil {
 		return x.Status
 	}
 	return nil
 }
 
-func (x *PullClientConfigResp) GetClient() *Client {
+func (x *ListFRPClientVersionsResponse) GetClients() []*FRPClientVersion {
+	if x != nil {
+		return x.Clients
+	}
+	return nil
+}
+
+func (x *ListFRPClientVersionsResponse) GetAgent() *AgentInfo {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+type PullFRPClientConfigRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FrpClientId   string                 `protobuf:"bytes,1,opt,name=frp_client_id,json=frpClientId,proto3" json:"frp_client_id,omitempty"`
+	Base          *AgentBase             `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PullFRPClientConfigRequest) Reset() {
+	*x = PullFRPClientConfigRequest{}
+	mi := &file_rpc_master_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PullFRPClientConfigRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PullFRPClientConfigRequest) ProtoMessage() {}
+
+func (x *PullFRPClientConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PullFRPClientConfigRequest.ProtoReflect.Descriptor instead.
+func (*PullFRPClientConfigRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *PullFRPClientConfigRequest) GetFrpClientId() string {
+	if x != nil {
+		return x.FrpClientId
+	}
+	return ""
+}
+
+func (x *PullFRPClientConfigRequest) GetBase() *AgentBase {
+	if x != nil {
+		return x.Base
+	}
+	return nil
+}
+
+type PullFRPClientConfigResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Client        *FRPClientInfo         `protobuf:"bytes,2,opt,name=client,proto3" json:"client,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PullFRPClientConfigResponse) Reset() {
+	*x = PullFRPClientConfigResponse{}
+	mi := &file_rpc_master_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PullFRPClientConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PullFRPClientConfigResponse) ProtoMessage() {}
+
+func (x *PullFRPClientConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PullFRPClientConfigResponse.ProtoReflect.Descriptor instead.
+func (*PullFRPClientConfigResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *PullFRPClientConfigResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *PullFRPClientConfigResponse) GetClient() *FRPClientInfo {
 	if x != nil {
 		return x.Client
 	}
 	return nil
 }
 
-type PullServerConfigReq struct {
+type FRPClientChanged struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Base          *ServerBase            `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	FrpClientId   string                 `protobuf:"bytes,1,opt,name=frp_client_id,json=frpClientId,proto3" json:"frp_client_id,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PullServerConfigReq) Reset() {
-	*x = PullServerConfigReq{}
-	mi := &file_rpc_master_proto_msgTypes[6]
+func (x *FRPClientChanged) Reset() {
+	*x = FRPClientChanged{}
+	mi := &file_rpc_master_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PullServerConfigReq) String() string {
+func (x *FRPClientChanged) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PullServerConfigReq) ProtoMessage() {}
+func (*FRPClientChanged) ProtoMessage() {}
 
-func (x *PullServerConfigReq) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[6]
+func (x *FRPClientChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -524,94 +858,49 @@ func (x *PullServerConfigReq) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PullServerConfigReq.ProtoReflect.Descriptor instead.
-func (*PullServerConfigReq) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{6}
+// Deprecated: Use FRPClientChanged.ProtoReflect.Descriptor instead.
+func (*FRPClientChanged) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *PullServerConfigReq) GetBase() *ServerBase {
+func (x *FRPClientChanged) GetFrpClientId() string {
 	if x != nil {
-		return x.Base
+		return x.FrpClientId
 	}
-	return nil
+	return ""
 }
 
-type PullServerConfigResp struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
-	Server        *Server                `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PullServerConfigResp) Reset() {
-	*x = PullServerConfigResp{}
-	mi := &file_rpc_master_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PullServerConfigResp) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PullServerConfigResp) ProtoMessage() {}
-
-func (x *PullServerConfigResp) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[7]
+func (x *FRPClientChanged) GetVersion() int64 {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
+		return x.Version
 	}
-	return mi.MessageOf(x)
+	return 0
 }
 
-// Deprecated: Use PullServerConfigResp.ProtoReflect.Descriptor instead.
-func (*PullServerConfigResp) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *PullServerConfigResp) GetStatus() *Status {
-	if x != nil {
-		return x.Status
-	}
-	return nil
-}
-
-func (x *PullServerConfigResp) GetServer() *Server {
-	if x != nil {
-		return x.Server
-	}
-	return nil
-}
-
-type FRPAuthRequest struct {
+// 仅向已鉴权且拥有该 Server 的 Agent 同步；空内容表示拒绝全部平台登录。
+type FRPServerAuth struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	User          string                 `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
-	Token         string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
-	Base          *ServerBase            `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	TokenSha256   []byte                 `protobuf:"bytes,2,opt,name=token_sha256,json=tokenSha256,proto3" json:"token_sha256,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *FRPAuthRequest) Reset() {
-	*x = FRPAuthRequest{}
-	mi := &file_rpc_master_proto_msgTypes[8]
+func (x *FRPServerAuth) Reset() {
+	*x = FRPServerAuth{}
+	mi := &file_rpc_master_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *FRPAuthRequest) String() string {
+func (x *FRPServerAuth) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*FRPAuthRequest) ProtoMessage() {}
+func (*FRPServerAuth) ProtoMessage() {}
 
-func (x *FRPAuthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[8]
+func (x *FRPServerAuth) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -622,55 +911,108 @@ func (x *FRPAuthRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use FRPAuthRequest.ProtoReflect.Descriptor instead.
-func (*FRPAuthRequest) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{8}
+// Deprecated: Use FRPServerAuth.ProtoReflect.Descriptor instead.
+func (*FRPServerAuth) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *FRPAuthRequest) GetUser() string {
+func (x *FRPServerAuth) GetUser() string {
 	if x != nil {
 		return x.User
 	}
 	return ""
 }
 
-func (x *FRPAuthRequest) GetToken() string {
+func (x *FRPServerAuth) GetTokenSha256() []byte {
 	if x != nil {
-		return x.Token
+		return x.TokenSha256
+	}
+	return nil
+}
+
+type FRPServerVersion struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	FrpServerId string                 `protobuf:"bytes,1,opt,name=frp_server_id,json=frpServerId,proto3" json:"frp_server_id,omitempty"`
+	Version     int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	// 认证快照独立于 Server 配置版本，每次同步都更新；未设置表示关闭平台认证。
+	PlatformAuth  *FRPServerAuth `protobuf:"bytes,3,opt,name=platform_auth,json=platformAuth,proto3" json:"platform_auth,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FRPServerVersion) Reset() {
+	*x = FRPServerVersion{}
+	mi := &file_rpc_master_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FRPServerVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FRPServerVersion) ProtoMessage() {}
+
+func (x *FRPServerVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FRPServerVersion.ProtoReflect.Descriptor instead.
+func (*FRPServerVersion) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *FRPServerVersion) GetFrpServerId() string {
+	if x != nil {
+		return x.FrpServerId
 	}
 	return ""
 }
 
-func (x *FRPAuthRequest) GetBase() *ServerBase {
+func (x *FRPServerVersion) GetVersion() int64 {
 	if x != nil {
-		return x.Base
+		return x.Version
+	}
+	return 0
+}
+
+func (x *FRPServerVersion) GetPlatformAuth() *FRPServerAuth {
+	if x != nil {
+		return x.PlatformAuth
 	}
 	return nil
 }
 
-type FRPAuthResponse struct {
+type ListFRPServerVersionsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
-	Ok            bool                   `protobuf:"varint,2,opt,name=ok,proto3" json:"ok,omitempty"`
+	Base          *AgentBase             `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *FRPAuthResponse) Reset() {
-	*x = FRPAuthResponse{}
-	mi := &file_rpc_master_proto_msgTypes[9]
+func (x *ListFRPServerVersionsRequest) Reset() {
+	*x = ListFRPServerVersionsRequest{}
+	mi := &file_rpc_master_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *FRPAuthResponse) String() string {
+func (x *ListFRPServerVersionsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*FRPAuthResponse) ProtoMessage() {}
+func (*ListFRPServerVersionsRequest) ProtoMessage() {}
 
-func (x *FRPAuthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[9]
+func (x *ListFRPServerVersionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -681,48 +1023,94 @@ func (x *FRPAuthResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use FRPAuthResponse.ProtoReflect.Descriptor instead.
-func (*FRPAuthResponse) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{9}
+// Deprecated: Use ListFRPServerVersionsRequest.ProtoReflect.Descriptor instead.
+func (*ListFRPServerVersionsRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{14}
 }
 
-func (x *FRPAuthResponse) GetStatus() *Status {
+func (x *ListFRPServerVersionsRequest) GetBase() *AgentBase {
+	if x != nil {
+		return x.Base
+	}
+	return nil
+}
+
+type ListFRPServerVersionsResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Status *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	// 完整清单；RPC 失败不能解释为空清单。
+	Servers       []*FRPServerVersion `protobuf:"bytes,2,rep,name=servers,proto3" json:"servers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFRPServerVersionsResponse) Reset() {
+	*x = ListFRPServerVersionsResponse{}
+	mi := &file_rpc_master_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFRPServerVersionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFRPServerVersionsResponse) ProtoMessage() {}
+
+func (x *ListFRPServerVersionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFRPServerVersionsResponse.ProtoReflect.Descriptor instead.
+func (*ListFRPServerVersionsResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListFRPServerVersionsResponse) GetStatus() *Status {
 	if x != nil {
 		return x.Status
 	}
 	return nil
 }
 
-func (x *FRPAuthResponse) GetOk() bool {
+func (x *ListFRPServerVersionsResponse) GetServers() []*FRPServerVersion {
 	if x != nil {
-		return x.Ok
+		return x.Servers
 	}
-	return false
+	return nil
 }
 
-type PushProxyInfoReq struct {
+type PullFRPServerConfigRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Base          *ServerBase            `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
-	ProxyInfos    []*ProxyInfo           `protobuf:"bytes,1,rep,name=proxy_infos,json=proxyInfos,proto3" json:"proxy_infos,omitempty"`
+	FrpServerId   string                 `protobuf:"bytes,1,opt,name=frp_server_id,json=frpServerId,proto3" json:"frp_server_id,omitempty"`
+	Base          *AgentBase             `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PushProxyInfoReq) Reset() {
-	*x = PushProxyInfoReq{}
-	mi := &file_rpc_master_proto_msgTypes[10]
+func (x *PullFRPServerConfigRequest) Reset() {
+	*x = PullFRPServerConfigRequest{}
+	mi := &file_rpc_master_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PushProxyInfoReq) String() string {
+func (x *PullFRPServerConfigRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PushProxyInfoReq) ProtoMessage() {}
+func (*PullFRPServerConfigRequest) ProtoMessage() {}
 
-func (x *PushProxyInfoReq) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[10]
+func (x *PullFRPServerConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -733,47 +1121,49 @@ func (x *PushProxyInfoReq) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PushProxyInfoReq.ProtoReflect.Descriptor instead.
-func (*PushProxyInfoReq) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{10}
+// Deprecated: Use PullFRPServerConfigRequest.ProtoReflect.Descriptor instead.
+func (*PullFRPServerConfigRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{16}
 }
 
-func (x *PushProxyInfoReq) GetBase() *ServerBase {
+func (x *PullFRPServerConfigRequest) GetFrpServerId() string {
+	if x != nil {
+		return x.FrpServerId
+	}
+	return ""
+}
+
+func (x *PullFRPServerConfigRequest) GetBase() *AgentBase {
 	if x != nil {
 		return x.Base
 	}
 	return nil
 }
 
-func (x *PushProxyInfoReq) GetProxyInfos() []*ProxyInfo {
-	if x != nil {
-		return x.ProxyInfos
-	}
-	return nil
-}
-
-type PushProxyInfoResp struct {
+type PullFRPServerConfigResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Server        *FRPServerInfo         `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
+	PlatformAuth  *FRPServerAuth         `protobuf:"bytes,3,opt,name=platform_auth,json=platformAuth,proto3" json:"platform_auth,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PushProxyInfoResp) Reset() {
-	*x = PushProxyInfoResp{}
-	mi := &file_rpc_master_proto_msgTypes[11]
+func (x *PullFRPServerConfigResponse) Reset() {
+	*x = PullFRPServerConfigResponse{}
+	mi := &file_rpc_master_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PushProxyInfoResp) String() string {
+func (x *PullFRPServerConfigResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PushProxyInfoResp) ProtoMessage() {}
+func (*PullFRPServerConfigResponse) ProtoMessage() {}
 
-func (x *PushProxyInfoResp) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[11]
+func (x *PullFRPServerConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -784,41 +1174,55 @@ func (x *PushProxyInfoResp) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PushProxyInfoResp.ProtoReflect.Descriptor instead.
-func (*PushProxyInfoResp) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{11}
+// Deprecated: Use PullFRPServerConfigResponse.ProtoReflect.Descriptor instead.
+func (*PullFRPServerConfigResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{17}
 }
 
-func (x *PushProxyInfoResp) GetStatus() *Status {
+func (x *PullFRPServerConfigResponse) GetStatus() *Status {
 	if x != nil {
 		return x.Status
 	}
 	return nil
 }
 
-type PushServerStreamLogReq struct {
+func (x *PullFRPServerConfigResponse) GetServer() *FRPServerInfo {
+	if x != nil {
+		return x.Server
+	}
+	return nil
+}
+
+func (x *PullFRPServerConfigResponse) GetPlatformAuth() *FRPServerAuth {
+	if x != nil {
+		return x.PlatformAuth
+	}
+	return nil
+}
+
+type FRPServerChanged struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Log           []byte                 `protobuf:"bytes,1,opt,name=log,proto3" json:"log,omitempty"`
-	Base          *ServerBase            `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	FrpServerId   string                 `protobuf:"bytes,1,opt,name=frp_server_id,json=frpServerId,proto3" json:"frp_server_id,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PushServerStreamLogReq) Reset() {
-	*x = PushServerStreamLogReq{}
-	mi := &file_rpc_master_proto_msgTypes[12]
+func (x *FRPServerChanged) Reset() {
+	*x = FRPServerChanged{}
+	mi := &file_rpc_master_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PushServerStreamLogReq) String() string {
+func (x *FRPServerChanged) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PushServerStreamLogReq) ProtoMessage() {}
+func (*FRPServerChanged) ProtoMessage() {}
 
-func (x *PushServerStreamLogReq) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[12]
+func (x *FRPServerChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -829,48 +1233,144 @@ func (x *PushServerStreamLogReq) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PushServerStreamLogReq.ProtoReflect.Descriptor instead.
-func (*PushServerStreamLogReq) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{12}
+// Deprecated: Use FRPServerChanged.ProtoReflect.Descriptor instead.
+func (*FRPServerChanged) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{18}
 }
 
-func (x *PushServerStreamLogReq) GetLog() []byte {
+func (x *FRPServerChanged) GetFrpServerId() string {
 	if x != nil {
-		return x.Log
+		return x.FrpServerId
 	}
-	return nil
+	return ""
 }
 
-func (x *PushServerStreamLogReq) GetBase() *ServerBase {
+func (x *FRPServerChanged) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type WorkerVersion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkerId      string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkerVersion) Reset() {
+	*x = WorkerVersion{}
+	mi := &file_rpc_master_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkerVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkerVersion) ProtoMessage() {}
+
+func (x *WorkerVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkerVersion.ProtoReflect.Descriptor instead.
+func (*WorkerVersion) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *WorkerVersion) GetWorkerId() string {
+	if x != nil {
+		return x.WorkerId
+	}
+	return ""
+}
+
+func (x *WorkerVersion) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type ListWorkerVersionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Base          *AgentBase             `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWorkerVersionsRequest) Reset() {
+	*x = ListWorkerVersionsRequest{}
+	mi := &file_rpc_master_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWorkerVersionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWorkerVersionsRequest) ProtoMessage() {}
+
+func (x *ListWorkerVersionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWorkerVersionsRequest.ProtoReflect.Descriptor instead.
+func (*ListWorkerVersionsRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ListWorkerVersionsRequest) GetBase() *AgentBase {
 	if x != nil {
 		return x.Base
 	}
 	return nil
 }
 
-type PushClientStreamLogReq struct {
+type ListWorkerVersionsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Log           []byte                 `protobuf:"bytes,1,opt,name=log,proto3" json:"log,omitempty"`
-	Base          *ClientBase            `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Workers       []*WorkerVersion       `protobuf:"bytes,2,rep,name=workers,proto3" json:"workers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PushClientStreamLogReq) Reset() {
-	*x = PushClientStreamLogReq{}
-	mi := &file_rpc_master_proto_msgTypes[13]
+func (x *ListWorkerVersionsResponse) Reset() {
+	*x = ListWorkerVersionsResponse{}
+	mi := &file_rpc_master_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PushClientStreamLogReq) String() string {
+func (x *ListWorkerVersionsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PushClientStreamLogReq) ProtoMessage() {}
+func (*ListWorkerVersionsResponse) ProtoMessage() {}
 
-func (x *PushClientStreamLogReq) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[13]
+func (x *ListWorkerVersionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -881,19 +1381,235 @@ func (x *PushClientStreamLogReq) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PushClientStreamLogReq.ProtoReflect.Descriptor instead.
-func (*PushClientStreamLogReq) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{13}
+// Deprecated: Use ListWorkerVersionsResponse.ProtoReflect.Descriptor instead.
+func (*ListWorkerVersionsResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{21}
 }
 
-func (x *PushClientStreamLogReq) GetLog() []byte {
+func (x *ListWorkerVersionsResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *ListWorkerVersionsResponse) GetWorkers() []*WorkerVersion {
+	if x != nil {
+		return x.Workers
+	}
+	return nil
+}
+
+type PullWorkerConfigRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkerId      string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
+	Base          *AgentBase             `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PullWorkerConfigRequest) Reset() {
+	*x = PullWorkerConfigRequest{}
+	mi := &file_rpc_master_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PullWorkerConfigRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PullWorkerConfigRequest) ProtoMessage() {}
+
+func (x *PullWorkerConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PullWorkerConfigRequest.ProtoReflect.Descriptor instead.
+func (*PullWorkerConfigRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *PullWorkerConfigRequest) GetWorkerId() string {
+	if x != nil {
+		return x.WorkerId
+	}
+	return ""
+}
+
+func (x *PullWorkerConfigRequest) GetBase() *AgentBase {
+	if x != nil {
+		return x.Base
+	}
+	return nil
+}
+
+type PullWorkerConfigResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Worker        *Worker                `protobuf:"bytes,2,opt,name=worker,proto3" json:"worker,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PullWorkerConfigResponse) Reset() {
+	*x = PullWorkerConfigResponse{}
+	mi := &file_rpc_master_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PullWorkerConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PullWorkerConfigResponse) ProtoMessage() {}
+
+func (x *PullWorkerConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PullWorkerConfigResponse.ProtoReflect.Descriptor instead.
+func (*PullWorkerConfigResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *PullWorkerConfigResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *PullWorkerConfigResponse) GetWorker() *Worker {
+	if x != nil {
+		return x.Worker
+	}
+	return nil
+}
+
+type WorkerChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkerId      string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkerChanged) Reset() {
+	*x = WorkerChanged{}
+	mi := &file_rpc_master_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkerChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkerChanged) ProtoMessage() {}
+
+func (x *WorkerChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkerChanged.ProtoReflect.Descriptor instead.
+func (*WorkerChanged) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *WorkerChanged) GetWorkerId() string {
+	if x != nil {
+		return x.WorkerId
+	}
+	return ""
+}
+
+func (x *WorkerChanged) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type PushAgentStreamLogReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Log           []byte                 `protobuf:"bytes,1,opt,name=log,proto3" json:"log,omitempty"`
+	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Base          *AgentBase             `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PushAgentStreamLogReq) Reset() {
+	*x = PushAgentStreamLogReq{}
+	mi := &file_rpc_master_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PushAgentStreamLogReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PushAgentStreamLogReq) ProtoMessage() {}
+
+func (x *PushAgentStreamLogReq) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PushAgentStreamLogReq.ProtoReflect.Descriptor instead.
+func (*PushAgentStreamLogReq) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *PushAgentStreamLogReq) GetLog() []byte {
 	if x != nil {
 		return x.Log
 	}
 	return nil
 }
 
-func (x *PushClientStreamLogReq) GetBase() *ClientBase {
+func (x *PushAgentStreamLogReq) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *PushAgentStreamLogReq) GetBase() *AgentBase {
 	if x != nil {
 		return x.Base
 	}
@@ -910,7 +1626,7 @@ type PushStreamLogResp struct {
 
 func (x *PushStreamLogResp) Reset() {
 	*x = PushStreamLogResp{}
-	mi := &file_rpc_master_proto_msgTypes[14]
+	mi := &file_rpc_master_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -922,7 +1638,7 @@ func (x *PushStreamLogResp) String() string {
 func (*PushStreamLogResp) ProtoMessage() {}
 
 func (x *PushStreamLogResp) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[14]
+	mi := &file_rpc_master_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -935,7 +1651,7 @@ func (x *PushStreamLogResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushStreamLogResp.ProtoReflect.Descriptor instead.
 func (*PushStreamLogResp) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{14}
+	return file_rpc_master_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *PushStreamLogResp) GetStatus() *Status {
@@ -952,23 +1668,63 @@ func (x *PushStreamLogResp) GetOk() bool {
 	return false
 }
 
+type StartPTYConnectRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartPTYConnectRequest) Reset() {
+	*x = StartPTYConnectRequest{}
+	mi := &file_rpc_master_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartPTYConnectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartPTYConnectRequest) ProtoMessage() {}
+
+func (x *StartPTYConnectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartPTYConnectRequest.ProtoReflect.Descriptor instead.
+func (*StartPTYConnectRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *StartPTYConnectRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
 type PTYClientMessage struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Data      []byte                 `protobuf:"bytes,1,opt,name=data,proto3,oneof" json:"data,omitempty"`
-	SessionId string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	Done      bool                   `protobuf:"varint,3,opt,name=done,proto3" json:"done,omitempty"`
-	// Types that are valid to be assigned to Base:
-	//
-	//	*PTYClientMessage_ServerBase
-	//	*PTYClientMessage_ClientBase
-	Base          isPTYClientMessage_Base `protobuf_oneof:"Base"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          []byte                 `protobuf:"bytes,1,opt,name=data,proto3,oneof" json:"data,omitempty"`
+	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Done          bool                   `protobuf:"varint,3,opt,name=done,proto3" json:"done,omitempty"`
+	Base          *AgentBase             `protobuf:"bytes,253,opt,name=base,proto3" json:"base,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PTYClientMessage) Reset() {
 	*x = PTYClientMessage{}
-	mi := &file_rpc_master_proto_msgTypes[15]
+	mi := &file_rpc_master_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -980,7 +1736,7 @@ func (x *PTYClientMessage) String() string {
 func (*PTYClientMessage) ProtoMessage() {}
 
 func (x *PTYClientMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[15]
+	mi := &file_rpc_master_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -993,7 +1749,7 @@ func (x *PTYClientMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PTYClientMessage.ProtoReflect.Descriptor instead.
 func (*PTYClientMessage) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{15}
+	return file_rpc_master_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PTYClientMessage) GetData() []byte {
@@ -1017,46 +1773,12 @@ func (x *PTYClientMessage) GetDone() bool {
 	return false
 }
 
-func (x *PTYClientMessage) GetBase() isPTYClientMessage_Base {
+func (x *PTYClientMessage) GetBase() *AgentBase {
 	if x != nil {
 		return x.Base
 	}
 	return nil
 }
-
-func (x *PTYClientMessage) GetServerBase() *ServerBase {
-	if x != nil {
-		if x, ok := x.Base.(*PTYClientMessage_ServerBase); ok {
-			return x.ServerBase
-		}
-	}
-	return nil
-}
-
-func (x *PTYClientMessage) GetClientBase() *ClientBase {
-	if x != nil {
-		if x, ok := x.Base.(*PTYClientMessage_ClientBase); ok {
-			return x.ClientBase
-		}
-	}
-	return nil
-}
-
-type isPTYClientMessage_Base interface {
-	isPTYClientMessage_Base()
-}
-
-type PTYClientMessage_ServerBase struct {
-	ServerBase *ServerBase `protobuf:"bytes,254,opt,name=server_base,json=serverBase,proto3,oneof"`
-}
-
-type PTYClientMessage_ClientBase struct {
-	ClientBase *ClientBase `protobuf:"bytes,255,opt,name=client_base,json=clientBase,proto3,oneof"`
-}
-
-func (*PTYClientMessage_ServerBase) isPTYClientMessage_Base() {}
-
-func (*PTYClientMessage_ClientBase) isPTYClientMessage_Base() {}
 
 type PTYServerMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1070,7 +1792,7 @@ type PTYServerMessage struct {
 
 func (x *PTYServerMessage) Reset() {
 	*x = PTYServerMessage{}
-	mi := &file_rpc_master_proto_msgTypes[16]
+	mi := &file_rpc_master_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1082,7 +1804,7 @@ func (x *PTYServerMessage) String() string {
 func (*PTYServerMessage) ProtoMessage() {}
 
 func (x *PTYServerMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[16]
+	mi := &file_rpc_master_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1095,7 +1817,7 @@ func (x *PTYServerMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PTYServerMessage.ProtoReflect.Descriptor instead.
 func (*PTYServerMessage) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{16}
+	return file_rpc_master_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *PTYServerMessage) GetData() []byte {
@@ -1126,28 +1848,32 @@ func (x *PTYServerMessage) GetDone() bool {
 	return false
 }
 
-type ListClientWorkersRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Base          *ClientBase            `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+type TunnelDialRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// Defaults to "tcp" when empty.
+	Net           string `protobuf:"bytes,2,opt,name=net,proto3" json:"net,omitempty"`
+	Host          string `protobuf:"bytes,3,opt,name=host,proto3" json:"host,omitempty"`
+	Port          uint32 `protobuf:"varint,4,opt,name=port,proto3" json:"port,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListClientWorkersRequest) Reset() {
-	*x = ListClientWorkersRequest{}
-	mi := &file_rpc_master_proto_msgTypes[17]
+func (x *TunnelDialRequest) Reset() {
+	*x = TunnelDialRequest{}
+	mi := &file_rpc_master_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListClientWorkersRequest) String() string {
+func (x *TunnelDialRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListClientWorkersRequest) ProtoMessage() {}
+func (*TunnelDialRequest) ProtoMessage() {}
 
-func (x *ListClientWorkersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[17]
+func (x *TunnelDialRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1158,41 +1884,132 @@ func (x *ListClientWorkersRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListClientWorkersRequest.ProtoReflect.Descriptor instead.
-func (*ListClientWorkersRequest) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{17}
+// Deprecated: Use TunnelDialRequest.ProtoReflect.Descriptor instead.
+func (*TunnelDialRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{30}
 }
 
-func (x *ListClientWorkersRequest) GetBase() *ClientBase {
+func (x *TunnelDialRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *TunnelDialRequest) GetNet() string {
+	if x != nil {
+		return x.Net
+	}
+	return ""
+}
+
+func (x *TunnelDialRequest) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *TunnelDialRequest) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+type TunnelMessage struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Set on the first reverse-stream frame for Agent authentication and pairing.
+	Base      *AgentBase `protobuf:"bytes,1,opt,name=base,proto3" json:"base,omitempty"`
+	SessionId string     `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// Carries binary payload or terminal error text.
+	Data []byte `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	// Signals a half-close or terminal dial/stream error; on error, data may carry error text.
+	Close         bool `protobuf:"varint,4,opt,name=close,proto3" json:"close,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TunnelMessage) Reset() {
+	*x = TunnelMessage{}
+	mi := &file_rpc_master_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TunnelMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TunnelMessage) ProtoMessage() {}
+
+func (x *TunnelMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TunnelMessage.ProtoReflect.Descriptor instead.
+func (*TunnelMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *TunnelMessage) GetBase() *AgentBase {
 	if x != nil {
 		return x.Base
 	}
 	return nil
 }
 
-type ListClientWorkersResponse struct {
+func (x *TunnelMessage) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *TunnelMessage) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *TunnelMessage) GetClose() bool {
+	if x != nil {
+		return x.Close
+	}
+	return false
+}
+
+type ListAgentWireGuardsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
-	Workers       []*Worker              `protobuf:"bytes,2,rep,name=workers,proto3" json:"workers,omitempty"`
+	Base          *AgentBase             `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListClientWorkersResponse) Reset() {
-	*x = ListClientWorkersResponse{}
-	mi := &file_rpc_master_proto_msgTypes[18]
+func (x *ListAgentWireGuardsRequest) Reset() {
+	*x = ListAgentWireGuardsRequest{}
+	mi := &file_rpc_master_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListClientWorkersResponse) String() string {
+func (x *ListAgentWireGuardsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListClientWorkersResponse) ProtoMessage() {}
+func (*ListAgentWireGuardsRequest) ProtoMessage() {}
 
-func (x *ListClientWorkersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[18]
+func (x *ListAgentWireGuardsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1203,70 +2020,19 @@ func (x *ListClientWorkersResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListClientWorkersResponse.ProtoReflect.Descriptor instead.
-func (*ListClientWorkersResponse) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{18}
+// Deprecated: Use ListAgentWireGuardsRequest.ProtoReflect.Descriptor instead.
+func (*ListAgentWireGuardsRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{32}
 }
 
-func (x *ListClientWorkersResponse) GetStatus() *Status {
-	if x != nil {
-		return x.Status
-	}
-	return nil
-}
-
-func (x *ListClientWorkersResponse) GetWorkers() []*Worker {
-	if x != nil {
-		return x.Workers
-	}
-	return nil
-}
-
-type ListClientWireGuardsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Base          *ClientBase            `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListClientWireGuardsRequest) Reset() {
-	*x = ListClientWireGuardsRequest{}
-	mi := &file_rpc_master_proto_msgTypes[19]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListClientWireGuardsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListClientWireGuardsRequest) ProtoMessage() {}
-
-func (x *ListClientWireGuardsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[19]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListClientWireGuardsRequest.ProtoReflect.Descriptor instead.
-func (*ListClientWireGuardsRequest) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{19}
-}
-
-func (x *ListClientWireGuardsRequest) GetBase() *ClientBase {
+func (x *ListAgentWireGuardsRequest) GetBase() *AgentBase {
 	if x != nil {
 		return x.Base
 	}
 	return nil
 }
 
-type ListClientWireGuardsResponse struct {
+type ListAgentWireGuardsResponse struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Status           *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
 	WireguardConfigs []*WireGuardConfig     `protobuf:"bytes,2,rep,name=wireguard_configs,json=wireguardConfigs,proto3" json:"wireguard_configs,omitempty"`
@@ -1274,21 +2040,21 @@ type ListClientWireGuardsResponse struct {
 	sizeCache        protoimpl.SizeCache
 }
 
-func (x *ListClientWireGuardsResponse) Reset() {
-	*x = ListClientWireGuardsResponse{}
-	mi := &file_rpc_master_proto_msgTypes[20]
+func (x *ListAgentWireGuardsResponse) Reset() {
+	*x = ListAgentWireGuardsResponse{}
+	mi := &file_rpc_master_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListClientWireGuardsResponse) String() string {
+func (x *ListAgentWireGuardsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListClientWireGuardsResponse) ProtoMessage() {}
+func (*ListAgentWireGuardsResponse) ProtoMessage() {}
 
-func (x *ListClientWireGuardsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[20]
+func (x *ListAgentWireGuardsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1299,19 +2065,19 @@ func (x *ListClientWireGuardsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListClientWireGuardsResponse.ProtoReflect.Descriptor instead.
-func (*ListClientWireGuardsResponse) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{20}
+// Deprecated: Use ListAgentWireGuardsResponse.ProtoReflect.Descriptor instead.
+func (*ListAgentWireGuardsResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{33}
 }
 
-func (x *ListClientWireGuardsResponse) GetStatus() *Status {
+func (x *ListAgentWireGuardsResponse) GetStatus() *Status {
 	if x != nil {
 		return x.Status
 	}
 	return nil
 }
 
-func (x *ListClientWireGuardsResponse) GetWireguardConfigs() []*WireGuardConfig {
+func (x *ListAgentWireGuardsResponse) GetWireguardConfigs() []*WireGuardConfig {
 	if x != nil {
 		return x.WireguardConfigs
 	}
@@ -1322,14 +2088,14 @@ type ReportWireGuardRuntimeInfoReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	InterfaceName *string                `protobuf:"bytes,1,opt,name=interface_name,json=interfaceName,proto3,oneof" json:"interface_name,omitempty"`
 	RuntimeInfo   *WGDeviceRuntimeInfo   `protobuf:"bytes,2,opt,name=runtime_info,json=runtimeInfo,proto3,oneof" json:"runtime_info,omitempty"`
-	Base          *ClientBase            `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
+	Base          *AgentBase             `protobuf:"bytes,255,opt,name=base,proto3" json:"base,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReportWireGuardRuntimeInfoReq) Reset() {
 	*x = ReportWireGuardRuntimeInfoReq{}
-	mi := &file_rpc_master_proto_msgTypes[21]
+	mi := &file_rpc_master_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1341,7 +2107,7 @@ func (x *ReportWireGuardRuntimeInfoReq) String() string {
 func (*ReportWireGuardRuntimeInfoReq) ProtoMessage() {}
 
 func (x *ReportWireGuardRuntimeInfoReq) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[21]
+	mi := &file_rpc_master_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1354,7 +2120,7 @@ func (x *ReportWireGuardRuntimeInfoReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportWireGuardRuntimeInfoReq.ProtoReflect.Descriptor instead.
 func (*ReportWireGuardRuntimeInfoReq) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{21}
+	return file_rpc_master_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ReportWireGuardRuntimeInfoReq) GetInterfaceName() string {
@@ -1371,7 +2137,7 @@ func (x *ReportWireGuardRuntimeInfoReq) GetRuntimeInfo() *WGDeviceRuntimeInfo {
 	return nil
 }
 
-func (x *ReportWireGuardRuntimeInfoReq) GetBase() *ClientBase {
+func (x *ReportWireGuardRuntimeInfoReq) GetBase() *AgentBase {
 	if x != nil {
 		return x.Base
 	}
@@ -1387,7 +2153,7 @@ type ReportWireGuardRuntimeInfoResp struct {
 
 func (x *ReportWireGuardRuntimeInfoResp) Reset() {
 	*x = ReportWireGuardRuntimeInfoResp{}
-	mi := &file_rpc_master_proto_msgTypes[22]
+	mi := &file_rpc_master_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1399,7 +2165,7 @@ func (x *ReportWireGuardRuntimeInfoResp) String() string {
 func (*ReportWireGuardRuntimeInfoResp) ProtoMessage() {}
 
 func (x *ReportWireGuardRuntimeInfoResp) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_master_proto_msgTypes[22]
+	mi := &file_rpc_master_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1412,7 +2178,7 @@ func (x *ReportWireGuardRuntimeInfoResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportWireGuardRuntimeInfoResp.ProtoReflect.Descriptor instead.
 func (*ReportWireGuardRuntimeInfoResp) Descriptor() ([]byte, []int) {
-	return file_rpc_master_proto_rawDescGZIP(), []int{22}
+	return file_rpc_master_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ReportWireGuardRuntimeInfoResp) GetStatus() *Status {
@@ -1422,75 +2188,604 @@ func (x *ReportWireGuardRuntimeInfoResp) GetStatus() *Status {
 	return nil
 }
 
+type ReportFRPClientRuntimeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Base          *AgentBase             `protobuf:"bytes,1,opt,name=base,proto3" json:"base,omitempty"`
+	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Sequence      uint64                 `protobuf:"varint,3,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	Runtime       *FRPClientRuntimeInfo  `protobuf:"bytes,4,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportFRPClientRuntimeRequest) Reset() {
+	*x = ReportFRPClientRuntimeRequest{}
+	mi := &file_rpc_master_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportFRPClientRuntimeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportFRPClientRuntimeRequest) ProtoMessage() {}
+
+func (x *ReportFRPClientRuntimeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportFRPClientRuntimeRequest.ProtoReflect.Descriptor instead.
+func (*ReportFRPClientRuntimeRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *ReportFRPClientRuntimeRequest) GetBase() *AgentBase {
+	if x != nil {
+		return x.Base
+	}
+	return nil
+}
+
+func (x *ReportFRPClientRuntimeRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ReportFRPClientRuntimeRequest) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *ReportFRPClientRuntimeRequest) GetRuntime() *FRPClientRuntimeInfo {
+	if x != nil {
+		return x.Runtime
+	}
+	return nil
+}
+
+type ReportFRPClientRuntimeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportFRPClientRuntimeResponse) Reset() {
+	*x = ReportFRPClientRuntimeResponse{}
+	mi := &file_rpc_master_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportFRPClientRuntimeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportFRPClientRuntimeResponse) ProtoMessage() {}
+
+func (x *ReportFRPClientRuntimeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportFRPClientRuntimeResponse.ProtoReflect.Descriptor instead.
+func (*ReportFRPClientRuntimeResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ReportFRPClientRuntimeResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+type ReportFRPServerRuntimeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Base          *AgentBase             `protobuf:"bytes,1,opt,name=base,proto3" json:"base,omitempty"`
+	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Sequence      uint64                 `protobuf:"varint,3,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	Runtime       *FRPServerRuntimeInfo  `protobuf:"bytes,4,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportFRPServerRuntimeRequest) Reset() {
+	*x = ReportFRPServerRuntimeRequest{}
+	mi := &file_rpc_master_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportFRPServerRuntimeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportFRPServerRuntimeRequest) ProtoMessage() {}
+
+func (x *ReportFRPServerRuntimeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportFRPServerRuntimeRequest.ProtoReflect.Descriptor instead.
+func (*ReportFRPServerRuntimeRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ReportFRPServerRuntimeRequest) GetBase() *AgentBase {
+	if x != nil {
+		return x.Base
+	}
+	return nil
+}
+
+func (x *ReportFRPServerRuntimeRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ReportFRPServerRuntimeRequest) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *ReportFRPServerRuntimeRequest) GetRuntime() *FRPServerRuntimeInfo {
+	if x != nil {
+		return x.Runtime
+	}
+	return nil
+}
+
+type ReportFRPServerRuntimeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportFRPServerRuntimeResponse) Reset() {
+	*x = ReportFRPServerRuntimeResponse{}
+	mi := &file_rpc_master_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportFRPServerRuntimeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportFRPServerRuntimeResponse) ProtoMessage() {}
+
+func (x *ReportFRPServerRuntimeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportFRPServerRuntimeResponse.ProtoReflect.Descriptor instead.
+func (*ReportFRPServerRuntimeResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *ReportFRPServerRuntimeResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+type ReportWorkerRuntimeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Base          *AgentBase             `protobuf:"bytes,1,opt,name=base,proto3" json:"base,omitempty"`
+	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Sequence      uint64                 `protobuf:"varint,3,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	Runtime       *WorkerRuntimeInfo     `protobuf:"bytes,4,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportWorkerRuntimeRequest) Reset() {
+	*x = ReportWorkerRuntimeRequest{}
+	mi := &file_rpc_master_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportWorkerRuntimeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportWorkerRuntimeRequest) ProtoMessage() {}
+
+func (x *ReportWorkerRuntimeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportWorkerRuntimeRequest.ProtoReflect.Descriptor instead.
+func (*ReportWorkerRuntimeRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *ReportWorkerRuntimeRequest) GetBase() *AgentBase {
+	if x != nil {
+		return x.Base
+	}
+	return nil
+}
+
+func (x *ReportWorkerRuntimeRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ReportWorkerRuntimeRequest) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *ReportWorkerRuntimeRequest) GetRuntime() *WorkerRuntimeInfo {
+	if x != nil {
+		return x.Runtime
+	}
+	return nil
+}
+
+type ReportWorkerRuntimeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportWorkerRuntimeResponse) Reset() {
+	*x = ReportWorkerRuntimeResponse{}
+	mi := &file_rpc_master_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportWorkerRuntimeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportWorkerRuntimeResponse) ProtoMessage() {}
+
+func (x *ReportWorkerRuntimeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportWorkerRuntimeResponse.ProtoReflect.Descriptor instead.
+func (*ReportWorkerRuntimeResponse) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *ReportWorkerRuntimeResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+type ReportFRPTrafficRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Base          *AgentBase             `protobuf:"bytes,1,opt,name=base,proto3" json:"base,omitempty"`
+	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	FrpServerId   string                 `protobuf:"bytes,3,opt,name=frp_server_id,json=frpServerId,proto3" json:"frp_server_id,omitempty"`
+	ProcessId     string                 `protobuf:"bytes,4,opt,name=process_id,json=processId,proto3" json:"process_id,omitempty"`
+	Samples       []*FRPTrafficSample    `protobuf:"bytes,5,rep,name=samples,proto3" json:"samples,omitempty"`
+	Sequence      uint64                 `protobuf:"varint,6,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportFRPTrafficRequest) Reset() {
+	*x = ReportFRPTrafficRequest{}
+	mi := &file_rpc_master_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportFRPTrafficRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportFRPTrafficRequest) ProtoMessage() {}
+
+func (x *ReportFRPTrafficRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportFRPTrafficRequest.ProtoReflect.Descriptor instead.
+func (*ReportFRPTrafficRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *ReportFRPTrafficRequest) GetBase() *AgentBase {
+	if x != nil {
+		return x.Base
+	}
+	return nil
+}
+
+func (x *ReportFRPTrafficRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ReportFRPTrafficRequest) GetFrpServerId() string {
+	if x != nil {
+		return x.FrpServerId
+	}
+	return ""
+}
+
+func (x *ReportFRPTrafficRequest) GetProcessId() string {
+	if x != nil {
+		return x.ProcessId
+	}
+	return ""
+}
+
+func (x *ReportFRPTrafficRequest) GetSamples() []*FRPTrafficSample {
+	if x != nil {
+		return x.Samples
+	}
+	return nil
+}
+
+func (x *ReportFRPTrafficRequest) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+type ReportAgentMetricsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Base          *AgentBase             `protobuf:"bytes,1,opt,name=base,proto3" json:"base,omitempty"`
+	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Sequence      uint64                 `protobuf:"varint,3,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	Metrics       *AgentMetrics          `protobuf:"bytes,4,opt,name=metrics,proto3" json:"metrics,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportAgentMetricsRequest) Reset() {
+	*x = ReportAgentMetricsRequest{}
+	mi := &file_rpc_master_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportAgentMetricsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportAgentMetricsRequest) ProtoMessage() {}
+
+func (x *ReportAgentMetricsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_master_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportAgentMetricsRequest.ProtoReflect.Descriptor instead.
+func (*ReportAgentMetricsRequest) Descriptor() ([]byte, []int) {
+	return file_rpc_master_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *ReportAgentMetricsRequest) GetBase() *AgentBase {
+	if x != nil {
+		return x.Base
+	}
+	return nil
+}
+
+func (x *ReportAgentMetricsRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ReportAgentMetricsRequest) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *ReportAgentMetricsRequest) GetMetrics() *AgentMetrics {
+	if x != nil {
+		return x.Metrics
+	}
+	return nil
+}
+
 var File_rpc_master_proto protoreflect.FileDescriptor
 
 const file_rpc_master_proto_rawDesc = "" +
 	"\n" +
-	"\x10rpc_master.proto\x12\x06master\x1a\fcommon.proto\x1a\x0etypes_wg.proto\"N\n" +
+	"\x10rpc_master.proto\x12\x06master\x1a\fcommon.proto\x1a\x0etypes_wg.proto\x1a\x0ftypes_frp.proto\x1a\x11types_agent.proto\"g\n" +
+	"\x11AgentRegistration\x12)\n" +
+	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12'\n" +
+	"\x0fprogram_version\x18\x02 \x01(\tR\x0eprogramVersion\"<\n" +
+	"\x0fAgentRegistered\x12)\n" +
+	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\"<\n" +
+	"\fControlError\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\xca\x01\n" +
+	"\rMasterMessage\x12#\n" +
+	"\x05event\x18\x01 \x01(\x0e2\r.master.EventR\x05event\x12\x19\n" +
+	"\bagent_id\x18\x02 \x01(\tR\aagentId\x12\x1d\n" +
 	"\n" +
-	"ServerBase\x12\x1b\n" +
-	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12#\n" +
-	"\rserver_secret\x18\x02 \x01(\tR\fserverSecret\"N\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\x12\x12\n" +
+	"\x04data\x18\x04 \x01(\fR\x04data\x12\x1d\n" +
 	"\n" +
-	"ClientBase\x12\x1b\n" +
-	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12#\n" +
-	"\rclient_secret\x18\x02 \x01(\tR\fclientSecret\"\x84\x01\n" +
-	"\rServerMessage\x12#\n" +
-	"\x05event\x18\x01 \x01(\x0e2\r.master.EventR\x05event\x12\x1b\n" +
-	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12\x1d\n" +
+	"session_id\x18\x05 \x01(\tR\tsessionId\x12'\n" +
+	"\x04kind\x18\x06 \x01(\x0e2\x13.master.MessageKindR\x04kind\"\xe1\x01\n" +
+	"\fAgentMessage\x12#\n" +
+	"\x05event\x18\x01 \x01(\x0e2\r.master.EventR\x05event\x12\x19\n" +
+	"\bagent_id\x18\x02 \x01(\tR\aagentId\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x03 \x01(\tR\tsessionId\x12\x12\n" +
-	"\x04data\x18\x04 \x01(\fR\x04data\"\x9c\x01\n" +
-	"\rClientMessage\x12#\n" +
-	"\x05event\x18\x01 \x01(\x0e2\r.master.EventR\x05event\x12\x1b\n" +
-	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12\x1d\n" +
-	"\n" +
-	"session_id\x18\x03 \x01(\tR\tsessionId\x12\x16\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\x12\x16\n" +
 	"\x06secret\x18\x04 \x01(\tR\x06secret\x12\x12\n" +
-	"\x04data\x18\x05 \x01(\fR\x04data\">\n" +
-	"\x13PullClientConfigReq\x12'\n" +
-	"\x04base\x18\xff\x01 \x01(\v2\x12.master.ClientBaseR\x04base\"f\n" +
-	"\x14PullClientConfigResp\x12&\n" +
+	"\x04data\x18\x05 \x01(\fR\x04data\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x06 \x01(\tR\tsessionId\x12'\n" +
+	"\x04kind\x18\a \x01(\x0e2\x13.master.MessageKindR\x04kind\">\n" +
+	"\tAgentBase\x12\x19\n" +
+	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12\x16\n" +
+	"\x06secret\x18\x02 \x01(\tR\x06secret\"P\n" +
+	"\x10FRPClientVersion\x12\"\n" +
+	"\rfrp_client_id\x18\x01 \x01(\tR\vfrpClientId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"F\n" +
+	"\x1cListFRPClientVersionsRequest\x12&\n" +
+	"\x04base\x18\xff\x01 \x01(\v2\x11.master.AgentBaseR\x04base\"\xa9\x01\n" +
+	"\x1dListFRPClientVersionsResponse\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x122\n" +
+	"\aclients\x18\x02 \x03(\v2\x18.master.FRPClientVersionR\aclients\x12,\n" +
+	"\x05agent\x18\x03 \x01(\v2\x16.types_agent.AgentInfoR\x05agent\"h\n" +
+	"\x1aPullFRPClientConfigRequest\x12\"\n" +
+	"\rfrp_client_id\x18\x01 \x01(\tR\vfrpClientId\x12&\n" +
+	"\x04base\x18\xff\x01 \x01(\v2\x11.master.AgentBaseR\x04base\"w\n" +
+	"\x1bPullFRPClientConfigResponse\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x120\n" +
+	"\x06client\x18\x02 \x01(\v2\x18.types_frp.FRPClientInfoR\x06client\"P\n" +
+	"\x10FRPClientChanged\x12\"\n" +
+	"\rfrp_client_id\x18\x01 \x01(\tR\vfrpClientId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"F\n" +
+	"\rFRPServerAuth\x12\x12\n" +
+	"\x04user\x18\x01 \x01(\tR\x04user\x12!\n" +
+	"\ftoken_sha256\x18\x02 \x01(\fR\vtokenSha256\"\x8c\x01\n" +
+	"\x10FRPServerVersion\x12\"\n" +
+	"\rfrp_server_id\x18\x01 \x01(\tR\vfrpServerId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\x12:\n" +
+	"\rplatform_auth\x18\x03 \x01(\v2\x15.master.FRPServerAuthR\fplatformAuth\"F\n" +
+	"\x1cListFRPServerVersionsRequest\x12&\n" +
+	"\x04base\x18\xff\x01 \x01(\v2\x11.master.AgentBaseR\x04base\"{\n" +
+	"\x1dListFRPServerVersionsResponse\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x122\n" +
+	"\aservers\x18\x02 \x03(\v2\x18.master.FRPServerVersionR\aservers\"h\n" +
+	"\x1aPullFRPServerConfigRequest\x12\"\n" +
+	"\rfrp_server_id\x18\x01 \x01(\tR\vfrpServerId\x12&\n" +
+	"\x04base\x18\xff\x01 \x01(\v2\x11.master.AgentBaseR\x04base\"\xb3\x01\n" +
+	"\x1bPullFRPServerConfigResponse\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x120\n" +
+	"\x06server\x18\x02 \x01(\v2\x18.types_frp.FRPServerInfoR\x06server\x12:\n" +
+	"\rplatform_auth\x18\x03 \x01(\v2\x15.master.FRPServerAuthR\fplatformAuth\"P\n" +
+	"\x10FRPServerChanged\x12\"\n" +
+	"\rfrp_server_id\x18\x01 \x01(\tR\vfrpServerId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"F\n" +
+	"\rWorkerVersion\x12\x1b\n" +
+	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"C\n" +
+	"\x19ListWorkerVersionsRequest\x12&\n" +
+	"\x04base\x18\xff\x01 \x01(\v2\x11.master.AgentBaseR\x04base\"u\n" +
+	"\x1aListWorkerVersionsResponse\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x12/\n" +
+	"\aworkers\x18\x02 \x03(\v2\x15.master.WorkerVersionR\aworkers\"^\n" +
+	"\x17PullWorkerConfigRequest\x12\x1b\n" +
+	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12&\n" +
+	"\x04base\x18\xff\x01 \x01(\v2\x11.master.AgentBaseR\x04base\"j\n" +
+	"\x18PullWorkerConfigResponse\x12&\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x12&\n" +
-	"\x06client\x18\x02 \x01(\v2\x0e.common.ClientR\x06client\">\n" +
-	"\x13PullServerConfigReq\x12'\n" +
-	"\x04base\x18\xff\x01 \x01(\v2\x12.master.ServerBaseR\x04base\"f\n" +
-	"\x14PullServerConfigResp\x12&\n" +
-	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x12&\n" +
-	"\x06server\x18\x02 \x01(\v2\x0e.common.ServerR\x06server\"c\n" +
-	"\x0eFRPAuthRequest\x12\x12\n" +
-	"\x04user\x18\x01 \x01(\tR\x04user\x12\x14\n" +
-	"\x05token\x18\x02 \x01(\tR\x05token\x12'\n" +
-	"\x04base\x18\xff\x01 \x01(\v2\x12.master.ServerBaseR\x04base\"I\n" +
-	"\x0fFRPAuthResponse\x12&\n" +
-	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x12\x0e\n" +
-	"\x02ok\x18\x02 \x01(\bR\x02ok\"o\n" +
-	"\x10PushProxyInfoReq\x12'\n" +
-	"\x04base\x18\xff\x01 \x01(\v2\x12.master.ServerBaseR\x04base\x122\n" +
-	"\vproxy_infos\x18\x01 \x03(\v2\x11.common.ProxyInfoR\n" +
-	"proxyInfos\";\n" +
-	"\x11PushProxyInfoResp\x12&\n" +
-	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\"S\n" +
-	"\x16PushServerStreamLogReq\x12\x10\n" +
-	"\x03log\x18\x01 \x01(\fR\x03log\x12'\n" +
-	"\x04base\x18\xff\x01 \x01(\v2\x12.master.ServerBaseR\x04base\"S\n" +
-	"\x16PushClientStreamLogReq\x12\x10\n" +
-	"\x03log\x18\x01 \x01(\fR\x03log\x12'\n" +
-	"\x04base\x18\xff\x01 \x01(\v2\x12.master.ClientBaseR\x04base\"K\n" +
+	"\x06worker\x18\x02 \x01(\v2\x0e.common.WorkerR\x06worker\"F\n" +
+	"\rWorkerChanged\x12\x1b\n" +
+	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"p\n" +
+	"\x15PushAgentStreamLogReq\x12\x10\n" +
+	"\x03log\x18\x01 \x01(\fR\x03log\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\x12&\n" +
+	"\x04base\x18\xff\x01 \x01(\v2\x11.master.AgentBaseR\x04base\"K\n" +
 	"\x11PushStreamLogResp\x12&\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x12\x0e\n" +
-	"\x02ok\x18\x02 \x01(\bR\x02ok\"\xdf\x01\n" +
+	"\x02ok\x18\x02 \x01(\bR\x02ok\"7\n" +
+	"\x16StartPTYConnectRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\"\x9f\x01\n" +
 	"\x10PTYClientMessage\x12\x17\n" +
-	"\x04data\x18\x01 \x01(\fH\x01R\x04data\x88\x01\x01\x12\x1d\n" +
+	"\x04data\x18\x01 \x01(\fH\x00R\x04data\x88\x01\x01\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x12\n" +
-	"\x04done\x18\x03 \x01(\bR\x04done\x126\n" +
-	"\vserver_base\x18\xfe\x01 \x01(\v2\x12.master.ServerBaseH\x00R\n" +
-	"serverBase\x126\n" +
-	"\vclient_base\x18\xff\x01 \x01(\v2\x12.master.ClientBaseH\x00R\n" +
-	"clientBaseB\x06\n" +
-	"\x04BaseB\a\n" +
-	"\x05_data\"\x95\x01\n" +
+	"\x04done\x18\x03 \x01(\bR\x04done\x12&\n" +
+	"\x04base\x18\xfd\x01 \x01(\v2\x11.master.AgentBaseR\x04baseB\a\n" +
+	"\x05_dataJ\x06\b\xfe\x01\x10\xff\x01J\x06\b\xff\x01\x10\x80\x02\"\x95\x01\n" +
 	"\x10PTYServerMessage\x12\x17\n" +
 	"\x04data\x18\x01 \x01(\fH\x00R\x04data\x88\x01\x01\x12\x1b\n" +
 	"\x06height\x18\x02 \x01(\x05H\x01R\x06height\x88\x01\x01\x12\x19\n" +
@@ -1498,72 +2793,124 @@ const file_rpc_master_proto_rawDesc = "" +
 	"\x04done\x18\x04 \x01(\bR\x04doneB\a\n" +
 	"\x05_dataB\t\n" +
 	"\a_heightB\b\n" +
-	"\x06_width\"C\n" +
-	"\x18ListClientWorkersRequest\x12'\n" +
-	"\x04base\x18\xff\x01 \x01(\v2\x12.master.ClientBaseR\x04base\"m\n" +
-	"\x19ListClientWorkersResponse\x12&\n" +
-	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x12(\n" +
-	"\aworkers\x18\x02 \x03(\v2\x0e.common.WorkerR\aworkers\"F\n" +
-	"\x1bListClientWireGuardsRequest\x12'\n" +
-	"\x04base\x18\xff\x01 \x01(\v2\x12.master.ClientBaseR\x04base\"\x8f\x01\n" +
-	"\x1cListClientWireGuardsResponse\x12&\n" +
+	"\x06_width\"l\n" +
+	"\x11TunnelDialRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x10\n" +
+	"\x03net\x18\x02 \x01(\tR\x03net\x12\x12\n" +
+	"\x04host\x18\x03 \x01(\tR\x04host\x12\x12\n" +
+	"\x04port\x18\x04 \x01(\rR\x04port\"\x7f\n" +
+	"\rTunnelMessage\x12%\n" +
+	"\x04base\x18\x01 \x01(\v2\x11.master.AgentBaseR\x04base\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x12\n" +
+	"\x04data\x18\x03 \x01(\fR\x04data\x12\x14\n" +
+	"\x05close\x18\x04 \x01(\bR\x05close\"D\n" +
+	"\x1aListAgentWireGuardsRequest\x12&\n" +
+	"\x04base\x18\xff\x01 \x01(\v2\x11.master.AgentBaseR\x04base\"\x8e\x01\n" +
+	"\x1bListAgentWireGuardsResponse\x12&\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x12G\n" +
-	"\x11wireguard_configs\x18\x02 \x03(\v2\x1a.wireguard.WireGuardConfigR\x10wireguardConfigs\"\xe0\x01\n" +
+	"\x11wireguard_configs\x18\x02 \x03(\v2\x1a.wireguard.WireGuardConfigR\x10wireguardConfigs\"\xdf\x01\n" +
 	"\x1dReportWireGuardRuntimeInfoReq\x12*\n" +
 	"\x0einterface_name\x18\x01 \x01(\tH\x00R\rinterfaceName\x88\x01\x01\x12F\n" +
-	"\fruntime_info\x18\x02 \x01(\v2\x1e.wireguard.WGDeviceRuntimeInfoH\x01R\vruntimeInfo\x88\x01\x01\x12'\n" +
-	"\x04base\x18\xff\x01 \x01(\v2\x12.master.ClientBaseR\x04baseB\x11\n" +
+	"\fruntime_info\x18\x02 \x01(\v2\x1e.wireguard.WGDeviceRuntimeInfoH\x01R\vruntimeInfo\x88\x01\x01\x12&\n" +
+	"\x04base\x18\xff\x01 \x01(\v2\x11.master.AgentBaseR\x04baseB\x11\n" +
 	"\x0f_interface_nameB\x0f\n" +
 	"\r_runtime_info\"H\n" +
 	"\x1eReportWireGuardRuntimeInfoResp\x12&\n" +
-	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status*\xce\x05\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\"\xbc\x01\n" +
+	"\x1dReportFRPClientRuntimeRequest\x12%\n" +
+	"\x04base\x18\x01 \x01(\v2\x11.master.AgentBaseR\x04base\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x1a\n" +
+	"\bsequence\x18\x03 \x01(\x04R\bsequence\x129\n" +
+	"\aruntime\x18\x04 \x01(\v2\x1f.types_frp.FRPClientRuntimeInfoR\aruntime\"H\n" +
+	"\x1eReportFRPClientRuntimeResponse\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\"\xbc\x01\n" +
+	"\x1dReportFRPServerRuntimeRequest\x12%\n" +
+	"\x04base\x18\x01 \x01(\v2\x11.master.AgentBaseR\x04base\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x1a\n" +
+	"\bsequence\x18\x03 \x01(\x04R\bsequence\x129\n" +
+	"\aruntime\x18\x04 \x01(\v2\x1f.types_frp.FRPServerRuntimeInfoR\aruntime\"H\n" +
+	"\x1eReportFRPServerRuntimeResponse\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\"\xb3\x01\n" +
+	"\x1aReportWorkerRuntimeRequest\x12%\n" +
+	"\x04base\x18\x01 \x01(\v2\x11.master.AgentBaseR\x04base\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x1a\n" +
+	"\bsequence\x18\x03 \x01(\x04R\bsequence\x123\n" +
+	"\aruntime\x18\x04 \x01(\v2\x19.common.WorkerRuntimeInfoR\aruntime\"E\n" +
+	"\x1bReportWorkerRuntimeResponse\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\"\xf5\x01\n" +
+	"\x17ReportFRPTrafficRequest\x12%\n" +
+	"\x04base\x18\x01 \x01(\v2\x11.master.AgentBaseR\x04base\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\x12\"\n" +
+	"\rfrp_server_id\x18\x03 \x01(\tR\vfrpServerId\x12\x1d\n" +
+	"\n" +
+	"process_id\x18\x04 \x01(\tR\tprocessId\x125\n" +
+	"\asamples\x18\x05 \x03(\v2\x1b.types_frp.FRPTrafficSampleR\asamples\x12\x1a\n" +
+	"\bsequence\x18\x06 \x01(\x04R\bsequence\"\xb2\x01\n" +
+	"\x19ReportAgentMetricsRequest\x12%\n" +
+	"\x04base\x18\x01 \x01(\v2\x11.master.AgentBaseR\x04base\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x1a\n" +
+	"\bsequence\x18\x03 \x01(\x04R\bsequence\x123\n" +
+	"\ametrics\x18\x04 \x01(\v2\x19.types_agent.AgentMetricsR\ametrics*\xbf\a\n" +
 	"\x05Event\x12\x15\n" +
-	"\x11EVENT_UNSPECIFIED\x10\x00\x12\x19\n" +
-	"\x15EVENT_REGISTER_CLIENT\x10\x01\x12\x19\n" +
-	"\x15EVENT_REGISTER_SERVER\x10\x02\x12\x0f\n" +
+	"\x11EVENT_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vEVENT_ERROR\x10\x03\x12\x0e\n" +
 	"\n" +
-	"EVENT_DATA\x10\x04\x12\x15\n" +
-	"\x11EVENT_UPDATE_FRPC\x10\x05\x12\x15\n" +
-	"\x11EVENT_REMOVE_FRPC\x10\x06\x12\x15\n" +
-	"\x11EVENT_UPDATE_FRPS\x10\a\x12\x15\n" +
-	"\x11EVENT_REMOVE_FRPS\x10\b\x12\x0e\n" +
+	"EVENT_DATA\x10\x04\x12\x0e\n" +
 	"\n" +
 	"EVENT_PING\x10\t\x12\x0e\n" +
 	"\n" +
 	"EVENT_PONG\x10\n" +
-	"\x12\x13\n" +
-	"\x0fEVENT_STOP_FRPC\x10\v\x12\x14\n" +
-	"\x10EVENT_START_FRPC\x10\f\x12\x13\n" +
-	"\x0fEVENT_STOP_FRPS\x10\r\x12\x14\n" +
-	"\x10EVENT_START_FRPS\x10\x0e\x12\x1a\n" +
+	"\x12\x1a\n" +
 	"\x16EVENT_START_STREAM_LOG\x10\x0f\x12\x19\n" +
 	"\x15EVENT_STOP_STREAM_LOG\x10\x10\x12\x1b\n" +
-	"\x17EVENT_START_PTY_CONNECT\x10\x11\x12\x18\n" +
-	"\x14EVENT_GET_PROXY_INFO\x10\x12\x12\x17\n" +
-	"\x13EVENT_CREATE_WORKER\x10\x13\x12\x17\n" +
-	"\x13EVENT_REMOVE_WORKER\x10\x14\x12\x1b\n" +
-	"\x17EVENT_GET_WORKER_STATUS\x10\x15\x12\x19\n" +
+	"\x17EVENT_START_PTY_CONNECT\x10\x11\x12\x19\n" +
 	"\x15EVENT_INSTALL_WORKERD\x10\x16\x12\x1a\n" +
 	"\x16EVENT_CREATE_WIREGUARD\x10\x17\x12\x1a\n" +
 	"\x16EVENT_DELETE_WIREGUARD\x10\x18\x12\x1a\n" +
 	"\x16EVENT_UPDATE_WIREGUARD\x10\x19\x12$\n" +
 	" EVENT_GET_WIREGUARD_RUNTIME_INFO\x10\x1a\x12\x1b\n" +
 	"\x17EVENT_RESTART_WIREGUARD\x10\x1b\x12\x16\n" +
-	"\x12EVENT_UPGRADE_FRPP\x10\x1c2\x81\a\n" +
-	"\x06Master\x12>\n" +
+	"\x12EVENT_UPGRADE_FRPP\x10\x1c\x12\x1f\n" +
+	"\x1bEVENT_PULL_WIREGUARD_CONFIG\x10\x1d\x12\x15\n" +
+	"\x11EVENT_WG_DIAGNOSE\x10\x1e\x12\x1b\n" +
+	"\x17EVENT_START_TUNNEL_DIAL\x10\x1f\x12\x18\n" +
+	"\x14EVENT_REGISTER_AGENT\x10 \x12\x1b\n" +
+	"\x17EVENT_FRPCLIENT_CHANGED\x10!\x12\x15\n" +
+	"\x11EVENT_START_AGENT\x10\"\x12\x14\n" +
+	"\x10EVENT_STOP_AGENT\x10#\x12\x1b\n" +
+	"\x17EVENT_FRPSERVER_CHANGED\x10$\x12\x18\n" +
+	"\x14EVENT_WORKER_CHANGED\x10%\x12\x19\n" +
+	"\x15EVENT_REDEPLOY_WORKER\x10&\"\x04\b\x01\x10\x01\"\x04\b\x02\x10\x02\"\x04\b\x05\x10\b\"\x04\b\v\x10\x0e\"\x04\b\x12\x10\x15*\x15EVENT_REGISTER_CLIENT*\x15EVENT_REGISTER_SERVER*\x11EVENT_UPDATE_FRPC*\x11EVENT_REMOVE_FRPC*\x11EVENT_UPDATE_FRPS*\x11EVENT_REMOVE_FRPS*\x0fEVENT_STOP_FRPC*\x10EVENT_START_FRPC*\x0fEVENT_STOP_FRPS*\x10EVENT_START_FRPS*\x14EVENT_GET_PROXY_INFO*\x13EVENT_CREATE_WORKER*\x13EVENT_REMOVE_WORKER*\x17EVENT_GET_WORKER_STATUS*\x7f\n" +
+	"\vMessageKind\x12\x1c\n" +
+	"\x18MESSAGE_KIND_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14MESSAGE_KIND_REQUEST\x10\x01\x12\x19\n" +
+	"\x15MESSAGE_KIND_RESPONSE\x10\x02\x12\x1d\n" +
+	"\x19MESSAGE_KIND_NOTIFICATION\x10\x032\xf5\v\n" +
+	"\x06Master\x12O\n" +
+	"\x12ReportAgentMetrics\x12!.master.ReportAgentMetricsRequest\x1a\x16.common.CommonResponse\x12K\n" +
+	"\x10ReportFRPTraffic\x12\x1f.master.ReportFRPTrafficRequest\x1a\x16.common.CommonResponse\x12g\n" +
+	"\x16ReportFRPClientRuntime\x12%.master.ReportFRPClientRuntimeRequest\x1a&.master.ReportFRPClientRuntimeResponse\x12g\n" +
+	"\x16ReportFRPServerRuntime\x12%.master.ReportFRPServerRuntimeRequest\x1a&.master.ReportFRPServerRuntimeResponse\x12^\n" +
+	"\x13ReportWorkerRuntime\x12\".master.ReportWorkerRuntimeRequest\x1a#.master.ReportWorkerRuntimeResponse\x12:\n" +
+	"\aConnect\x12\x14.master.AgentMessage\x1a\x15.master.MasterMessage(\x010\x01\x12d\n" +
+	"\x15ListFRPClientVersions\x12$.master.ListFRPClientVersionsRequest\x1a%.master.ListFRPClientVersionsResponse\x12^\n" +
+	"\x13PullFRPClientConfig\x12\".master.PullFRPClientConfigRequest\x1a#.master.PullFRPClientConfigResponse\x12d\n" +
+	"\x15ListFRPServerVersions\x12$.master.ListFRPServerVersionsRequest\x1a%.master.ListFRPServerVersionsResponse\x12^\n" +
+	"\x13PullFRPServerConfig\x12\".master.PullFRPServerConfigRequest\x1a#.master.PullFRPServerConfigResponse\x12[\n" +
+	"\x12ListWorkerVersions\x12!.master.ListWorkerVersionsRequest\x1a\".master.ListWorkerVersionsResponse\x12U\n" +
+	"\x10PullWorkerConfig\x12\x1f.master.PullWorkerConfigRequest\x1a .master.PullWorkerConfigResponse\x12^\n" +
+	"\x13ListAgentWireGuards\x12\".master.ListAgentWireGuardsRequest\x1a#.master.ListAgentWireGuardsResponse\x12P\n" +
+	"\x12PushAgentStreamLog\x12\x1d.master.PushAgentStreamLogReq\x1a\x19.master.PushStreamLogResp(\x01\x12D\n" +
 	"\n" +
-	"ServerSend\x12\x15.master.ClientMessage\x1a\x15.master.ServerMessage(\x010\x01\x12M\n" +
-	"\x10PullClientConfig\x12\x1b.master.PullClientConfigReq\x1a\x1c.master.PullClientConfigResp\x12M\n" +
-	"\x10PullServerConfig\x12\x1b.master.PullServerConfigReq\x1a\x1c.master.PullServerConfigResp\x12X\n" +
-	"\x11ListClientWorkers\x12 .master.ListClientWorkersRequest\x1a!.master.ListClientWorkersResponse\x12a\n" +
-	"\x14ListClientWireGuards\x12#.master.ListClientWireGuardsRequest\x1a$.master.ListClientWireGuardsResponse\x12;\n" +
-	"\bFRPCAuth\x12\x16.master.FRPAuthRequest\x1a\x17.master.FRPAuthResponse\x12D\n" +
-	"\rPushProxyInfo\x12\x18.master.PushProxyInfoReq\x1a\x19.master.PushProxyInfoResp\x12R\n" +
-	"\x13PushClientStreamLog\x12\x1e.master.PushClientStreamLogReq\x1a\x19.master.PushStreamLogResp(\x01\x12R\n" +
-	"\x13PushServerStreamLog\x12\x1e.master.PushServerStreamLogReq\x1a\x19.master.PushStreamLogResp(\x01\x12D\n" +
-	"\n" +
-	"PTYConnect\x12\x18.master.PTYClientMessage\x1a\x18.master.PTYServerMessage(\x010\x01\x12k\n" +
+	"PTYConnect\x12\x18.master.PTYClientMessage\x1a\x18.master.PTYServerMessage(\x010\x01\x12:\n" +
+	"\x06Tunnel\x12\x15.master.TunnelMessage\x1a\x15.master.TunnelMessage(\x010\x01\x12k\n" +
 	"\x1aReportWireGuardRuntimeInfo\x12%.master.ReportWireGuardRuntimeInfoReq\x1a&.master.ReportWireGuardRuntimeInfoRespB\aZ\x05../pbb\x06proto3"
 
 var (
@@ -1578,96 +2925,157 @@ func file_rpc_master_proto_rawDescGZIP() []byte {
 	return file_rpc_master_proto_rawDescData
 }
 
-var file_rpc_master_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_rpc_master_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_rpc_master_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_rpc_master_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_rpc_master_proto_goTypes = []any{
 	(Event)(0),                             // 0: master.Event
-	(*ServerBase)(nil),                     // 1: master.ServerBase
-	(*ClientBase)(nil),                     // 2: master.ClientBase
-	(*ServerMessage)(nil),                  // 3: master.ServerMessage
-	(*ClientMessage)(nil),                  // 4: master.ClientMessage
-	(*PullClientConfigReq)(nil),            // 5: master.PullClientConfigReq
-	(*PullClientConfigResp)(nil),           // 6: master.PullClientConfigResp
-	(*PullServerConfigReq)(nil),            // 7: master.PullServerConfigReq
-	(*PullServerConfigResp)(nil),           // 8: master.PullServerConfigResp
-	(*FRPAuthRequest)(nil),                 // 9: master.FRPAuthRequest
-	(*FRPAuthResponse)(nil),                // 10: master.FRPAuthResponse
-	(*PushProxyInfoReq)(nil),               // 11: master.PushProxyInfoReq
-	(*PushProxyInfoResp)(nil),              // 12: master.PushProxyInfoResp
-	(*PushServerStreamLogReq)(nil),         // 13: master.PushServerStreamLogReq
-	(*PushClientStreamLogReq)(nil),         // 14: master.PushClientStreamLogReq
-	(*PushStreamLogResp)(nil),              // 15: master.PushStreamLogResp
-	(*PTYClientMessage)(nil),               // 16: master.PTYClientMessage
-	(*PTYServerMessage)(nil),               // 17: master.PTYServerMessage
-	(*ListClientWorkersRequest)(nil),       // 18: master.ListClientWorkersRequest
-	(*ListClientWorkersResponse)(nil),      // 19: master.ListClientWorkersResponse
-	(*ListClientWireGuardsRequest)(nil),    // 20: master.ListClientWireGuardsRequest
-	(*ListClientWireGuardsResponse)(nil),   // 21: master.ListClientWireGuardsResponse
-	(*ReportWireGuardRuntimeInfoReq)(nil),  // 22: master.ReportWireGuardRuntimeInfoReq
-	(*ReportWireGuardRuntimeInfoResp)(nil), // 23: master.ReportWireGuardRuntimeInfoResp
-	(*Status)(nil),                         // 24: common.Status
-	(*Client)(nil),                         // 25: common.Client
-	(*Server)(nil),                         // 26: common.Server
-	(*ProxyInfo)(nil),                      // 27: common.ProxyInfo
-	(*Worker)(nil),                         // 28: common.Worker
-	(*WireGuardConfig)(nil),                // 29: wireguard.WireGuardConfig
-	(*WGDeviceRuntimeInfo)(nil),            // 30: wireguard.WGDeviceRuntimeInfo
+	(MessageKind)(0),                       // 1: master.MessageKind
+	(*AgentRegistration)(nil),              // 2: master.AgentRegistration
+	(*AgentRegistered)(nil),                // 3: master.AgentRegistered
+	(*ControlError)(nil),                   // 4: master.ControlError
+	(*MasterMessage)(nil),                  // 5: master.MasterMessage
+	(*AgentMessage)(nil),                   // 6: master.AgentMessage
+	(*AgentBase)(nil),                      // 7: master.AgentBase
+	(*FRPClientVersion)(nil),               // 8: master.FRPClientVersion
+	(*ListFRPClientVersionsRequest)(nil),   // 9: master.ListFRPClientVersionsRequest
+	(*ListFRPClientVersionsResponse)(nil),  // 10: master.ListFRPClientVersionsResponse
+	(*PullFRPClientConfigRequest)(nil),     // 11: master.PullFRPClientConfigRequest
+	(*PullFRPClientConfigResponse)(nil),    // 12: master.PullFRPClientConfigResponse
+	(*FRPClientChanged)(nil),               // 13: master.FRPClientChanged
+	(*FRPServerAuth)(nil),                  // 14: master.FRPServerAuth
+	(*FRPServerVersion)(nil),               // 15: master.FRPServerVersion
+	(*ListFRPServerVersionsRequest)(nil),   // 16: master.ListFRPServerVersionsRequest
+	(*ListFRPServerVersionsResponse)(nil),  // 17: master.ListFRPServerVersionsResponse
+	(*PullFRPServerConfigRequest)(nil),     // 18: master.PullFRPServerConfigRequest
+	(*PullFRPServerConfigResponse)(nil),    // 19: master.PullFRPServerConfigResponse
+	(*FRPServerChanged)(nil),               // 20: master.FRPServerChanged
+	(*WorkerVersion)(nil),                  // 21: master.WorkerVersion
+	(*ListWorkerVersionsRequest)(nil),      // 22: master.ListWorkerVersionsRequest
+	(*ListWorkerVersionsResponse)(nil),     // 23: master.ListWorkerVersionsResponse
+	(*PullWorkerConfigRequest)(nil),        // 24: master.PullWorkerConfigRequest
+	(*PullWorkerConfigResponse)(nil),       // 25: master.PullWorkerConfigResponse
+	(*WorkerChanged)(nil),                  // 26: master.WorkerChanged
+	(*PushAgentStreamLogReq)(nil),          // 27: master.PushAgentStreamLogReq
+	(*PushStreamLogResp)(nil),              // 28: master.PushStreamLogResp
+	(*StartPTYConnectRequest)(nil),         // 29: master.StartPTYConnectRequest
+	(*PTYClientMessage)(nil),               // 30: master.PTYClientMessage
+	(*PTYServerMessage)(nil),               // 31: master.PTYServerMessage
+	(*TunnelDialRequest)(nil),              // 32: master.TunnelDialRequest
+	(*TunnelMessage)(nil),                  // 33: master.TunnelMessage
+	(*ListAgentWireGuardsRequest)(nil),     // 34: master.ListAgentWireGuardsRequest
+	(*ListAgentWireGuardsResponse)(nil),    // 35: master.ListAgentWireGuardsResponse
+	(*ReportWireGuardRuntimeInfoReq)(nil),  // 36: master.ReportWireGuardRuntimeInfoReq
+	(*ReportWireGuardRuntimeInfoResp)(nil), // 37: master.ReportWireGuardRuntimeInfoResp
+	(*ReportFRPClientRuntimeRequest)(nil),  // 38: master.ReportFRPClientRuntimeRequest
+	(*ReportFRPClientRuntimeResponse)(nil), // 39: master.ReportFRPClientRuntimeResponse
+	(*ReportFRPServerRuntimeRequest)(nil),  // 40: master.ReportFRPServerRuntimeRequest
+	(*ReportFRPServerRuntimeResponse)(nil), // 41: master.ReportFRPServerRuntimeResponse
+	(*ReportWorkerRuntimeRequest)(nil),     // 42: master.ReportWorkerRuntimeRequest
+	(*ReportWorkerRuntimeResponse)(nil),    // 43: master.ReportWorkerRuntimeResponse
+	(*ReportFRPTrafficRequest)(nil),        // 44: master.ReportFRPTrafficRequest
+	(*ReportAgentMetricsRequest)(nil),      // 45: master.ReportAgentMetricsRequest
+	(*Status)(nil),                         // 46: common.Status
+	(*AgentInfo)(nil),                      // 47: types_agent.AgentInfo
+	(*FRPClientInfo)(nil),                  // 48: types_frp.FRPClientInfo
+	(*FRPServerInfo)(nil),                  // 49: types_frp.FRPServerInfo
+	(*Worker)(nil),                         // 50: common.Worker
+	(*WireGuardConfig)(nil),                // 51: wireguard.WireGuardConfig
+	(*WGDeviceRuntimeInfo)(nil),            // 52: wireguard.WGDeviceRuntimeInfo
+	(*FRPClientRuntimeInfo)(nil),           // 53: types_frp.FRPClientRuntimeInfo
+	(*FRPServerRuntimeInfo)(nil),           // 54: types_frp.FRPServerRuntimeInfo
+	(*WorkerRuntimeInfo)(nil),              // 55: common.WorkerRuntimeInfo
+	(*FRPTrafficSample)(nil),               // 56: types_frp.FRPTrafficSample
+	(*AgentMetrics)(nil),                   // 57: types_agent.AgentMetrics
+	(*CommonResponse)(nil),                 // 58: common.CommonResponse
 }
 var file_rpc_master_proto_depIdxs = []int32{
-	0,  // 0: master.ServerMessage.event:type_name -> master.Event
-	0,  // 1: master.ClientMessage.event:type_name -> master.Event
-	2,  // 2: master.PullClientConfigReq.base:type_name -> master.ClientBase
-	24, // 3: master.PullClientConfigResp.status:type_name -> common.Status
-	25, // 4: master.PullClientConfigResp.client:type_name -> common.Client
-	1,  // 5: master.PullServerConfigReq.base:type_name -> master.ServerBase
-	24, // 6: master.PullServerConfigResp.status:type_name -> common.Status
-	26, // 7: master.PullServerConfigResp.server:type_name -> common.Server
-	1,  // 8: master.FRPAuthRequest.base:type_name -> master.ServerBase
-	24, // 9: master.FRPAuthResponse.status:type_name -> common.Status
-	1,  // 10: master.PushProxyInfoReq.base:type_name -> master.ServerBase
-	27, // 11: master.PushProxyInfoReq.proxy_infos:type_name -> common.ProxyInfo
-	24, // 12: master.PushProxyInfoResp.status:type_name -> common.Status
-	1,  // 13: master.PushServerStreamLogReq.base:type_name -> master.ServerBase
-	2,  // 14: master.PushClientStreamLogReq.base:type_name -> master.ClientBase
-	24, // 15: master.PushStreamLogResp.status:type_name -> common.Status
-	1,  // 16: master.PTYClientMessage.server_base:type_name -> master.ServerBase
-	2,  // 17: master.PTYClientMessage.client_base:type_name -> master.ClientBase
-	2,  // 18: master.ListClientWorkersRequest.base:type_name -> master.ClientBase
-	24, // 19: master.ListClientWorkersResponse.status:type_name -> common.Status
-	28, // 20: master.ListClientWorkersResponse.workers:type_name -> common.Worker
-	2,  // 21: master.ListClientWireGuardsRequest.base:type_name -> master.ClientBase
-	24, // 22: master.ListClientWireGuardsResponse.status:type_name -> common.Status
-	29, // 23: master.ListClientWireGuardsResponse.wireguard_configs:type_name -> wireguard.WireGuardConfig
-	30, // 24: master.ReportWireGuardRuntimeInfoReq.runtime_info:type_name -> wireguard.WGDeviceRuntimeInfo
-	2,  // 25: master.ReportWireGuardRuntimeInfoReq.base:type_name -> master.ClientBase
-	24, // 26: master.ReportWireGuardRuntimeInfoResp.status:type_name -> common.Status
-	4,  // 27: master.Master.ServerSend:input_type -> master.ClientMessage
-	5,  // 28: master.Master.PullClientConfig:input_type -> master.PullClientConfigReq
-	7,  // 29: master.Master.PullServerConfig:input_type -> master.PullServerConfigReq
-	18, // 30: master.Master.ListClientWorkers:input_type -> master.ListClientWorkersRequest
-	20, // 31: master.Master.ListClientWireGuards:input_type -> master.ListClientWireGuardsRequest
-	9,  // 32: master.Master.FRPCAuth:input_type -> master.FRPAuthRequest
-	11, // 33: master.Master.PushProxyInfo:input_type -> master.PushProxyInfoReq
-	14, // 34: master.Master.PushClientStreamLog:input_type -> master.PushClientStreamLogReq
-	13, // 35: master.Master.PushServerStreamLog:input_type -> master.PushServerStreamLogReq
-	16, // 36: master.Master.PTYConnect:input_type -> master.PTYClientMessage
-	22, // 37: master.Master.ReportWireGuardRuntimeInfo:input_type -> master.ReportWireGuardRuntimeInfoReq
-	3,  // 38: master.Master.ServerSend:output_type -> master.ServerMessage
-	6,  // 39: master.Master.PullClientConfig:output_type -> master.PullClientConfigResp
-	8,  // 40: master.Master.PullServerConfig:output_type -> master.PullServerConfigResp
-	19, // 41: master.Master.ListClientWorkers:output_type -> master.ListClientWorkersResponse
-	21, // 42: master.Master.ListClientWireGuards:output_type -> master.ListClientWireGuardsResponse
-	10, // 43: master.Master.FRPCAuth:output_type -> master.FRPAuthResponse
-	12, // 44: master.Master.PushProxyInfo:output_type -> master.PushProxyInfoResp
-	15, // 45: master.Master.PushClientStreamLog:output_type -> master.PushStreamLogResp
-	15, // 46: master.Master.PushServerStreamLog:output_type -> master.PushStreamLogResp
-	17, // 47: master.Master.PTYConnect:output_type -> master.PTYServerMessage
-	23, // 48: master.Master.ReportWireGuardRuntimeInfo:output_type -> master.ReportWireGuardRuntimeInfoResp
-	38, // [38:49] is the sub-list for method output_type
-	27, // [27:38] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	0,  // 0: master.MasterMessage.event:type_name -> master.Event
+	1,  // 1: master.MasterMessage.kind:type_name -> master.MessageKind
+	0,  // 2: master.AgentMessage.event:type_name -> master.Event
+	1,  // 3: master.AgentMessage.kind:type_name -> master.MessageKind
+	7,  // 4: master.ListFRPClientVersionsRequest.base:type_name -> master.AgentBase
+	46, // 5: master.ListFRPClientVersionsResponse.status:type_name -> common.Status
+	8,  // 6: master.ListFRPClientVersionsResponse.clients:type_name -> master.FRPClientVersion
+	47, // 7: master.ListFRPClientVersionsResponse.agent:type_name -> types_agent.AgentInfo
+	7,  // 8: master.PullFRPClientConfigRequest.base:type_name -> master.AgentBase
+	46, // 9: master.PullFRPClientConfigResponse.status:type_name -> common.Status
+	48, // 10: master.PullFRPClientConfigResponse.client:type_name -> types_frp.FRPClientInfo
+	14, // 11: master.FRPServerVersion.platform_auth:type_name -> master.FRPServerAuth
+	7,  // 12: master.ListFRPServerVersionsRequest.base:type_name -> master.AgentBase
+	46, // 13: master.ListFRPServerVersionsResponse.status:type_name -> common.Status
+	15, // 14: master.ListFRPServerVersionsResponse.servers:type_name -> master.FRPServerVersion
+	7,  // 15: master.PullFRPServerConfigRequest.base:type_name -> master.AgentBase
+	46, // 16: master.PullFRPServerConfigResponse.status:type_name -> common.Status
+	49, // 17: master.PullFRPServerConfigResponse.server:type_name -> types_frp.FRPServerInfo
+	14, // 18: master.PullFRPServerConfigResponse.platform_auth:type_name -> master.FRPServerAuth
+	7,  // 19: master.ListWorkerVersionsRequest.base:type_name -> master.AgentBase
+	46, // 20: master.ListWorkerVersionsResponse.status:type_name -> common.Status
+	21, // 21: master.ListWorkerVersionsResponse.workers:type_name -> master.WorkerVersion
+	7,  // 22: master.PullWorkerConfigRequest.base:type_name -> master.AgentBase
+	46, // 23: master.PullWorkerConfigResponse.status:type_name -> common.Status
+	50, // 24: master.PullWorkerConfigResponse.worker:type_name -> common.Worker
+	7,  // 25: master.PushAgentStreamLogReq.base:type_name -> master.AgentBase
+	46, // 26: master.PushStreamLogResp.status:type_name -> common.Status
+	7,  // 27: master.PTYClientMessage.base:type_name -> master.AgentBase
+	7,  // 28: master.TunnelMessage.base:type_name -> master.AgentBase
+	7,  // 29: master.ListAgentWireGuardsRequest.base:type_name -> master.AgentBase
+	46, // 30: master.ListAgentWireGuardsResponse.status:type_name -> common.Status
+	51, // 31: master.ListAgentWireGuardsResponse.wireguard_configs:type_name -> wireguard.WireGuardConfig
+	52, // 32: master.ReportWireGuardRuntimeInfoReq.runtime_info:type_name -> wireguard.WGDeviceRuntimeInfo
+	7,  // 33: master.ReportWireGuardRuntimeInfoReq.base:type_name -> master.AgentBase
+	46, // 34: master.ReportWireGuardRuntimeInfoResp.status:type_name -> common.Status
+	7,  // 35: master.ReportFRPClientRuntimeRequest.base:type_name -> master.AgentBase
+	53, // 36: master.ReportFRPClientRuntimeRequest.runtime:type_name -> types_frp.FRPClientRuntimeInfo
+	46, // 37: master.ReportFRPClientRuntimeResponse.status:type_name -> common.Status
+	7,  // 38: master.ReportFRPServerRuntimeRequest.base:type_name -> master.AgentBase
+	54, // 39: master.ReportFRPServerRuntimeRequest.runtime:type_name -> types_frp.FRPServerRuntimeInfo
+	46, // 40: master.ReportFRPServerRuntimeResponse.status:type_name -> common.Status
+	7,  // 41: master.ReportWorkerRuntimeRequest.base:type_name -> master.AgentBase
+	55, // 42: master.ReportWorkerRuntimeRequest.runtime:type_name -> common.WorkerRuntimeInfo
+	46, // 43: master.ReportWorkerRuntimeResponse.status:type_name -> common.Status
+	7,  // 44: master.ReportFRPTrafficRequest.base:type_name -> master.AgentBase
+	56, // 45: master.ReportFRPTrafficRequest.samples:type_name -> types_frp.FRPTrafficSample
+	7,  // 46: master.ReportAgentMetricsRequest.base:type_name -> master.AgentBase
+	57, // 47: master.ReportAgentMetricsRequest.metrics:type_name -> types_agent.AgentMetrics
+	45, // 48: master.Master.ReportAgentMetrics:input_type -> master.ReportAgentMetricsRequest
+	44, // 49: master.Master.ReportFRPTraffic:input_type -> master.ReportFRPTrafficRequest
+	38, // 50: master.Master.ReportFRPClientRuntime:input_type -> master.ReportFRPClientRuntimeRequest
+	40, // 51: master.Master.ReportFRPServerRuntime:input_type -> master.ReportFRPServerRuntimeRequest
+	42, // 52: master.Master.ReportWorkerRuntime:input_type -> master.ReportWorkerRuntimeRequest
+	6,  // 53: master.Master.Connect:input_type -> master.AgentMessage
+	9,  // 54: master.Master.ListFRPClientVersions:input_type -> master.ListFRPClientVersionsRequest
+	11, // 55: master.Master.PullFRPClientConfig:input_type -> master.PullFRPClientConfigRequest
+	16, // 56: master.Master.ListFRPServerVersions:input_type -> master.ListFRPServerVersionsRequest
+	18, // 57: master.Master.PullFRPServerConfig:input_type -> master.PullFRPServerConfigRequest
+	22, // 58: master.Master.ListWorkerVersions:input_type -> master.ListWorkerVersionsRequest
+	24, // 59: master.Master.PullWorkerConfig:input_type -> master.PullWorkerConfigRequest
+	34, // 60: master.Master.ListAgentWireGuards:input_type -> master.ListAgentWireGuardsRequest
+	27, // 61: master.Master.PushAgentStreamLog:input_type -> master.PushAgentStreamLogReq
+	30, // 62: master.Master.PTYConnect:input_type -> master.PTYClientMessage
+	33, // 63: master.Master.Tunnel:input_type -> master.TunnelMessage
+	36, // 64: master.Master.ReportWireGuardRuntimeInfo:input_type -> master.ReportWireGuardRuntimeInfoReq
+	58, // 65: master.Master.ReportAgentMetrics:output_type -> common.CommonResponse
+	58, // 66: master.Master.ReportFRPTraffic:output_type -> common.CommonResponse
+	39, // 67: master.Master.ReportFRPClientRuntime:output_type -> master.ReportFRPClientRuntimeResponse
+	41, // 68: master.Master.ReportFRPServerRuntime:output_type -> master.ReportFRPServerRuntimeResponse
+	43, // 69: master.Master.ReportWorkerRuntime:output_type -> master.ReportWorkerRuntimeResponse
+	5,  // 70: master.Master.Connect:output_type -> master.MasterMessage
+	10, // 71: master.Master.ListFRPClientVersions:output_type -> master.ListFRPClientVersionsResponse
+	12, // 72: master.Master.PullFRPClientConfig:output_type -> master.PullFRPClientConfigResponse
+	17, // 73: master.Master.ListFRPServerVersions:output_type -> master.ListFRPServerVersionsResponse
+	19, // 74: master.Master.PullFRPServerConfig:output_type -> master.PullFRPServerConfigResponse
+	23, // 75: master.Master.ListWorkerVersions:output_type -> master.ListWorkerVersionsResponse
+	25, // 76: master.Master.PullWorkerConfig:output_type -> master.PullWorkerConfigResponse
+	35, // 77: master.Master.ListAgentWireGuards:output_type -> master.ListAgentWireGuardsResponse
+	28, // 78: master.Master.PushAgentStreamLog:output_type -> master.PushStreamLogResp
+	31, // 79: master.Master.PTYConnect:output_type -> master.PTYServerMessage
+	33, // 80: master.Master.Tunnel:output_type -> master.TunnelMessage
+	37, // 81: master.Master.ReportWireGuardRuntimeInfo:output_type -> master.ReportWireGuardRuntimeInfoResp
+	65, // [65:82] is the sub-list for method output_type
+	48, // [48:65] is the sub-list for method input_type
+	48, // [48:48] is the sub-list for extension type_name
+	48, // [48:48] is the sub-list for extension extendee
+	0,  // [0:48] is the sub-list for field type_name
 }
 
 func init() { file_rpc_master_proto_init() }
@@ -1677,19 +3085,18 @@ func file_rpc_master_proto_init() {
 	}
 	file_common_proto_init()
 	file_types_wg_proto_init()
-	file_rpc_master_proto_msgTypes[15].OneofWrappers = []any{
-		(*PTYClientMessage_ServerBase)(nil),
-		(*PTYClientMessage_ClientBase)(nil),
-	}
-	file_rpc_master_proto_msgTypes[16].OneofWrappers = []any{}
-	file_rpc_master_proto_msgTypes[21].OneofWrappers = []any{}
+	file_types_frp_proto_init()
+	file_types_agent_proto_init()
+	file_rpc_master_proto_msgTypes[28].OneofWrappers = []any{}
+	file_rpc_master_proto_msgTypes[29].OneofWrappers = []any{}
+	file_rpc_master_proto_msgTypes[34].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rpc_master_proto_rawDesc), len(file_rpc_master_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   23,
+			NumEnums:      2,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -1,0 +1,99 @@
+syntax = "proto3";
+package api_worker;
+
+import "common.proto";
+import "types_agent.proto";
+option go_package="../pb";
+
+
+message CreateWorkerRequest {
+  reserved 1;
+  reserved "client_id";
+  optional common.Worker worker = 2;
+  repeated string agent_ids = 3;
+}
+
+message CreateWorkerResponse {
+  optional common.Status status = 1;
+  optional string worker_id = 2;
+  optional common.Worker worker = 3;
+}
+
+message RemoveWorkerRequest {
+  reserved 1;
+  reserved "client_id";
+  optional string worker_id = 2;
+  int64 expected_version = 3;
+}
+
+message RemoveWorkerResponse {
+  optional common.Status status = 1;
+}
+
+message UpdateWorkerRequest {
+  reserved 1;
+  reserved "client_ids";
+  optional common.Worker worker = 2;
+  int64 expected_version = 3;
+  repeated string agent_ids = 4;
+}
+
+message UpdateWorkerResponse {
+  optional common.Status status = 1;
+  optional common.Worker worker = 2;
+}
+
+message RedeployWorkerRequest {
+  string worker_id = 1;
+  repeated string agent_ids = 2;
+  int64 expected_version = 3;
+}
+
+message ListWorkersRequest {
+  optional int32 page = 1;
+  optional int32 page_size = 2;
+  optional string keyword = 3;
+  reserved 4;
+  reserved "client_id";
+  reserved 5;
+  reserved "server_id";
+  optional common.ListSort sort = 6;
+}
+
+message ListWorkersResponse {
+  optional common.Status status = 1;
+  optional int32 total = 2;
+  repeated common.Worker workers = 3;
+}
+
+// 按 Worker ID 查询配置及其 Agent 分配。
+message GetWorkerRequest {
+  optional string worker_id = 1;
+}
+
+message GetWorkerResponse {
+  optional common.Status status = 1;
+  optional common.Worker worker = 2;
+  reserved 3;
+  reserved "clients";
+}
+
+message GetWorkerRuntimeRequest {
+  string worker_id = 1;
+  string agent_id = 2;
+}
+
+enum WorkerRuntimeFreshness {
+  WORKER_RUNTIME_FRESHNESS_UNKNOWN = 0;
+  WORKER_RUNTIME_FRESHNESS_FRESH = 1;
+  WORKER_RUNTIME_FRESHNESS_STALE = 2;
+}
+
+message GetWorkerRuntimeResponse {
+  common.Status status = 1;
+  int64 target_version = 2;
+  common.WorkerRuntimeInfo runtime = 3;
+  types_agent.AgentConnectionInfo agent_connection = 4;
+  WorkerRuntimeFreshness freshness = 5;
+  int64 received_at_ms = 6;
+}

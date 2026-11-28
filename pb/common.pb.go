@@ -31,6 +31,8 @@ const (
 	RespCode_RESP_CODE_INVALID        RespCode = 4
 	RespCode_RESP_CODE_FINISH         RespCode = 5
 	RespCode_RESP_CODE_UNAUTHORIZED   RespCode = 6
+	RespCode_RESP_CODE_HAS_DEPENDENTS RespCode = 7 // 有依赖资源，后端拒绝删除
+	RespCode_RESP_CODE_CONFLICT       RespCode = 8 // 版本冲突，或与现有资源唯一冲突
 )
 
 // Enum value maps for RespCode.
@@ -43,6 +45,8 @@ var (
 		4: "RESP_CODE_INVALID",
 		5: "RESP_CODE_FINISH",
 		6: "RESP_CODE_UNAUTHORIZED",
+		7: "RESP_CODE_HAS_DEPENDENTS",
+		8: "RESP_CODE_CONFLICT",
 	}
 	RespCode_value = map[string]int32{
 		"RESP_CODE_UNSPECIFIED":    0,
@@ -52,6 +56,8 @@ var (
 		"RESP_CODE_INVALID":        4,
 		"RESP_CODE_FINISH":         5,
 		"RESP_CODE_UNAUTHORIZED":   6,
+		"RESP_CODE_HAS_DEPENDENTS": 7,
+		"RESP_CODE_CONFLICT":       8,
 	}
 )
 
@@ -82,52 +88,52 @@ func (RespCode) EnumDescriptor() ([]byte, []int) {
 	return file_common_proto_rawDescGZIP(), []int{0}
 }
 
-type ClientType int32
+type GeoSource int32
 
 const (
-	ClientType_CLIENT_TYPE_UNSPECIFIED ClientType = 0
-	ClientType_CLIENT_TYPE_FRPC        ClientType = 1
-	ClientType_CLIENT_TYPE_FRPS        ClientType = 2
+	GeoSource_GEO_SOURCE_UNSPECIFIED GeoSource = 0
+	GeoSource_GEO_SOURCE_GEOIP       GeoSource = 1
+	GeoSource_GEO_SOURCE_LAN         GeoSource = 2
 )
 
-// Enum value maps for ClientType.
+// Enum value maps for GeoSource.
 var (
-	ClientType_name = map[int32]string{
-		0: "CLIENT_TYPE_UNSPECIFIED",
-		1: "CLIENT_TYPE_FRPC",
-		2: "CLIENT_TYPE_FRPS",
+	GeoSource_name = map[int32]string{
+		0: "GEO_SOURCE_UNSPECIFIED",
+		1: "GEO_SOURCE_GEOIP",
+		2: "GEO_SOURCE_LAN",
 	}
-	ClientType_value = map[string]int32{
-		"CLIENT_TYPE_UNSPECIFIED": 0,
-		"CLIENT_TYPE_FRPC":        1,
-		"CLIENT_TYPE_FRPS":        2,
+	GeoSource_value = map[string]int32{
+		"GEO_SOURCE_UNSPECIFIED": 0,
+		"GEO_SOURCE_GEOIP":       1,
+		"GEO_SOURCE_LAN":         2,
 	}
 )
 
-func (x ClientType) Enum() *ClientType {
-	p := new(ClientType)
+func (x GeoSource) Enum() *GeoSource {
+	p := new(GeoSource)
 	*p = x
 	return p
 }
 
-func (x ClientType) String() string {
+func (x GeoSource) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (ClientType) Descriptor() protoreflect.EnumDescriptor {
+func (GeoSource) Descriptor() protoreflect.EnumDescriptor {
 	return file_common_proto_enumTypes[1].Descriptor()
 }
 
-func (ClientType) Type() protoreflect.EnumType {
+func (GeoSource) Type() protoreflect.EnumType {
 	return &file_common_proto_enumTypes[1]
 }
 
-func (x ClientType) Number() protoreflect.EnumNumber {
+func (x GeoSource) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use ClientType.Descriptor instead.
-func (ClientType) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use GeoSource.Descriptor instead.
+func (GeoSource) EnumDescriptor() ([]byte, []int) {
 	return file_common_proto_rawDescGZIP(), []int{1}
 }
 
@@ -183,6 +189,58 @@ func (x *Status) GetMessage() string {
 	return ""
 }
 
+type ListSort struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Field         string                 `protobuf:"bytes,1,opt,name=field,proto3" json:"field,omitempty"` // 列表自己的字段名，如 "name"、"last_seen"
+	Desc          bool                   `protobuf:"varint,2,opt,name=desc,proto3" json:"desc,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSort) Reset() {
+	*x = ListSort{}
+	mi := &file_common_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSort) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSort) ProtoMessage() {}
+
+func (x *ListSort) ProtoReflect() protoreflect.Message {
+	mi := &file_common_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSort.ProtoReflect.Descriptor instead.
+func (*ListSort) Descriptor() ([]byte, []int) {
+	return file_common_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ListSort) GetField() string {
+	if x != nil {
+		return x.Field
+	}
+	return ""
+}
+
+func (x *ListSort) GetDesc() bool {
+	if x != nil {
+		return x.Desc
+	}
+	return false
+}
+
 type CommonRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Data          *string                `protobuf:"bytes,1,opt,name=data,proto3,oneof" json:"data,omitempty"`
@@ -192,7 +250,7 @@ type CommonRequest struct {
 
 func (x *CommonRequest) Reset() {
 	*x = CommonRequest{}
-	mi := &file_common_proto_msgTypes[1]
+	mi := &file_common_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -204,7 +262,7 @@ func (x *CommonRequest) String() string {
 func (*CommonRequest) ProtoMessage() {}
 
 func (x *CommonRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[1]
+	mi := &file_common_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -217,7 +275,7 @@ func (x *CommonRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommonRequest.ProtoReflect.Descriptor instead.
 func (*CommonRequest) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{1}
+	return file_common_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CommonRequest) GetData() string {
@@ -237,7 +295,7 @@ type CommonResponse struct {
 
 func (x *CommonResponse) Reset() {
 	*x = CommonResponse{}
-	mi := &file_common_proto_msgTypes[2]
+	mi := &file_common_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -249,7 +307,7 @@ func (x *CommonResponse) String() string {
 func (*CommonResponse) ProtoMessage() {}
 
 func (x *CommonResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[2]
+	mi := &file_common_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -262,7 +320,7 @@ func (x *CommonResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommonResponse.ProtoReflect.Descriptor instead.
 func (*CommonResponse) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{2}
+	return file_common_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CommonResponse) GetStatus() *Status {
@@ -277,214 +335,6 @@ func (x *CommonResponse) GetData() string {
 		return *x.Data
 	}
 	return ""
-}
-
-type Client struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             *string                `protobuf:"bytes,1,opt,name=id,proto3,oneof" json:"id,omitempty"`
-	Secret         *string                `protobuf:"bytes,2,opt,name=secret,proto3,oneof" json:"secret,omitempty"`
-	Config         *string                `protobuf:"bytes,3,opt,name=config,proto3,oneof" json:"config,omitempty"`
-	Comment        *string                `protobuf:"bytes,5,opt,name=comment,proto3,oneof" json:"comment,omitempty"` // 用户自定义的备注
-	ServerId       *string                `protobuf:"bytes,6,opt,name=server_id,json=serverId,proto3,oneof" json:"server_id,omitempty"`
-	Stopped        *bool                  `protobuf:"varint,7,opt,name=stopped,proto3,oneof" json:"stopped,omitempty"`
-	ClientIds      []string               `protobuf:"bytes,8,rep,name=client_ids,json=clientIds,proto3" json:"client_ids,omitempty"` // some client can connected to more than one server, make a shadow client to handle this
-	OriginClientId *string                `protobuf:"bytes,9,opt,name=origin_client_id,json=originClientId,proto3,oneof" json:"origin_client_id,omitempty"`
-	FrpsUrl        *string                `protobuf:"bytes,10,opt,name=frps_url,json=frpsUrl,proto3,oneof" json:"frps_url,omitempty"`             // 客户端用于连接frps的url，解决 frp 在 CDN 后的问题，格式类似 [tcp/ws/wss/quic/kcp]://example.com:7000
-	Ephemeral      *bool                  `protobuf:"varint,11,opt,name=ephemeral,proto3,oneof" json:"ephemeral,omitempty"`                       // 是否临时节点
-	LastSeenAt     *int64                 `protobuf:"varint,12,opt,name=last_seen_at,json=lastSeenAt,proto3,oneof" json:"last_seen_at,omitempty"` // 最后一次心跳时间戳
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *Client) Reset() {
-	*x = Client{}
-	mi := &file_common_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Client) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Client) ProtoMessage() {}
-
-func (x *Client) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Client.ProtoReflect.Descriptor instead.
-func (*Client) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *Client) GetId() string {
-	if x != nil && x.Id != nil {
-		return *x.Id
-	}
-	return ""
-}
-
-func (x *Client) GetSecret() string {
-	if x != nil && x.Secret != nil {
-		return *x.Secret
-	}
-	return ""
-}
-
-func (x *Client) GetConfig() string {
-	if x != nil && x.Config != nil {
-		return *x.Config
-	}
-	return ""
-}
-
-func (x *Client) GetComment() string {
-	if x != nil && x.Comment != nil {
-		return *x.Comment
-	}
-	return ""
-}
-
-func (x *Client) GetServerId() string {
-	if x != nil && x.ServerId != nil {
-		return *x.ServerId
-	}
-	return ""
-}
-
-func (x *Client) GetStopped() bool {
-	if x != nil && x.Stopped != nil {
-		return *x.Stopped
-	}
-	return false
-}
-
-func (x *Client) GetClientIds() []string {
-	if x != nil {
-		return x.ClientIds
-	}
-	return nil
-}
-
-func (x *Client) GetOriginClientId() string {
-	if x != nil && x.OriginClientId != nil {
-		return *x.OriginClientId
-	}
-	return ""
-}
-
-func (x *Client) GetFrpsUrl() string {
-	if x != nil && x.FrpsUrl != nil {
-		return *x.FrpsUrl
-	}
-	return ""
-}
-
-func (x *Client) GetEphemeral() bool {
-	if x != nil && x.Ephemeral != nil {
-		return *x.Ephemeral
-	}
-	return false
-}
-
-func (x *Client) GetLastSeenAt() int64 {
-	if x != nil && x.LastSeenAt != nil {
-		return *x.LastSeenAt
-	}
-	return 0
-}
-
-type Server struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            *string                `protobuf:"bytes,1,opt,name=id,proto3,oneof" json:"id,omitempty"`
-	Secret        *string                `protobuf:"bytes,2,opt,name=secret,proto3,oneof" json:"secret,omitempty"`
-	Ip            *string                `protobuf:"bytes,3,opt,name=ip,proto3,oneof" json:"ip,omitempty"`
-	Config        *string                `protobuf:"bytes,4,opt,name=config,proto3,oneof" json:"config,omitempty"`               // 在定义上，ip和port只是为了方便使用
-	Comment       *string                `protobuf:"bytes,5,opt,name=comment,proto3,oneof" json:"comment,omitempty"`             // 用户自定义的备注
-	FrpsUrls      []string               `protobuf:"bytes,6,rep,name=frps_urls,json=frpsUrls,proto3" json:"frps_urls,omitempty"` // 客户端用于连接frps的url，解决 frp 在 CDN 后的问题，格式类似 [tcp/ws/wss/quic/kcp]://example.com:7000，可以有多个
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Server) Reset() {
-	*x = Server{}
-	mi := &file_common_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Server) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Server) ProtoMessage() {}
-
-func (x *Server) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Server.ProtoReflect.Descriptor instead.
-func (*Server) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *Server) GetId() string {
-	if x != nil && x.Id != nil {
-		return *x.Id
-	}
-	return ""
-}
-
-func (x *Server) GetSecret() string {
-	if x != nil && x.Secret != nil {
-		return *x.Secret
-	}
-	return ""
-}
-
-func (x *Server) GetIp() string {
-	if x != nil && x.Ip != nil {
-		return *x.Ip
-	}
-	return ""
-}
-
-func (x *Server) GetConfig() string {
-	if x != nil && x.Config != nil {
-		return *x.Config
-	}
-	return ""
-}
-
-func (x *Server) GetComment() string {
-	if x != nil && x.Comment != nil {
-		return *x.Comment
-	}
-	return ""
-}
-
-func (x *Server) GetFrpsUrls() []string {
-	if x != nil {
-		return x.FrpsUrls
-	}
-	return nil
 }
 
 type User struct {
@@ -503,7 +353,7 @@ type User struct {
 
 func (x *User) Reset() {
 	*x = User{}
-	mi := &file_common_proto_msgTypes[5]
+	mi := &file_common_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -515,7 +365,7 @@ func (x *User) String() string {
 func (*User) ProtoMessage() {}
 
 func (x *User) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[5]
+	mi := &file_common_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -528,7 +378,7 @@ func (x *User) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use User.ProtoReflect.Descriptor instead.
 func (*User) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{5}
+	return file_common_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *User) GetUserID() int64 {
@@ -587,214 +437,6 @@ func (x *User) GetRawPassword() string {
 	return ""
 }
 
-type ProxyInfo struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	Name              *string                `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Type              *string                `protobuf:"bytes,2,opt,name=type,proto3,oneof" json:"type,omitempty"`
-	ClientId          *string                `protobuf:"bytes,3,opt,name=client_id,json=clientId,proto3,oneof" json:"client_id,omitempty"`
-	ServerId          *string                `protobuf:"bytes,4,opt,name=server_id,json=serverId,proto3,oneof" json:"server_id,omitempty"`
-	TodayTrafficIn    *int64                 `protobuf:"varint,5,opt,name=today_traffic_in,json=todayTrafficIn,proto3,oneof" json:"today_traffic_in,omitempty"`
-	TodayTrafficOut   *int64                 `protobuf:"varint,6,opt,name=today_traffic_out,json=todayTrafficOut,proto3,oneof" json:"today_traffic_out,omitempty"`
-	HistoryTrafficIn  *int64                 `protobuf:"varint,7,opt,name=history_traffic_in,json=historyTrafficIn,proto3,oneof" json:"history_traffic_in,omitempty"`
-	HistoryTrafficOut *int64                 `protobuf:"varint,8,opt,name=history_traffic_out,json=historyTrafficOut,proto3,oneof" json:"history_traffic_out,omitempty"`
-	FirstSync         *bool                  `protobuf:"varint,9,opt,name=first_sync,json=firstSync,proto3,oneof" json:"first_sync,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
-}
-
-func (x *ProxyInfo) Reset() {
-	*x = ProxyInfo{}
-	mi := &file_common_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ProxyInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ProxyInfo) ProtoMessage() {}
-
-func (x *ProxyInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ProxyInfo.ProtoReflect.Descriptor instead.
-func (*ProxyInfo) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *ProxyInfo) GetName() string {
-	if x != nil && x.Name != nil {
-		return *x.Name
-	}
-	return ""
-}
-
-func (x *ProxyInfo) GetType() string {
-	if x != nil && x.Type != nil {
-		return *x.Type
-	}
-	return ""
-}
-
-func (x *ProxyInfo) GetClientId() string {
-	if x != nil && x.ClientId != nil {
-		return *x.ClientId
-	}
-	return ""
-}
-
-func (x *ProxyInfo) GetServerId() string {
-	if x != nil && x.ServerId != nil {
-		return *x.ServerId
-	}
-	return ""
-}
-
-func (x *ProxyInfo) GetTodayTrafficIn() int64 {
-	if x != nil && x.TodayTrafficIn != nil {
-		return *x.TodayTrafficIn
-	}
-	return 0
-}
-
-func (x *ProxyInfo) GetTodayTrafficOut() int64 {
-	if x != nil && x.TodayTrafficOut != nil {
-		return *x.TodayTrafficOut
-	}
-	return 0
-}
-
-func (x *ProxyInfo) GetHistoryTrafficIn() int64 {
-	if x != nil && x.HistoryTrafficIn != nil {
-		return *x.HistoryTrafficIn
-	}
-	return 0
-}
-
-func (x *ProxyInfo) GetHistoryTrafficOut() int64 {
-	if x != nil && x.HistoryTrafficOut != nil {
-		return *x.HistoryTrafficOut
-	}
-	return 0
-}
-
-func (x *ProxyInfo) GetFirstSync() bool {
-	if x != nil && x.FirstSync != nil {
-		return *x.FirstSync
-	}
-	return false
-}
-
-type ProxyConfig struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             *uint32                `protobuf:"varint,1,opt,name=id,proto3,oneof" json:"id,omitempty"`
-	Name           *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Type           *string                `protobuf:"bytes,3,opt,name=type,proto3,oneof" json:"type,omitempty"`
-	ClientId       *string                `protobuf:"bytes,4,opt,name=client_id,json=clientId,proto3,oneof" json:"client_id,omitempty"`
-	ServerId       *string                `protobuf:"bytes,5,opt,name=server_id,json=serverId,proto3,oneof" json:"server_id,omitempty"`
-	Config         *string                `protobuf:"bytes,6,opt,name=config,proto3,oneof" json:"config,omitempty"`
-	OriginClientId *string                `protobuf:"bytes,7,opt,name=origin_client_id,json=originClientId,proto3,oneof" json:"origin_client_id,omitempty"`
-	Stopped        *bool                  `protobuf:"varint,8,opt,name=stopped,proto3,oneof" json:"stopped,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *ProxyConfig) Reset() {
-	*x = ProxyConfig{}
-	mi := &file_common_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ProxyConfig) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ProxyConfig) ProtoMessage() {}
-
-func (x *ProxyConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ProxyConfig.ProtoReflect.Descriptor instead.
-func (*ProxyConfig) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *ProxyConfig) GetId() uint32 {
-	if x != nil && x.Id != nil {
-		return *x.Id
-	}
-	return 0
-}
-
-func (x *ProxyConfig) GetName() string {
-	if x != nil && x.Name != nil {
-		return *x.Name
-	}
-	return ""
-}
-
-func (x *ProxyConfig) GetType() string {
-	if x != nil && x.Type != nil {
-		return *x.Type
-	}
-	return ""
-}
-
-func (x *ProxyConfig) GetClientId() string {
-	if x != nil && x.ClientId != nil {
-		return *x.ClientId
-	}
-	return ""
-}
-
-func (x *ProxyConfig) GetServerId() string {
-	if x != nil && x.ServerId != nil {
-		return *x.ServerId
-	}
-	return ""
-}
-
-func (x *ProxyConfig) GetConfig() string {
-	if x != nil && x.Config != nil {
-		return *x.Config
-	}
-	return ""
-}
-
-func (x *ProxyConfig) GetOriginClientId() string {
-	if x != nil && x.OriginClientId != nil {
-		return *x.OriginClientId
-	}
-	return ""
-}
-
-func (x *ProxyConfig) GetStopped() bool {
-	if x != nil && x.Stopped != nil {
-		return *x.Stopped
-	}
-	return false
-}
-
 type ProxyWorkingStatus struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          *string                `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
@@ -808,7 +450,7 @@ type ProxyWorkingStatus struct {
 
 func (x *ProxyWorkingStatus) Reset() {
 	*x = ProxyWorkingStatus{}
-	mi := &file_common_proto_msgTypes[8]
+	mi := &file_common_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -820,7 +462,7 @@ func (x *ProxyWorkingStatus) String() string {
 func (*ProxyWorkingStatus) ProtoMessage() {}
 
 func (x *ProxyWorkingStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[8]
+	mi := &file_common_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -833,7 +475,7 @@ func (x *ProxyWorkingStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProxyWorkingStatus.ProtoReflect.Descriptor instead.
 func (*ProxyWorkingStatus) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{8}
+	return file_common_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ProxyWorkingStatus) GetName() string {
@@ -881,13 +523,15 @@ type Worker struct {
 	CodeEntry      *string                `protobuf:"bytes,6,opt,name=code_entry,json=codeEntry,proto3,oneof" json:"code_entry,omitempty"`                // worker's entry file, default is 'entry.js'
 	Code           *string                `protobuf:"bytes,7,opt,name=code,proto3,oneof" json:"code,omitempty"`                                           // worker's code
 	ConfigTemplate *string                `protobuf:"bytes,8,opt,name=config_template,json=configTemplate,proto3,oneof" json:"config_template,omitempty"` // worker's capnp file template
+	AgentIds       []string               `protobuf:"bytes,10,rep,name=agent_ids,json=agentIds,proto3" json:"agent_ids,omitempty"`
+	Version        int64                  `protobuf:"varint,11,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Worker) Reset() {
 	*x = Worker{}
-	mi := &file_common_proto_msgTypes[9]
+	mi := &file_common_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -899,7 +543,7 @@ func (x *Worker) String() string {
 func (*Worker) ProtoMessage() {}
 
 func (x *Worker) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[9]
+	mi := &file_common_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -912,7 +556,7 @@ func (x *Worker) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Worker.ProtoReflect.Descriptor instead.
 func (*Worker) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{9}
+	return file_common_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Worker) GetWorkerId() string {
@@ -971,6 +615,96 @@ func (x *Worker) GetConfigTemplate() string {
 	return ""
 }
 
+func (x *Worker) GetAgentIds() []string {
+	if x != nil {
+		return x.AgentIds
+	}
+	return nil
+}
+
+func (x *Worker) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type WorkerRuntimeInfo struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	WorkerId         string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
+	AttemptedVersion int64                  `protobuf:"varint,2,opt,name=attempted_version,json=attemptedVersion,proto3" json:"attempted_version,omitempty"`
+	AppliedVersion   int64                  `protobuf:"varint,3,opt,name=applied_version,json=appliedVersion,proto3" json:"applied_version,omitempty"`
+	Running          bool                   `protobuf:"varint,4,opt,name=running,proto3" json:"running,omitempty"`
+	ApplyError       string                 `protobuf:"bytes,5,opt,name=apply_error,json=applyError,proto3" json:"apply_error,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *WorkerRuntimeInfo) Reset() {
+	*x = WorkerRuntimeInfo{}
+	mi := &file_common_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkerRuntimeInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkerRuntimeInfo) ProtoMessage() {}
+
+func (x *WorkerRuntimeInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_common_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkerRuntimeInfo.ProtoReflect.Descriptor instead.
+func (*WorkerRuntimeInfo) Descriptor() ([]byte, []int) {
+	return file_common_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *WorkerRuntimeInfo) GetWorkerId() string {
+	if x != nil {
+		return x.WorkerId
+	}
+	return ""
+}
+
+func (x *WorkerRuntimeInfo) GetAttemptedVersion() int64 {
+	if x != nil {
+		return x.AttemptedVersion
+	}
+	return 0
+}
+
+func (x *WorkerRuntimeInfo) GetAppliedVersion() int64 {
+	if x != nil {
+		return x.AppliedVersion
+	}
+	return 0
+}
+
+func (x *WorkerRuntimeInfo) GetRunning() bool {
+	if x != nil {
+		return x.Running
+	}
+	return false
+}
+
+func (x *WorkerRuntimeInfo) GetApplyError() string {
+	if x != nil {
+		return x.ApplyError
+	}
+	return ""
+}
+
 // one WorkerList for one workerd instance
 type WorkerList struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -982,7 +716,7 @@ type WorkerList struct {
 
 func (x *WorkerList) Reset() {
 	*x = WorkerList{}
-	mi := &file_common_proto_msgTypes[10]
+	mi := &file_common_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -994,7 +728,7 @@ func (x *WorkerList) String() string {
 func (*WorkerList) ProtoMessage() {}
 
 func (x *WorkerList) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[10]
+	mi := &file_common_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1007,7 +741,7 @@ func (x *WorkerList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkerList.ProtoReflect.Descriptor instead.
 func (*WorkerList) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{10}
+	return file_common_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *WorkerList) GetWorkers() []*Worker {
@@ -1034,7 +768,7 @@ type Socket struct {
 
 func (x *Socket) Reset() {
 	*x = Socket{}
-	mi := &file_common_proto_msgTypes[11]
+	mi := &file_common_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1046,7 +780,7 @@ func (x *Socket) String() string {
 func (*Socket) ProtoMessage() {}
 
 func (x *Socket) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[11]
+	mi := &file_common_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1059,7 +793,7 @@ func (x *Socket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Socket.ProtoReflect.Descriptor instead.
 func (*Socket) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{11}
+	return file_common_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Socket) GetName() string {
@@ -1076,6 +810,82 @@ func (x *Socket) GetAddress() string {
 	return ""
 }
 
+type GeoLocation struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Source        GeoSource              `protobuf:"varint,1,opt,name=source,proto3,enum=common.GeoSource" json:"source,omitempty"`
+	Country       string                 `protobuf:"bytes,2,opt,name=country,proto3" json:"country,omitempty"`
+	City          string                 `protobuf:"bytes,3,opt,name=city,proto3" json:"city,omitempty"`
+	Latitude      float64                `protobuf:"fixed64,4,opt,name=latitude,proto3" json:"latitude,omitempty"`
+	Longitude     float64                `protobuf:"fixed64,5,opt,name=longitude,proto3" json:"longitude,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GeoLocation) Reset() {
+	*x = GeoLocation{}
+	mi := &file_common_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GeoLocation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GeoLocation) ProtoMessage() {}
+
+func (x *GeoLocation) ProtoReflect() protoreflect.Message {
+	mi := &file_common_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GeoLocation.ProtoReflect.Descriptor instead.
+func (*GeoLocation) Descriptor() ([]byte, []int) {
+	return file_common_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GeoLocation) GetSource() GeoSource {
+	if x != nil {
+		return x.Source
+	}
+	return GeoSource_GEO_SOURCE_UNSPECIFIED
+}
+
+func (x *GeoLocation) GetCountry() string {
+	if x != nil {
+		return x.Country
+	}
+	return ""
+}
+
+func (x *GeoLocation) GetCity() string {
+	if x != nil {
+		return x.City
+	}
+	return ""
+}
+
+func (x *GeoLocation) GetLatitude() float64 {
+	if x != nil {
+		return x.Latitude
+	}
+	return 0
+}
+
+func (x *GeoLocation) GetLongitude() float64 {
+	if x != nil {
+		return x.Longitude
+	}
+	return 0
+}
+
 var File_common_proto protoreflect.FileDescriptor
 
 const file_common_proto_rawDesc = "" +
@@ -1083,7 +893,10 @@ const file_common_proto_rawDesc = "" +
 	"\fcommon.proto\x12\x06common\"H\n" +
 	"\x06Status\x12$\n" +
 	"\x04code\x18\x01 \x01(\x0e2\x10.common.RespCodeR\x04code\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"1\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"4\n" +
+	"\bListSort\x12\x14\n" +
+	"\x05field\x18\x01 \x01(\tR\x05field\x12\x12\n" +
+	"\x04desc\x18\x02 \x01(\bR\x04desc\"1\n" +
 	"\rCommonRequest\x12\x17\n" +
 	"\x04data\x18\x01 \x01(\tH\x00R\x04data\x88\x01\x01B\a\n" +
 	"\x05_data\"j\n" +
@@ -1091,49 +904,7 @@ const file_common_proto_rawDesc = "" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01\x12\x17\n" +
 	"\x04data\x18\x02 \x01(\tH\x01R\x04data\x88\x01\x01B\t\n" +
 	"\a_statusB\a\n" +
-	"\x05_data\"\xf3\x03\n" +
-	"\x06Client\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\tH\x00R\x02id\x88\x01\x01\x12\x1b\n" +
-	"\x06secret\x18\x02 \x01(\tH\x01R\x06secret\x88\x01\x01\x12\x1b\n" +
-	"\x06config\x18\x03 \x01(\tH\x02R\x06config\x88\x01\x01\x12\x1d\n" +
-	"\acomment\x18\x05 \x01(\tH\x03R\acomment\x88\x01\x01\x12 \n" +
-	"\tserver_id\x18\x06 \x01(\tH\x04R\bserverId\x88\x01\x01\x12\x1d\n" +
-	"\astopped\x18\a \x01(\bH\x05R\astopped\x88\x01\x01\x12\x1d\n" +
-	"\n" +
-	"client_ids\x18\b \x03(\tR\tclientIds\x12-\n" +
-	"\x10origin_client_id\x18\t \x01(\tH\x06R\x0eoriginClientId\x88\x01\x01\x12\x1e\n" +
-	"\bfrps_url\x18\n" +
-	" \x01(\tH\aR\afrpsUrl\x88\x01\x01\x12!\n" +
-	"\tephemeral\x18\v \x01(\bH\bR\tephemeral\x88\x01\x01\x12%\n" +
-	"\flast_seen_at\x18\f \x01(\x03H\tR\n" +
-	"lastSeenAt\x88\x01\x01B\x05\n" +
-	"\x03_idB\t\n" +
-	"\a_secretB\t\n" +
-	"\a_configB\n" +
-	"\n" +
-	"\b_commentB\f\n" +
-	"\n" +
-	"_server_idB\n" +
-	"\n" +
-	"\b_stoppedB\x13\n" +
-	"\x11_origin_client_idB\v\n" +
-	"\t_frps_urlB\f\n" +
-	"\n" +
-	"_ephemeralB\x0f\n" +
-	"\r_last_seen_at\"\xd8\x01\n" +
-	"\x06Server\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\tH\x00R\x02id\x88\x01\x01\x12\x1b\n" +
-	"\x06secret\x18\x02 \x01(\tH\x01R\x06secret\x88\x01\x01\x12\x13\n" +
-	"\x02ip\x18\x03 \x01(\tH\x02R\x02ip\x88\x01\x01\x12\x1b\n" +
-	"\x06config\x18\x04 \x01(\tH\x03R\x06config\x88\x01\x01\x12\x1d\n" +
-	"\acomment\x18\x05 \x01(\tH\x04R\acomment\x88\x01\x01\x12\x1b\n" +
-	"\tfrps_urls\x18\x06 \x03(\tR\bfrpsUrlsB\x05\n" +
-	"\x03_idB\t\n" +
-	"\a_secretB\x05\n" +
-	"\x03_ipB\t\n" +
-	"\a_configB\n" +
-	"\n" +
-	"\b_comment\"\xd5\x02\n" +
+	"\x05_data\"\xd5\x02\n" +
 	"\x04User\x12\x1b\n" +
 	"\x06UserID\x18\x01 \x01(\x03H\x00R\x06UserID\x88\x01\x01\x12\x1f\n" +
 	"\bTenantID\x18\x02 \x01(\x03H\x01R\bTenantID\x88\x01\x01\x12\x1f\n" +
@@ -1150,49 +921,7 @@ const file_common_proto_rawDesc = "" +
 	"\a_StatusB\a\n" +
 	"\x05_RoleB\b\n" +
 	"\x06_TokenB\x0e\n" +
-	"\f_RawPassword\"\x84\x04\n" +
-	"\tProxyInfo\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x17\n" +
-	"\x04type\x18\x02 \x01(\tH\x01R\x04type\x88\x01\x01\x12 \n" +
-	"\tclient_id\x18\x03 \x01(\tH\x02R\bclientId\x88\x01\x01\x12 \n" +
-	"\tserver_id\x18\x04 \x01(\tH\x03R\bserverId\x88\x01\x01\x12-\n" +
-	"\x10today_traffic_in\x18\x05 \x01(\x03H\x04R\x0etodayTrafficIn\x88\x01\x01\x12/\n" +
-	"\x11today_traffic_out\x18\x06 \x01(\x03H\x05R\x0ftodayTrafficOut\x88\x01\x01\x121\n" +
-	"\x12history_traffic_in\x18\a \x01(\x03H\x06R\x10historyTrafficIn\x88\x01\x01\x123\n" +
-	"\x13history_traffic_out\x18\b \x01(\x03H\aR\x11historyTrafficOut\x88\x01\x01\x12\"\n" +
-	"\n" +
-	"first_sync\x18\t \x01(\bH\bR\tfirstSync\x88\x01\x01B\a\n" +
-	"\x05_nameB\a\n" +
-	"\x05_typeB\f\n" +
-	"\n" +
-	"_client_idB\f\n" +
-	"\n" +
-	"_server_idB\x13\n" +
-	"\x11_today_traffic_inB\x14\n" +
-	"\x12_today_traffic_outB\x15\n" +
-	"\x13_history_traffic_inB\x16\n" +
-	"\x14_history_traffic_outB\r\n" +
-	"\v_first_sync\"\xe4\x02\n" +
-	"\vProxyConfig\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\rH\x00R\x02id\x88\x01\x01\x12\x17\n" +
-	"\x04name\x18\x02 \x01(\tH\x01R\x04name\x88\x01\x01\x12\x17\n" +
-	"\x04type\x18\x03 \x01(\tH\x02R\x04type\x88\x01\x01\x12 \n" +
-	"\tclient_id\x18\x04 \x01(\tH\x03R\bclientId\x88\x01\x01\x12 \n" +
-	"\tserver_id\x18\x05 \x01(\tH\x04R\bserverId\x88\x01\x01\x12\x1b\n" +
-	"\x06config\x18\x06 \x01(\tH\x05R\x06config\x88\x01\x01\x12-\n" +
-	"\x10origin_client_id\x18\a \x01(\tH\x06R\x0eoriginClientId\x88\x01\x01\x12\x1d\n" +
-	"\astopped\x18\b \x01(\bH\aR\astopped\x88\x01\x01B\x05\n" +
-	"\x03_idB\a\n" +
-	"\x05_nameB\a\n" +
-	"\x05_typeB\f\n" +
-	"\n" +
-	"_client_idB\f\n" +
-	"\n" +
-	"_server_idB\t\n" +
-	"\a_configB\x13\n" +
-	"\x11_origin_client_idB\n" +
-	"\n" +
-	"\b_stopped\"\xd5\x01\n" +
+	"\f_RawPassword\"\xd5\x01\n" +
 	"\x12ProxyWorkingStatus\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x17\n" +
 	"\x04type\x18\x02 \x01(\tH\x01R\x04type\x88\x01\x01\x12\x1b\n" +
@@ -1204,7 +933,7 @@ const file_common_proto_rawDesc = "" +
 	"\x05_typeB\t\n" +
 	"\a_statusB\x06\n" +
 	"\x04_errB\x0e\n" +
-	"\f_remote_addr\"\x83\x03\n" +
+	"\f_remote_addr\"\xba\x03\n" +
 	"\x06Worker\x12 \n" +
 	"\tworker_id\x18\x01 \x01(\tH\x00R\bworkerId\x88\x01\x01\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x01R\x04name\x88\x01\x01\x12\x1c\n" +
@@ -1214,7 +943,10 @@ const file_common_proto_rawDesc = "" +
 	"\n" +
 	"code_entry\x18\x06 \x01(\tH\x05R\tcodeEntry\x88\x01\x01\x12\x17\n" +
 	"\x04code\x18\a \x01(\tH\x06R\x04code\x88\x01\x01\x12,\n" +
-	"\x0fconfig_template\x18\b \x01(\tH\aR\x0econfigTemplate\x88\x01\x01B\f\n" +
+	"\x0fconfig_template\x18\b \x01(\tH\aR\x0econfigTemplate\x88\x01\x01\x12\x1b\n" +
+	"\tagent_ids\x18\n" +
+	" \x03(\tR\bagentIds\x12\x18\n" +
+	"\aversion\x18\v \x01(\x03R\aversionB\f\n" +
 	"\n" +
 	"_worker_idB\a\n" +
 	"\x05_nameB\n" +
@@ -1225,7 +957,14 @@ const file_common_proto_rawDesc = "" +
 	"\a_socketB\r\n" +
 	"\v_code_entryB\a\n" +
 	"\x05_codeB\x12\n" +
-	"\x10_config_template\"d\n" +
+	"\x10_config_template\"\xc1\x01\n" +
+	"\x11WorkerRuntimeInfo\x12\x1b\n" +
+	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12+\n" +
+	"\x11attempted_version\x18\x02 \x01(\x03R\x10attemptedVersion\x12'\n" +
+	"\x0fapplied_version\x18\x03 \x01(\x03R\x0eappliedVersion\x12\x18\n" +
+	"\arunning\x18\x04 \x01(\bR\arunning\x12\x1f\n" +
+	"\vapply_error\x18\x05 \x01(\tR\n" +
+	"applyError\"d\n" +
 	"\n" +
 	"WorkerList\x12(\n" +
 	"\aworkers\x18\x01 \x03(\v2\x0e.common.WorkerR\aworkers\x12\x1f\n" +
@@ -1236,7 +975,13 @@ const file_common_proto_rawDesc = "" +
 	"\aaddress\x18\x02 \x01(\tH\x01R\aaddress\x88\x01\x01B\a\n" +
 	"\x05_nameB\n" +
 	"\n" +
-	"\b_address*\xbc\x01\n" +
+	"\b_address\"\xa0\x01\n" +
+	"\vGeoLocation\x12)\n" +
+	"\x06source\x18\x01 \x01(\x0e2\x11.common.GeoSourceR\x06source\x12\x18\n" +
+	"\acountry\x18\x02 \x01(\tR\acountry\x12\x12\n" +
+	"\x04city\x18\x03 \x01(\tR\x04city\x12\x1a\n" +
+	"\blatitude\x18\x04 \x01(\x01R\blatitude\x12\x1c\n" +
+	"\tlongitude\x18\x05 \x01(\x01R\tlongitude*\xf2\x01\n" +
 	"\bRespCode\x12\x19\n" +
 	"\x15RESP_CODE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11RESP_CODE_SUCCESS\x10\x01\x12\x17\n" +
@@ -1244,12 +989,13 @@ const file_common_proto_rawDesc = "" +
 	"\x18RESP_CODE_ALREADY_EXISTS\x10\x03\x12\x15\n" +
 	"\x11RESP_CODE_INVALID\x10\x04\x12\x14\n" +
 	"\x10RESP_CODE_FINISH\x10\x05\x12\x1a\n" +
-	"\x16RESP_CODE_UNAUTHORIZED\x10\x06*U\n" +
-	"\n" +
-	"ClientType\x12\x1b\n" +
-	"\x17CLIENT_TYPE_UNSPECIFIED\x10\x00\x12\x14\n" +
-	"\x10CLIENT_TYPE_FRPC\x10\x01\x12\x14\n" +
-	"\x10CLIENT_TYPE_FRPS\x10\x02B\aZ\x05../pbb\x06proto3"
+	"\x16RESP_CODE_UNAUTHORIZED\x10\x06\x12\x1c\n" +
+	"\x18RESP_CODE_HAS_DEPENDENTS\x10\a\x12\x16\n" +
+	"\x12RESP_CODE_CONFLICT\x10\b*Q\n" +
+	"\tGeoSource\x12\x1a\n" +
+	"\x16GEO_SOURCE_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10GEO_SOURCE_GEOIP\x10\x01\x12\x12\n" +
+	"\x0eGEO_SOURCE_LAN\x10\x02B\aZ\x05../pbb\x06proto3"
 
 var (
 	file_common_proto_rawDescOnce sync.Once
@@ -1264,33 +1010,33 @@ func file_common_proto_rawDescGZIP() []byte {
 }
 
 var file_common_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_common_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_common_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_common_proto_goTypes = []any{
 	(RespCode)(0),              // 0: common.RespCode
-	(ClientType)(0),            // 1: common.ClientType
+	(GeoSource)(0),             // 1: common.GeoSource
 	(*Status)(nil),             // 2: common.Status
-	(*CommonRequest)(nil),      // 3: common.CommonRequest
-	(*CommonResponse)(nil),     // 4: common.CommonResponse
-	(*Client)(nil),             // 5: common.Client
-	(*Server)(nil),             // 6: common.Server
-	(*User)(nil),               // 7: common.User
-	(*ProxyInfo)(nil),          // 8: common.ProxyInfo
-	(*ProxyConfig)(nil),        // 9: common.ProxyConfig
-	(*ProxyWorkingStatus)(nil), // 10: common.ProxyWorkingStatus
-	(*Worker)(nil),             // 11: common.Worker
-	(*WorkerList)(nil),         // 12: common.WorkerList
-	(*Socket)(nil),             // 13: common.Socket
+	(*ListSort)(nil),           // 3: common.ListSort
+	(*CommonRequest)(nil),      // 4: common.CommonRequest
+	(*CommonResponse)(nil),     // 5: common.CommonResponse
+	(*User)(nil),               // 6: common.User
+	(*ProxyWorkingStatus)(nil), // 7: common.ProxyWorkingStatus
+	(*Worker)(nil),             // 8: common.Worker
+	(*WorkerRuntimeInfo)(nil),  // 9: common.WorkerRuntimeInfo
+	(*WorkerList)(nil),         // 10: common.WorkerList
+	(*Socket)(nil),             // 11: common.Socket
+	(*GeoLocation)(nil),        // 12: common.GeoLocation
 }
 var file_common_proto_depIdxs = []int32{
 	0,  // 0: common.Status.code:type_name -> common.RespCode
 	2,  // 1: common.CommonResponse.status:type_name -> common.Status
-	13, // 2: common.Worker.socket:type_name -> common.Socket
-	11, // 3: common.WorkerList.workers:type_name -> common.Worker
-	4,  // [4:4] is the sub-list for method output_type
-	4,  // [4:4] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	11, // 2: common.Worker.socket:type_name -> common.Socket
+	8,  // 3: common.WorkerList.workers:type_name -> common.Worker
+	1,  // 4: common.GeoLocation.source:type_name -> common.GeoSource
+	5,  // [5:5] is the sub-list for method output_type
+	5,  // [5:5] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_common_proto_init() }
@@ -1298,24 +1044,20 @@ func file_common_proto_init() {
 	if File_common_proto != nil {
 		return
 	}
-	file_common_proto_msgTypes[1].OneofWrappers = []any{}
 	file_common_proto_msgTypes[2].OneofWrappers = []any{}
 	file_common_proto_msgTypes[3].OneofWrappers = []any{}
 	file_common_proto_msgTypes[4].OneofWrappers = []any{}
 	file_common_proto_msgTypes[5].OneofWrappers = []any{}
 	file_common_proto_msgTypes[6].OneofWrappers = []any{}
-	file_common_proto_msgTypes[7].OneofWrappers = []any{}
 	file_common_proto_msgTypes[8].OneofWrappers = []any{}
 	file_common_proto_msgTypes[9].OneofWrappers = []any{}
-	file_common_proto_msgTypes[10].OneofWrappers = []any{}
-	file_common_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_common_proto_rawDesc), len(file_common_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   12,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

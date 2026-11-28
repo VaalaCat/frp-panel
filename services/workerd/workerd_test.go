@@ -32,8 +32,7 @@ func TestRunWorker(t *testing.T) {
 		panic(err)
 	}
 
-	runner := NewExecManager(workerdBinPath,
-		[]string{"serve", "--watch", "--verbose"})
+	runner := NewExecManager(workerdBinPath, nil)
 	runner.RunCmd(workerID, WorkerCWDPath(c, defaultWorker, workerdCWD),
 		[]string{ConfigFilePath(c, defaultWorker, workerdCWD)})
 

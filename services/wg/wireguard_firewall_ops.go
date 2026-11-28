@@ -19,7 +19,12 @@ func (w *wireGuard) applyFirewallRulesLocked() error {
 		return errors.Join(fmt.Errorf("parse local address '%s' for firewall", w.ifce.GetLocalAddress()), err)
 	}
 
-	return w.fwManager.ApplyRelayRules(w.ifce.GetInterfaceName(), prefix.Masked().String())
+	return w.fwManager.ApplyInterfaceRules(
+		w.ifce.GetInterfaceName(),
+		prefix.Masked().String(),
+		w.ifce.GetAdvertisedRoutes(),
+		w.ifce.GetAdvertisedRoutesMasquerade(),
+	)
 }
 
 func (w *wireGuard) cleanupFirewallRulesLocked() error {

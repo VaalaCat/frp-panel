@@ -19,18 +19,19 @@ type WireGuardLink struct {
 }
 
 type WireGuardLinkEntity struct {
+	UUID string `gorm:"type:varchar(36);uniqueIndex"`
 	// 多租户
-	UserId   uint32 `gorm:"index"`
-	TenantId uint32 `gorm:"index"`
+	UserId   uint32 `gorm:"index;uniqueIndex:idx_wireguard_links_owned_direction,priority:1"`
+	TenantId uint32 `gorm:"index;uniqueIndex:idx_wireguard_links_owned_direction,priority:2"`
 
 	// 归属网络
-	NetworkID uint `gorm:"index"`
+	NetworkID uint `gorm:"index;uniqueIndex:idx_wireguard_links_owned_direction,priority:3"`
 
 	// 有向边两端
-	FromWireGuardID uint `gorm:"index"`
-	ToWireGuardID   uint `gorm:"index"`
+	FromWireGuardID uint `gorm:"index;uniqueIndex:idx_wireguard_links_owned_direction,priority:4"`
+	ToWireGuardID   uint `gorm:"index;uniqueIndex:idx_wireguard_links_owned_direction,priority:5"`
 
-	ToEndpointID uint `gorm:"index"`
+	ToEndpointID *uint `gorm:"index"`
 
 	// 链路指标
 	UpBandwidthMbps   uint32
@@ -38,7 +39,17 @@ type WireGuardLinkEntity struct {
 	LatencyMs         uint32
 
 	// 状态
-	Active bool `gorm:"index"`
+	Active   bool                     `gorm:"index"`
+	DialMode pb.WireGuardLinkDialMode `gorm:"not null;default:0;index"`
+}
+
+// ToEndpointIDOrZero 返回 ToEndpointID 的值，nil（未指定，交给自动选路）时返回 0——
+// 供哈希/日志等只需要“内容”的场景使用。
+func (w *WireGuardLinkEntity) ToEndpointIDOrZero() uint {
+	if w == nil || w.ToEndpointID == nil {
+		return 0
+	}
+	return *w.ToEndpointID
 }
 
 func (*WireGuardLink) TableName() string {
@@ -50,24 +61,42 @@ func (w *WireGuardLink) FromPB(pbData *pb.WireGuardLink) {
 	w.WireGuardLinkEntity = &WireGuardLinkEntity{}
 
 	w.Model.ID = uint(pbData.GetId())
+	w.UUID = pbData.GetUuid()
 	w.FromWireGuardID = uint(pbData.GetFromWireguardId())
 	w.ToWireGuardID = uint(pbData.GetToWireguardId())
 	w.UpBandwidthMbps = pbData.GetUpBandwidthMbps()
 	w.DownBandwidthMbps = pbData.GetDownBandwidthMbps()
 	w.LatencyMs = pbData.GetLatencyMs()
 	w.Active = pbData.GetActive()
-	w.ToEndpointID = uint(pbData.GetToEndpoint().GetId())
+	w.DialMode = pbData.GetDialMode()
+	w.ToEndpointID = nilUintIfZero(uint(pbData.GetToEndpoint().GetId()))
 }
 
 func (w *WireGuardLink) ToPB() *pb.WireGuardLink {
-	return &pb.WireGuardLink{
+	if w == nil || w.WireGuardLinkEntity == nil {
+		return nil
+	}
+	out := &pb.WireGuardLink{
 		Id:                uint32(w.ID),
+		Uuid:              w.UUID,
 		FromWireguardId:   uint32(w.FromWireGuardID),
 		ToWireguardId:     uint32(w.ToWireGuardID),
 		UpBandwidthMbps:   w.UpBandwidthMbps,
 		DownBandwidthMbps: w.DownBandwidthMbps,
 		LatencyMs:         w.LatencyMs,
 		Active:            w.Active,
+		DialMode:          w.DialMode,
 		ToEndpoint:        w.ToEndpoint.ToPB(),
 	}
+	if w.FromWireGuard != nil && w.FromWireGuard.WireGuardEntity != nil {
+		out.FromDisplayName = w.FromWireGuard.DisplayName
+		out.FromWireguardUuid = w.FromWireGuard.UUID
+		out.FromMemberExists = true
+	}
+	if w.ToWireGuard != nil && w.ToWireGuard.WireGuardEntity != nil {
+		out.ToDisplayName = w.ToWireGuard.DisplayName
+		out.ToWireguardUuid = w.ToWireGuard.UUID
+		out.ToMemberExists = true
+	}
+	return out
 }

@@ -21,11 +21,112 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type WireGuardLinkDialMode int32
+
+const (
+	WireGuardLinkDialMode_WIRE_GUARD_LINK_DIAL_MODE_UNSPECIFIED WireGuardLinkDialMode = 0
+	WireGuardLinkDialMode_WIRE_GUARD_LINK_DIAL_MODE_AUTO        WireGuardLinkDialMode = 1
+	WireGuardLinkDialMode_WIRE_GUARD_LINK_DIAL_MODE_ACTIVE      WireGuardLinkDialMode = 2
+	WireGuardLinkDialMode_WIRE_GUARD_LINK_DIAL_MODE_PASSIVE     WireGuardLinkDialMode = 3
+)
+
+// Enum value maps for WireGuardLinkDialMode.
+var (
+	WireGuardLinkDialMode_name = map[int32]string{
+		0: "WIRE_GUARD_LINK_DIAL_MODE_UNSPECIFIED",
+		1: "WIRE_GUARD_LINK_DIAL_MODE_AUTO",
+		2: "WIRE_GUARD_LINK_DIAL_MODE_ACTIVE",
+		3: "WIRE_GUARD_LINK_DIAL_MODE_PASSIVE",
+	}
+	WireGuardLinkDialMode_value = map[string]int32{
+		"WIRE_GUARD_LINK_DIAL_MODE_UNSPECIFIED": 0,
+		"WIRE_GUARD_LINK_DIAL_MODE_AUTO":        1,
+		"WIRE_GUARD_LINK_DIAL_MODE_ACTIVE":      2,
+		"WIRE_GUARD_LINK_DIAL_MODE_PASSIVE":     3,
+	}
+)
+
+func (x WireGuardLinkDialMode) Enum() *WireGuardLinkDialMode {
+	p := new(WireGuardLinkDialMode)
+	*p = x
+	return p
+}
+
+func (x WireGuardLinkDialMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WireGuardLinkDialMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_types_wg_proto_enumTypes[0].Descriptor()
+}
+
+func (WireGuardLinkDialMode) Type() protoreflect.EnumType {
+	return &file_types_wg_proto_enumTypes[0]
+}
+
+func (x WireGuardLinkDialMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WireGuardLinkDialMode.Descriptor instead.
+func (WireGuardLinkDialMode) EnumDescriptor() ([]byte, []int) {
+	return file_types_wg_proto_rawDescGZIP(), []int{0}
+}
+
+type WSTransLane int32
+
+const (
+	WSTransLane_WS_TRANS_LANE_UNSPECIFIED WSTransLane = 0
+	WSTransLane_WS_TRANS_LANE_PRIORITY    WSTransLane = 1
+	WSTransLane_WS_TRANS_LANE_DATA        WSTransLane = 2
+)
+
+// Enum value maps for WSTransLane.
+var (
+	WSTransLane_name = map[int32]string{
+		0: "WS_TRANS_LANE_UNSPECIFIED",
+		1: "WS_TRANS_LANE_PRIORITY",
+		2: "WS_TRANS_LANE_DATA",
+	}
+	WSTransLane_value = map[string]int32{
+		"WS_TRANS_LANE_UNSPECIFIED": 0,
+		"WS_TRANS_LANE_PRIORITY":    1,
+		"WS_TRANS_LANE_DATA":        2,
+	}
+)
+
+func (x WSTransLane) Enum() *WSTransLane {
+	p := new(WSTransLane)
+	*p = x
+	return p
+}
+
+func (x WSTransLane) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WSTransLane) Descriptor() protoreflect.EnumDescriptor {
+	return file_types_wg_proto_enumTypes[1].Descriptor()
+}
+
+func (WSTransLane) Type() protoreflect.EnumType {
+	return &file_types_wg_proto_enumTypes[1]
+}
+
+func (x WSTransLane) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WSTransLane.Descriptor instead.
+func (WSTransLane) EnumDescriptor() ([]byte, []int) {
+	return file_types_wg_proto_rawDescGZIP(), []int{1}
+}
+
 // WireGuardPeerConfig wg peer 的配置
 type WireGuardPeerConfig struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	Id                  uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	ClientId            string                 `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	AgentId             string                 `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
 	UserId              uint32                 `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	TenantId            uint32                 `protobuf:"varint,4,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	PublicKey           string                 `protobuf:"bytes,5,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`                                // Peer 的 wg 公钥
@@ -79,9 +180,9 @@ func (x *WireGuardPeerConfig) GetId() uint32 {
 	return 0
 }
 
-func (x *WireGuardPeerConfig) GetClientId() string {
+func (x *WireGuardPeerConfig) GetAgentId() string {
 	if x != nil {
-		return x.ClientId
+		return x.AgentId
 	}
 	return ""
 }
@@ -172,26 +273,41 @@ func (x *WireGuardPeerConfig) GetUseGvisorNet() bool {
 
 // WireGuardConfig wg 配置
 type WireGuardConfig struct {
-	state               protoimpl.MessageState     `protogen:"open.v1"`
-	Id                  uint32                     `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	ClientId            string                     `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	UserId              uint32                     `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	TenantId            uint32                     `protobuf:"varint,4,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	InterfaceName       string                     `protobuf:"bytes,5,opt,name=interface_name,json=interfaceName,proto3" json:"interface_name,omitempty"`                                      // WireGuard 网络接口的名称
-	PrivateKey          string                     `protobuf:"bytes,6,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty"`                                               // 接口的私钥
-	LocalAddress        string                     `protobuf:"bytes,7,opt,name=local_address,json=localAddress,proto3" json:"local_address,omitempty"`                                         // 虚拟接口的 CIDR
-	ListenPort          uint32                     `protobuf:"varint,8,opt,name=listen_port,json=listenPort,proto3" json:"listen_port,omitempty"`                                              // (可选) WireGuard 监听端口，如果没有配置，则使用默认端口
-	InterfaceMtu        uint32                     `protobuf:"varint,9,opt,name=interface_mtu,json=interfaceMtu,proto3" json:"interface_mtu,omitempty"`                                        // 可选
-	Peers               []*WireGuardPeerConfig     `protobuf:"bytes,10,rep,name=peers,proto3" json:"peers,omitempty"`                                                                          // Peer 列表
-	AdvertisedEndpoints []*Endpoint                `protobuf:"bytes,11,rep,name=advertised_endpoints,json=advertisedEndpoints,proto3" json:"advertised_endpoints,omitempty"`                   // (可选) 外部可连接的地址
-	DnsServers          []string                   `protobuf:"bytes,12,rep,name=dns_servers,json=dnsServers,proto3" json:"dns_servers,omitempty"`                                              // (可选) DNS 服务器列表
-	NetworkId           uint32                     `protobuf:"varint,13,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`                                                // 归属的网络 ID
-	Tags                []string                   `protobuf:"bytes,14,rep,name=tags,proto3" json:"tags,omitempty"`                                                                            // 标签
-	WsListenPort        uint32                     `protobuf:"varint,15,opt,name=ws_listen_port,json=wsListenPort,proto3" json:"ws_listen_port,omitempty"`                                     // (可选) WebSocket 监听端口，如果没有配置，则使用默认端口
-	UseGvisorNet        bool                       `protobuf:"varint,16,opt,name=use_gvisor_net,json=useGvisorNet,proto3" json:"use_gvisor_net,omitempty"`                                     // (可选) 是否使用 gvisor netstack，环境变量中的ture可以覆盖该配置
-	Adjs                map[uint32]*WireGuardLinks `protobuf:"bytes,17,rep,name=adjs,proto3" json:"adjs,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // 当前网络内所有节点ID->Edge 列表，全量图结构
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state                      protoimpl.MessageState     `protogen:"open.v1"`
+	Id                         uint32                     `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	AgentId                    string                     `protobuf:"bytes,2,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	UserId                     uint32                     `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	TenantId                   uint32                     `protobuf:"varint,4,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	InterfaceName              string                     `protobuf:"bytes,5,opt,name=interface_name,json=interfaceName,proto3" json:"interface_name,omitempty"`                                            // WireGuard 网络接口的名称
+	PrivateKey                 string                     `protobuf:"bytes,6,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty"`                                                     // 接口的私钥
+	LocalAddress               string                     `protobuf:"bytes,7,opt,name=local_address,json=localAddress,proto3" json:"local_address,omitempty"`                                               // 虚拟接口的 CIDR
+	ListenPort                 uint32                     `protobuf:"varint,8,opt,name=listen_port,json=listenPort,proto3" json:"listen_port,omitempty"`                                                    // (可选) WireGuard 监听端口，如果没有配置，则使用默认端口
+	InterfaceMtu               uint32                     `protobuf:"varint,9,opt,name=interface_mtu,json=interfaceMtu,proto3" json:"interface_mtu,omitempty"`                                              // 可选
+	Peers                      []*WireGuardPeerConfig     `protobuf:"bytes,10,rep,name=peers,proto3" json:"peers,omitempty"`                                                                                // Peer 列表
+	AdvertisedEndpoints        []*Endpoint                `protobuf:"bytes,11,rep,name=advertised_endpoints,json=advertisedEndpoints,proto3" json:"advertised_endpoints,omitempty"`                         // (可选) 外部可连接的地址
+	DnsServers                 []string                   `protobuf:"bytes,12,rep,name=dns_servers,json=dnsServers,proto3" json:"dns_servers,omitempty"`                                                    // (可选) DNS 服务器列表
+	NetworkId                  uint32                     `protobuf:"varint,13,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`                                                      // 归属的网络 ID
+	Tags                       []string                   `protobuf:"bytes,14,rep,name=tags,proto3" json:"tags,omitempty"`                                                                                  // 标签
+	WsListenPort               uint32                     `protobuf:"varint,15,opt,name=ws_listen_port,json=wsListenPort,proto3" json:"ws_listen_port,omitempty"`                                           // (可选) WebSocket 监听端口，如果没有配置，则使用默认端口
+	UseGvisorNet               bool                       `protobuf:"varint,16,opt,name=use_gvisor_net,json=useGvisorNet,proto3" json:"use_gvisor_net,omitempty"`                                           // (可选) 是否使用 gvisor netstack，环境变量中的ture可以覆盖该配置
+	Adjs                       map[uint32]*WireGuardLinks `protobuf:"bytes,17,rep,name=adjs,proto3" json:"adjs,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`       // 当前网络内所有节点ID->Edge 列表，全量图结构
+	BackendType                string                     `protobuf:"bytes,18,opt,name=backend_type,json=backendType,proto3" json:"backend_type,omitempty"`                                                 // "embedded"(默认) | "kernel"
+	MemberKind                 string                     `protobuf:"bytes,19,opt,name=member_kind,json=memberKind,proto3" json:"member_kind,omitempty"`                                                    // "managed"(默认) | "external"(外部原生设备,静态叶子)
+	PublicKey                  string                     `protobuf:"bytes,20,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`                                                       // external 且用户提交公钥模式时非空;其余场景公钥由 private_key 派生
+	AccessPointWgId            uint32                     `protobuf:"varint,21,opt,name=access_point_wg_id,json=accessPointWgId,proto3" json:"access_point_wg_id,omitempty"`                                // external 必填:接入点成员 ID
+	AdvertisedRoutes           []string                   `protobuf:"bytes,22,rep,name=advertised_routes,json=advertisedRoutes,proto3" json:"advertised_routes,omitempty"`                                  // 宣告子网 CIDR 列表(如 192.168.1.0/24)
+	AdvertisedRoutesMasquerade bool                       `protobuf:"varint,23,opt,name=advertised_routes_masquerade,json=advertisedRoutesMasquerade,proto3" json:"advertised_routes_masquerade,omitempty"` // 对宣告子网出口流量做 MASQUERADE
+	ConfStale                  bool                       `protobuf:"varint,24,opt,name=conf_stale,json=confStale,proto3" json:"conf_stale,omitempty"`                                                      // external 只读:最近导出的 conf 相对网络宣告状态已过期(master 填充)
+	DisplayName                string                     `protobuf:"bytes,25,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	NetworkName                string                     `protobuf:"bytes,26,opt,name=network_name,json=networkName,proto3" json:"network_name,omitempty"`
+	AccessPointDisplayName     string                     `protobuf:"bytes,27,opt,name=access_point_display_name,json=accessPointDisplayName,proto3" json:"access_point_display_name,omitempty"`
+	Uuid                       string                     `protobuf:"bytes,28,opt,name=uuid,proto3" json:"uuid,omitempty"` // 面板公开资源标识；数字 id 保留给节点路由
+	NetworkUuid                string                     `protobuf:"bytes,29,opt,name=network_uuid,json=networkUuid,proto3" json:"network_uuid,omitempty"`
+	AccessPointUuid            string                     `protobuf:"bytes,30,opt,name=access_point_uuid,json=accessPointUuid,proto3" json:"access_point_uuid,omitempty"`
+	RuntimeSummary             *WireGuardRuntimeSummary   `protobuf:"bytes,31,opt,name=runtime_summary,json=runtimeSummary,proto3" json:"runtime_summary,omitempty"` // 列表只读：当前节点会话的近期运行报告摘要
+	Location                   *GeoLocation               `protobuf:"bytes,32,opt,name=location,proto3" json:"location,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *WireGuardConfig) Reset() {
@@ -231,9 +347,9 @@ func (x *WireGuardConfig) GetId() uint32 {
 	return 0
 }
 
-func (x *WireGuardConfig) GetClientId() string {
+func (x *WireGuardConfig) GetAgentId() string {
 	if x != nil {
-		return x.ClientId
+		return x.AgentId
 	}
 	return ""
 }
@@ -343,22 +459,198 @@ func (x *WireGuardConfig) GetAdjs() map[uint32]*WireGuardLinks {
 	return nil
 }
 
+func (x *WireGuardConfig) GetBackendType() string {
+	if x != nil {
+		return x.BackendType
+	}
+	return ""
+}
+
+func (x *WireGuardConfig) GetMemberKind() string {
+	if x != nil {
+		return x.MemberKind
+	}
+	return ""
+}
+
+func (x *WireGuardConfig) GetPublicKey() string {
+	if x != nil {
+		return x.PublicKey
+	}
+	return ""
+}
+
+func (x *WireGuardConfig) GetAccessPointWgId() uint32 {
+	if x != nil {
+		return x.AccessPointWgId
+	}
+	return 0
+}
+
+func (x *WireGuardConfig) GetAdvertisedRoutes() []string {
+	if x != nil {
+		return x.AdvertisedRoutes
+	}
+	return nil
+}
+
+func (x *WireGuardConfig) GetAdvertisedRoutesMasquerade() bool {
+	if x != nil {
+		return x.AdvertisedRoutesMasquerade
+	}
+	return false
+}
+
+func (x *WireGuardConfig) GetConfStale() bool {
+	if x != nil {
+		return x.ConfStale
+	}
+	return false
+}
+
+func (x *WireGuardConfig) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *WireGuardConfig) GetNetworkName() string {
+	if x != nil {
+		return x.NetworkName
+	}
+	return ""
+}
+
+func (x *WireGuardConfig) GetAccessPointDisplayName() string {
+	if x != nil {
+		return x.AccessPointDisplayName
+	}
+	return ""
+}
+
+func (x *WireGuardConfig) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *WireGuardConfig) GetNetworkUuid() string {
+	if x != nil {
+		return x.NetworkUuid
+	}
+	return ""
+}
+
+func (x *WireGuardConfig) GetAccessPointUuid() string {
+	if x != nil {
+		return x.AccessPointUuid
+	}
+	return ""
+}
+
+func (x *WireGuardConfig) GetRuntimeSummary() *WireGuardRuntimeSummary {
+	if x != nil {
+		return x.RuntimeSummary
+	}
+	return nil
+}
+
+func (x *WireGuardConfig) GetLocation() *GeoLocation {
+	if x != nil {
+		return x.Location
+	}
+	return nil
+}
+
+type WireGuardRuntimeSummary struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Running        bool                   `protobuf:"varint,1,opt,name=running,proto3" json:"running,omitempty"`
+	ConnectedPeers uint32                 `protobuf:"varint,2,opt,name=connected_peers,json=connectedPeers,proto3" json:"connected_peers,omitempty"`
+	PeerCount      uint32                 `protobuf:"varint,3,opt,name=peer_count,json=peerCount,proto3" json:"peer_count,omitempty"`
+	ReportedAtMs   int64                  `protobuf:"varint,4,opt,name=reported_at_ms,json=reportedAtMs,proto3" json:"reported_at_ms,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *WireGuardRuntimeSummary) Reset() {
+	*x = WireGuardRuntimeSummary{}
+	mi := &file_types_wg_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WireGuardRuntimeSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WireGuardRuntimeSummary) ProtoMessage() {}
+
+func (x *WireGuardRuntimeSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_types_wg_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WireGuardRuntimeSummary.ProtoReflect.Descriptor instead.
+func (*WireGuardRuntimeSummary) Descriptor() ([]byte, []int) {
+	return file_types_wg_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *WireGuardRuntimeSummary) GetRunning() bool {
+	if x != nil {
+		return x.Running
+	}
+	return false
+}
+
+func (x *WireGuardRuntimeSummary) GetConnectedPeers() uint32 {
+	if x != nil {
+		return x.ConnectedPeers
+	}
+	return 0
+}
+
+func (x *WireGuardRuntimeSummary) GetPeerCount() uint32 {
+	if x != nil {
+		return x.PeerCount
+	}
+	return 0
+}
+
+func (x *WireGuardRuntimeSummary) GetReportedAtMs() int64 {
+	if x != nil {
+		return x.ReportedAtMs
+	}
+	return 0
+}
+
 type Endpoint struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Host          string                 `protobuf:"bytes,2,opt,name=host,proto3" json:"host,omitempty"`
-	Port          uint32                 `protobuf:"varint,3,opt,name=port,proto3" json:"port,omitempty"`
-	ClientId      string                 `protobuf:"bytes,4,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	WireguardId   uint32                 `protobuf:"varint,5,opt,name=wireguard_id,json=wireguardId,proto3" json:"wireguard_id,omitempty"` // 分配的 WireGuard ID
-	Uri           string                 `protobuf:"bytes,6,opt,name=uri,proto3" json:"uri,omitempty"`                                     // Endpoint支持多种类型，当类型为非UDP时，需要用到这个字段
-	Type          string                 `protobuf:"bytes,7,opt,name=type,proto3" json:"type,omitempty"`                                   // Endpoint类型, 支持ws/udp
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Id                   uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Host                 string                 `protobuf:"bytes,2,opt,name=host,proto3" json:"host,omitempty"`
+	Port                 uint32                 `protobuf:"varint,3,opt,name=port,proto3" json:"port,omitempty"`
+	AgentId              string                 `protobuf:"bytes,4,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	WireguardId          uint32                 `protobuf:"varint,5,opt,name=wireguard_id,json=wireguardId,proto3" json:"wireguard_id,omitempty"` // 分配的 WireGuard ID
+	Uri                  string                 `protobuf:"bytes,6,opt,name=uri,proto3" json:"uri,omitempty"`                                     // Endpoint支持多种类型，当类型为非UDP时，需要用到这个字段
+	Type                 string                 `protobuf:"bytes,7,opt,name=type,proto3" json:"type,omitempty"`                                   // Endpoint类型, 支持ws/udp
+	WireguardDisplayName string                 `protobuf:"bytes,8,opt,name=wireguard_display_name,json=wireguardDisplayName,proto3" json:"wireguard_display_name,omitempty"`
+	Uuid                 string                 `protobuf:"bytes,9,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	WireguardUuid        string                 `protobuf:"bytes,10,opt,name=wireguard_uuid,json=wireguardUuid,proto3" json:"wireguard_uuid,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Endpoint) Reset() {
 	*x = Endpoint{}
-	mi := &file_types_wg_proto_msgTypes[2]
+	mi := &file_types_wg_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -370,7 +662,7 @@ func (x *Endpoint) String() string {
 func (*Endpoint) ProtoMessage() {}
 
 func (x *Endpoint) ProtoReflect() protoreflect.Message {
-	mi := &file_types_wg_proto_msgTypes[2]
+	mi := &file_types_wg_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -383,7 +675,7 @@ func (x *Endpoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Endpoint.ProtoReflect.Descriptor instead.
 func (*Endpoint) Descriptor() ([]byte, []int) {
-	return file_types_wg_proto_rawDescGZIP(), []int{2}
+	return file_types_wg_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Endpoint) GetId() uint32 {
@@ -407,9 +699,9 @@ func (x *Endpoint) GetPort() uint32 {
 	return 0
 }
 
-func (x *Endpoint) GetClientId() string {
+func (x *Endpoint) GetAgentId() string {
 	if x != nil {
-		return x.ClientId
+		return x.AgentId
 	}
 	return ""
 }
@@ -435,6 +727,187 @@ func (x *Endpoint) GetType() string {
 	return ""
 }
 
+func (x *Endpoint) GetWireguardDisplayName() string {
+	if x != nil {
+		return x.WireguardDisplayName
+	}
+	return ""
+}
+
+func (x *Endpoint) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *Endpoint) GetWireguardUuid() string {
+	if x != nil {
+		return x.WireguardUuid
+	}
+	return ""
+}
+
+type WSTransAuthClaims struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	Version                uint32                 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	NetworkId              uint32                 `protobuf:"varint,2,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
+	SourceWireguardId      uint32                 `protobuf:"varint,3,opt,name=source_wireguard_id,json=sourceWireguardId,proto3" json:"source_wireguard_id,omitempty"`
+	DestinationWireguardId uint32                 `protobuf:"varint,4,opt,name=destination_wireguard_id,json=destinationWireguardId,proto3" json:"destination_wireguard_id,omitempty"`
+	Lane                   WSTransLane            `protobuf:"varint,5,opt,name=lane,proto3,enum=wireguard.WSTransLane" json:"lane,omitempty"`
+	Slot                   uint32                 `protobuf:"varint,6,opt,name=slot,proto3" json:"slot,omitempty"`
+	SessionId              uint64                 `protobuf:"varint,7,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	TimestampUnix          int64                  `protobuf:"varint,8,opt,name=timestamp_unix,json=timestampUnix,proto3" json:"timestamp_unix,omitempty"`
+	Nonce                  []byte                 `protobuf:"bytes,9,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *WSTransAuthClaims) Reset() {
+	*x = WSTransAuthClaims{}
+	mi := &file_types_wg_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WSTransAuthClaims) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WSTransAuthClaims) ProtoMessage() {}
+
+func (x *WSTransAuthClaims) ProtoReflect() protoreflect.Message {
+	mi := &file_types_wg_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WSTransAuthClaims.ProtoReflect.Descriptor instead.
+func (*WSTransAuthClaims) Descriptor() ([]byte, []int) {
+	return file_types_wg_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *WSTransAuthClaims) GetVersion() uint32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *WSTransAuthClaims) GetNetworkId() uint32 {
+	if x != nil {
+		return x.NetworkId
+	}
+	return 0
+}
+
+func (x *WSTransAuthClaims) GetSourceWireguardId() uint32 {
+	if x != nil {
+		return x.SourceWireguardId
+	}
+	return 0
+}
+
+func (x *WSTransAuthClaims) GetDestinationWireguardId() uint32 {
+	if x != nil {
+		return x.DestinationWireguardId
+	}
+	return 0
+}
+
+func (x *WSTransAuthClaims) GetLane() WSTransLane {
+	if x != nil {
+		return x.Lane
+	}
+	return WSTransLane_WS_TRANS_LANE_UNSPECIFIED
+}
+
+func (x *WSTransAuthClaims) GetSlot() uint32 {
+	if x != nil {
+		return x.Slot
+	}
+	return 0
+}
+
+func (x *WSTransAuthClaims) GetSessionId() uint64 {
+	if x != nil {
+		return x.SessionId
+	}
+	return 0
+}
+
+func (x *WSTransAuthClaims) GetTimestampUnix() int64 {
+	if x != nil {
+		return x.TimestampUnix
+	}
+	return 0
+}
+
+func (x *WSTransAuthClaims) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
+type WSTransAuthEnvelope struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Claims        []byte                 `protobuf:"bytes,1,opt,name=claims,proto3" json:"claims,omitempty"`
+	Proof         []byte                 `protobuf:"bytes,2,opt,name=proof,proto3" json:"proof,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WSTransAuthEnvelope) Reset() {
+	*x = WSTransAuthEnvelope{}
+	mi := &file_types_wg_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WSTransAuthEnvelope) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WSTransAuthEnvelope) ProtoMessage() {}
+
+func (x *WSTransAuthEnvelope) ProtoReflect() protoreflect.Message {
+	mi := &file_types_wg_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WSTransAuthEnvelope.ProtoReflect.Descriptor instead.
+func (*WSTransAuthEnvelope) Descriptor() ([]byte, []int) {
+	return file_types_wg_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *WSTransAuthEnvelope) GetClaims() []byte {
+	if x != nil {
+		return x.Claims
+	}
+	return nil
+}
+
+func (x *WSTransAuthEnvelope) GetProof() []byte {
+	if x != nil {
+		return x.Proof
+	}
+	return nil
+}
+
 type WireGuardLink struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	Id                uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -446,13 +919,25 @@ type WireGuardLink struct {
 	Active            bool                   `protobuf:"varint,7,opt,name=active,proto3" json:"active,omitempty"`
 	ToEndpoint        *Endpoint              `protobuf:"bytes,8,opt,name=to_endpoint,json=toEndpoint,proto3" json:"to_endpoint,omitempty"`
 	Routes            []string               `protobuf:"bytes,9,rep,name=routes,proto3" json:"routes,omitempty"`
+	RateBps           float64                `protobuf:"fixed64,10,opt,name=rate_bps,json=rateBps,proto3" json:"rate_bps,omitempty"`                       // master 差分速率（展示）
+	ActiveTransport   string                 `protobuf:"bytes,11,opt,name=active_transport,json=activeTransport,proto3" json:"active_transport,omitempty"` // "udp"/"ws"
+	InUse             bool                   `protobuf:"varint,12,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`                              // 在当前 plan 的 UsedEdges 中
+	FromDisplayName   string                 `protobuf:"bytes,13,opt,name=from_display_name,json=fromDisplayName,proto3" json:"from_display_name,omitempty"`
+	ToDisplayName     string                 `protobuf:"bytes,14,opt,name=to_display_name,json=toDisplayName,proto3" json:"to_display_name,omitempty"`
+	FromMemberExists  bool                   `protobuf:"varint,15,opt,name=from_member_exists,json=fromMemberExists,proto3" json:"from_member_exists,omitempty"`
+	ToMemberExists    bool                   `protobuf:"varint,16,opt,name=to_member_exists,json=toMemberExists,proto3" json:"to_member_exists,omitempty"`
+	DialMode          WireGuardLinkDialMode  `protobuf:"varint,17,opt,name=dial_mode,json=dialMode,proto3,enum=wireguard.WireGuardLinkDialMode" json:"dial_mode,omitempty"`
+	RuntimeEndpoint   *string                `protobuf:"bytes,18,opt,name=runtime_endpoint,json=runtimeEndpoint,proto3,oneof" json:"runtime_endpoint,omitempty"` // 本端缓存 Peer 的实际端点；absent=未取得上报
+	Uuid              string                 `protobuf:"bytes,19,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	FromWireguardUuid string                 `protobuf:"bytes,20,opt,name=from_wireguard_uuid,json=fromWireguardUuid,proto3" json:"from_wireguard_uuid,omitempty"`
+	ToWireguardUuid   string                 `protobuf:"bytes,21,opt,name=to_wireguard_uuid,json=toWireguardUuid,proto3" json:"to_wireguard_uuid,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
 
 func (x *WireGuardLink) Reset() {
 	*x = WireGuardLink{}
-	mi := &file_types_wg_proto_msgTypes[3]
+	mi := &file_types_wg_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -464,7 +949,7 @@ func (x *WireGuardLink) String() string {
 func (*WireGuardLink) ProtoMessage() {}
 
 func (x *WireGuardLink) ProtoReflect() protoreflect.Message {
-	mi := &file_types_wg_proto_msgTypes[3]
+	mi := &file_types_wg_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -477,7 +962,7 @@ func (x *WireGuardLink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WireGuardLink.ProtoReflect.Descriptor instead.
 func (*WireGuardLink) Descriptor() ([]byte, []int) {
-	return file_types_wg_proto_rawDescGZIP(), []int{3}
+	return file_types_wg_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *WireGuardLink) GetId() uint32 {
@@ -543,6 +1028,90 @@ func (x *WireGuardLink) GetRoutes() []string {
 	return nil
 }
 
+func (x *WireGuardLink) GetRateBps() float64 {
+	if x != nil {
+		return x.RateBps
+	}
+	return 0
+}
+
+func (x *WireGuardLink) GetActiveTransport() string {
+	if x != nil {
+		return x.ActiveTransport
+	}
+	return ""
+}
+
+func (x *WireGuardLink) GetInUse() bool {
+	if x != nil {
+		return x.InUse
+	}
+	return false
+}
+
+func (x *WireGuardLink) GetFromDisplayName() string {
+	if x != nil {
+		return x.FromDisplayName
+	}
+	return ""
+}
+
+func (x *WireGuardLink) GetToDisplayName() string {
+	if x != nil {
+		return x.ToDisplayName
+	}
+	return ""
+}
+
+func (x *WireGuardLink) GetFromMemberExists() bool {
+	if x != nil {
+		return x.FromMemberExists
+	}
+	return false
+}
+
+func (x *WireGuardLink) GetToMemberExists() bool {
+	if x != nil {
+		return x.ToMemberExists
+	}
+	return false
+}
+
+func (x *WireGuardLink) GetDialMode() WireGuardLinkDialMode {
+	if x != nil {
+		return x.DialMode
+	}
+	return WireGuardLinkDialMode_WIRE_GUARD_LINK_DIAL_MODE_UNSPECIFIED
+}
+
+func (x *WireGuardLink) GetRuntimeEndpoint() string {
+	if x != nil && x.RuntimeEndpoint != nil {
+		return *x.RuntimeEndpoint
+	}
+	return ""
+}
+
+func (x *WireGuardLink) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *WireGuardLink) GetFromWireguardUuid() string {
+	if x != nil {
+		return x.FromWireguardUuid
+	}
+	return ""
+}
+
+func (x *WireGuardLink) GetToWireguardUuid() string {
+	if x != nil {
+		return x.ToWireguardUuid
+	}
+	return ""
+}
+
 type WireGuardLinks struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Links         []*WireGuardLink       `protobuf:"bytes,1,rep,name=links,proto3" json:"links,omitempty"`
@@ -552,7 +1121,7 @@ type WireGuardLinks struct {
 
 func (x *WireGuardLinks) Reset() {
 	*x = WireGuardLinks{}
-	mi := &file_types_wg_proto_msgTypes[4]
+	mi := &file_types_wg_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -564,7 +1133,7 @@ func (x *WireGuardLinks) String() string {
 func (*WireGuardLinks) ProtoMessage() {}
 
 func (x *WireGuardLinks) ProtoReflect() protoreflect.Message {
-	mi := &file_types_wg_proto_msgTypes[4]
+	mi := &file_types_wg_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -577,7 +1146,7 @@ func (x *WireGuardLinks) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WireGuardLinks.ProtoReflect.Descriptor instead.
 func (*WireGuardLinks) Descriptor() ([]byte, []int) {
-	return file_types_wg_proto_rawDescGZIP(), []int{4}
+	return file_types_wg_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *WireGuardLinks) GetLinks() []*WireGuardLink {
@@ -587,21 +1156,222 @@ func (x *WireGuardLinks) GetLinks() []*WireGuardLink {
 	return nil
 }
 
-type Network struct {
+// WGDiagnoseRequest master 下发到单个 managed 节点的诊断指令(EVENT_WG_DIAGNOSE payload)
+type WGDiagnoseRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	WireguardId     uint32                 `protobuf:"varint,1,opt,name=wireguard_id,json=wireguardId,proto3" json:"wireguard_id,omitempty"` // 在哪个成员(本机接口)上执行
+	TargetVirtualIp string                 `protobuf:"bytes,2,opt,name=target_virtual_ip,json=targetVirtualIp,proto3" json:"target_virtual_ip,omitempty"`
+	Kinds           []string               `protobuf:"bytes,3,rep,name=kinds,proto3" json:"kinds,omitempty"` // "ping" | "path" | "port"
+	Port            uint32                 `protobuf:"varint,4,opt,name=port,proto3" json:"port,omitempty"`  // kind=port 时的目标 TCP 端口
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *WGDiagnoseRequest) Reset() {
+	*x = WGDiagnoseRequest{}
+	mi := &file_types_wg_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WGDiagnoseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WGDiagnoseRequest) ProtoMessage() {}
+
+func (x *WGDiagnoseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_types_wg_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WGDiagnoseRequest.ProtoReflect.Descriptor instead.
+func (*WGDiagnoseRequest) Descriptor() ([]byte, []int) {
+	return file_types_wg_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *WGDiagnoseRequest) GetWireguardId() uint32 {
+	if x != nil {
+		return x.WireguardId
+	}
+	return 0
+}
+
+func (x *WGDiagnoseRequest) GetTargetVirtualIp() string {
+	if x != nil {
+		return x.TargetVirtualIp
+	}
+	return ""
+}
+
+func (x *WGDiagnoseRequest) GetKinds() []string {
+	if x != nil {
+		return x.Kinds
+	}
+	return nil
+}
+
+func (x *WGDiagnoseRequest) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+type WGDiagnoseResult struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Kind             string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	Ok               bool                   `protobuf:"varint,2,opt,name=ok,proto3" json:"ok,omitempty"`
+	Error            string                 `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
+	RttMs            uint32                 `protobuf:"varint,4,opt,name=rtt_ms,json=rttMs,proto3" json:"rtt_ms,omitempty"`                                     // kind=ping/port
+	NextHopVirtualIp string                 `protobuf:"bytes,5,opt,name=next_hop_virtual_ip,json=nextHopVirtualIp,proto3" json:"next_hop_virtual_ip,omitempty"` // kind=path:本机视角下一跳(目标落在哪个 peer 的 AllowedIPs)
+	NextHopAgentId   string                 `protobuf:"bytes,6,opt,name=next_hop_agent_id,json=nextHopAgentId,proto3" json:"next_hop_agent_id,omitempty"`       // kind=path
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *WGDiagnoseResult) Reset() {
+	*x = WGDiagnoseResult{}
+	mi := &file_types_wg_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WGDiagnoseResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WGDiagnoseResult) ProtoMessage() {}
+
+func (x *WGDiagnoseResult) ProtoReflect() protoreflect.Message {
+	mi := &file_types_wg_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WGDiagnoseResult.ProtoReflect.Descriptor instead.
+func (*WGDiagnoseResult) Descriptor() ([]byte, []int) {
+	return file_types_wg_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *WGDiagnoseResult) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *WGDiagnoseResult) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *WGDiagnoseResult) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *WGDiagnoseResult) GetRttMs() uint32 {
+	if x != nil {
+		return x.RttMs
+	}
+	return 0
+}
+
+func (x *WGDiagnoseResult) GetNextHopVirtualIp() string {
+	if x != nil {
+		return x.NextHopVirtualIp
+	}
+	return ""
+}
+
+func (x *WGDiagnoseResult) GetNextHopAgentId() string {
+	if x != nil {
+		return x.NextHopAgentId
+	}
+	return ""
+}
+
+type WGDiagnoseResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        uint32                 `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	TenantId      uint32                 `protobuf:"varint,3,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	Cidr          string                 `protobuf:"bytes,5,opt,name=cidr,proto3" json:"cidr,omitempty"`
-	Acl           *AclConfig             `protobuf:"bytes,6,opt,name=acl,proto3" json:"acl,omitempty"`
+	Results       []*WGDiagnoseResult    `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"` // 每 kind 一条
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
+func (x *WGDiagnoseResponse) Reset() {
+	*x = WGDiagnoseResponse{}
+	mi := &file_types_wg_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WGDiagnoseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WGDiagnoseResponse) ProtoMessage() {}
+
+func (x *WGDiagnoseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_types_wg_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WGDiagnoseResponse.ProtoReflect.Descriptor instead.
+func (*WGDiagnoseResponse) Descriptor() ([]byte, []int) {
+	return file_types_wg_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *WGDiagnoseResponse) GetResults() []*WGDiagnoseResult {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
+type Network struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Id       uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId   uint32                 `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	TenantId uint32                 `protobuf:"varint,3,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Name     string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Cidr     string                 `protobuf:"bytes,5,opt,name=cidr,proto3" json:"cidr,omitempty"`
+	Acl      *AclConfig             `protobuf:"bytes,6,opt,name=acl,proto3" json:"acl,omitempty"`
+	// routing_policy_override 是 Network 级选路参数覆盖的 JSON 字符串透传
+	// （对应 models.RoutingPolicyParams），避免 proto 结构与 Go 结构双维护。
+	RoutingPolicyOverride string `protobuf:"bytes,7,opt,name=routing_policy_override,json=routingPolicyOverride,proto3" json:"routing_policy_override,omitempty"`
+	Uuid                  string `protobuf:"bytes,8,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
 func (x *Network) Reset() {
 	*x = Network{}
-	mi := &file_types_wg_proto_msgTypes[5]
+	mi := &file_types_wg_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -613,7 +1383,7 @@ func (x *Network) String() string {
 func (*Network) ProtoMessage() {}
 
 func (x *Network) ProtoReflect() protoreflect.Message {
-	mi := &file_types_wg_proto_msgTypes[5]
+	mi := &file_types_wg_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -626,7 +1396,7 @@ func (x *Network) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Network.ProtoReflect.Descriptor instead.
 func (*Network) Descriptor() ([]byte, []int) {
-	return file_types_wg_proto_rawDescGZIP(), []int{5}
+	return file_types_wg_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Network) GetId() uint32 {
@@ -671,6 +1441,20 @@ func (x *Network) GetAcl() *AclConfig {
 	return nil
 }
 
+func (x *Network) GetRoutingPolicyOverride() string {
+	if x != nil {
+		return x.RoutingPolicyOverride
+	}
+	return ""
+}
+
+func (x *Network) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
 type AclConfig struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Acls          []*AclRuleConfig       `protobuf:"bytes,1,rep,name=acls,proto3" json:"acls,omitempty"`
@@ -680,7 +1464,7 @@ type AclConfig struct {
 
 func (x *AclConfig) Reset() {
 	*x = AclConfig{}
-	mi := &file_types_wg_proto_msgTypes[6]
+	mi := &file_types_wg_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -692,7 +1476,7 @@ func (x *AclConfig) String() string {
 func (*AclConfig) ProtoMessage() {}
 
 func (x *AclConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_types_wg_proto_msgTypes[6]
+	mi := &file_types_wg_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -705,7 +1489,7 @@ func (x *AclConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AclConfig.ProtoReflect.Descriptor instead.
 func (*AclConfig) Descriptor() ([]byte, []int) {
-	return file_types_wg_proto_rawDescGZIP(), []int{6}
+	return file_types_wg_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *AclConfig) GetAcls() []*AclRuleConfig {
@@ -726,7 +1510,7 @@ type AclRuleConfig struct {
 
 func (x *AclRuleConfig) Reset() {
 	*x = AclRuleConfig{}
-	mi := &file_types_wg_proto_msgTypes[7]
+	mi := &file_types_wg_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -738,7 +1522,7 @@ func (x *AclRuleConfig) String() string {
 func (*AclRuleConfig) ProtoMessage() {}
 
 func (x *AclRuleConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_types_wg_proto_msgTypes[7]
+	mi := &file_types_wg_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -751,7 +1535,7 @@ func (x *AclRuleConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AclRuleConfig.ProtoReflect.Descriptor instead.
 func (*AclRuleConfig) Descriptor() ([]byte, []int) {
-	return file_types_wg_proto_rawDescGZIP(), []int{7}
+	return file_types_wg_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AclRuleConfig) GetAction() string {
@@ -787,8 +1571,10 @@ type WGPeerRuntimeInfo struct {
 	PersistentKeepaliveInterval uint32            `protobuf:"varint,8,opt,name=persistent_keepalive_interval,json=persistentKeepaliveInterval,proto3" json:"persistent_keepalive_interval,omitempty"`
 	LastHandshakeTimeNsec       uint64            `protobuf:"varint,9,opt,name=last_handshake_time_nsec,json=lastHandshakeTimeNsec,proto3" json:"last_handshake_time_nsec,omitempty"`
 	LastHandshakeTimeSec        uint64            `protobuf:"varint,10,opt,name=last_handshake_time_sec,json=lastHandshakeTimeSec,proto3" json:"last_handshake_time_sec,omitempty"`
-	ClientId                    string            `protobuf:"bytes,11,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	AgentId                     string            `protobuf:"bytes,11,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
 	Endpoint                    string            `protobuf:"bytes,12,opt,name=endpoint,proto3" json:"endpoint,omitempty"`
+	ActiveTransport             string            `protobuf:"bytes,13,opt,name=active_transport,json=activeTransport,proto3" json:"active_transport,omitempty"` // "udp" | "ws"，空=未知
+	DisplayName                 string            `protobuf:"bytes,14,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	Extra                       map[string]string `protobuf:"bytes,100,rep,name=extra,proto3" json:"extra,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
@@ -796,7 +1582,7 @@ type WGPeerRuntimeInfo struct {
 
 func (x *WGPeerRuntimeInfo) Reset() {
 	*x = WGPeerRuntimeInfo{}
-	mi := &file_types_wg_proto_msgTypes[8]
+	mi := &file_types_wg_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -808,7 +1594,7 @@ func (x *WGPeerRuntimeInfo) String() string {
 func (*WGPeerRuntimeInfo) ProtoMessage() {}
 
 func (x *WGPeerRuntimeInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_types_wg_proto_msgTypes[8]
+	mi := &file_types_wg_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -821,7 +1607,7 @@ func (x *WGPeerRuntimeInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGPeerRuntimeInfo.ProtoReflect.Descriptor instead.
 func (*WGPeerRuntimeInfo) Descriptor() ([]byte, []int) {
-	return file_types_wg_proto_rawDescGZIP(), []int{8}
+	return file_types_wg_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *WGPeerRuntimeInfo) GetPublicKey() string {
@@ -880,9 +1666,9 @@ func (x *WGPeerRuntimeInfo) GetLastHandshakeTimeSec() uint64 {
 	return 0
 }
 
-func (x *WGPeerRuntimeInfo) GetClientId() string {
+func (x *WGPeerRuntimeInfo) GetAgentId() string {
 	if x != nil {
-		return x.ClientId
+		return x.AgentId
 	}
 	return ""
 }
@@ -890,6 +1676,20 @@ func (x *WGPeerRuntimeInfo) GetClientId() string {
 func (x *WGPeerRuntimeInfo) GetEndpoint() string {
 	if x != nil {
 		return x.Endpoint
+	}
+	return ""
+}
+
+func (x *WGPeerRuntimeInfo) GetActiveTransport() string {
+	if x != nil {
+		return x.ActiveTransport
+	}
+	return ""
+}
+
+func (x *WGPeerRuntimeInfo) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
 	}
 	return ""
 }
@@ -902,27 +1702,31 @@ func (x *WGPeerRuntimeInfo) GetExtra() map[string]string {
 }
 
 type WGDeviceRuntimeInfo struct {
-	state           protoimpl.MessageState          `protogen:"open.v1"`
-	PrivateKey      string                          `protobuf:"bytes,1,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty"`
-	ListenPort      uint32                          `protobuf:"varint,2,opt,name=listen_port,json=listenPort,proto3" json:"listen_port,omitempty"`
-	Peers           []*WGPeerRuntimeInfo            `protobuf:"bytes,3,rep,name=peers,proto3" json:"peers,omitempty"`
-	ProtocolVersion uint32                          `protobuf:"varint,4,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
-	Errno           int32                           `protobuf:"varint,5,opt,name=errno,proto3" json:"errno,omitempty"`
-	ClientId        string                          `protobuf:"bytes,6,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	PingMap         map[uint32]uint32               `protobuf:"bytes,7,rep,name=ping_map,json=pingMap,proto3" json:"ping_map,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"` // to peer endpoint ping
-	InterfaceName   string                          `protobuf:"bytes,8,opt,name=interface_name,json=interfaceName,proto3" json:"interface_name,omitempty"`
-	VirtAddrPingMap map[string]uint32               `protobuf:"bytes,9,rep,name=virt_addr_ping_map,json=virtAddrPingMap,proto3" json:"virt_addr_ping_map,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`  // to peer virtual address ping
-	PeerVirtAddrMap map[string]uint32               `protobuf:"bytes,10,rep,name=peer_virt_addr_map,json=peerVirtAddrMap,proto3" json:"peer_virt_addr_map,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"` // to peer virtual address map
-	PeerConfigMap   map[string]*WireGuardPeerConfig `protobuf:"bytes,11,rep,name=peer_config_map,json=peerConfigMap,proto3" json:"peer_config_map,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`          // to peer config map
-	VirtualIp       string                          `protobuf:"bytes,12,opt,name=virtual_ip,json=virtualIp,proto3" json:"virtual_ip,omitempty"`                                                                                                  // 节点虚拟 IP
-	Extra           map[string]string               `protobuf:"bytes,100,rep,name=extra,proto3" json:"extra,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state                protoimpl.MessageState          `protogen:"open.v1"`
+	PrivateKey           string                          `protobuf:"bytes,1,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty"`
+	ListenPort           uint32                          `protobuf:"varint,2,opt,name=listen_port,json=listenPort,proto3" json:"listen_port,omitempty"`
+	Peers                []*WGPeerRuntimeInfo            `protobuf:"bytes,3,rep,name=peers,proto3" json:"peers,omitempty"`
+	ProtocolVersion      uint32                          `protobuf:"varint,4,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
+	Errno                int32                           `protobuf:"varint,5,opt,name=errno,proto3" json:"errno,omitempty"`
+	AgentId              string                          `protobuf:"bytes,6,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	PingMap              map[uint32]uint32               `protobuf:"bytes,7,rep,name=ping_map,json=pingMap,proto3" json:"ping_map,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"` // to peer endpoint ping
+	InterfaceName        string                          `protobuf:"bytes,8,opt,name=interface_name,json=interfaceName,proto3" json:"interface_name,omitempty"`
+	VirtAddrPingMap      map[string]uint32               `protobuf:"bytes,9,rep,name=virt_addr_ping_map,json=virtAddrPingMap,proto3" json:"virt_addr_ping_map,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`  // to peer virtual address ping
+	PeerVirtAddrMap      map[string]uint32               `protobuf:"bytes,10,rep,name=peer_virt_addr_map,json=peerVirtAddrMap,proto3" json:"peer_virt_addr_map,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"` // to peer virtual address map
+	PeerConfigMap        map[string]*WireGuardPeerConfig `protobuf:"bytes,11,rep,name=peer_config_map,json=peerConfigMap,proto3" json:"peer_config_map,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`          // to peer config map
+	VirtualIp            string                          `protobuf:"bytes,12,opt,name=virtual_ip,json=virtualIp,proto3" json:"virtual_ip,omitempty"`                                                                                                  // 节点虚拟 IP
+	RelayCapable         *bool                           `protobuf:"varint,13,opt,name=relay_capable,json=relayCapable,proto3,oneof" json:"relay_capable,omitempty"`                                                                                  // IPv4 接口级转发已开启；absent=旧版本未上报
+	RelayIncapableReason string                          `protobuf:"bytes,14,opt,name=relay_incapable_reason,json=relayIncapableReason,proto3" json:"relay_incapable_reason,omitempty"`
+	TransportStats       map[string]*TransportStats      `protobuf:"bytes,15,rep,name=transport_stats,json=transportStats,proto3" json:"transport_stats,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // key: "udp"/"ws"
+	DisplayName          string                          `protobuf:"bytes,16,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Extra                map[string]string               `protobuf:"bytes,100,rep,name=extra,proto3" json:"extra,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *WGDeviceRuntimeInfo) Reset() {
 	*x = WGDeviceRuntimeInfo{}
-	mi := &file_types_wg_proto_msgTypes[9]
+	mi := &file_types_wg_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -934,7 +1738,7 @@ func (x *WGDeviceRuntimeInfo) String() string {
 func (*WGDeviceRuntimeInfo) ProtoMessage() {}
 
 func (x *WGDeviceRuntimeInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_types_wg_proto_msgTypes[9]
+	mi := &file_types_wg_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -947,7 +1751,7 @@ func (x *WGDeviceRuntimeInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WGDeviceRuntimeInfo.ProtoReflect.Descriptor instead.
 func (*WGDeviceRuntimeInfo) Descriptor() ([]byte, []int) {
-	return file_types_wg_proto_rawDescGZIP(), []int{9}
+	return file_types_wg_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *WGDeviceRuntimeInfo) GetPrivateKey() string {
@@ -985,9 +1789,9 @@ func (x *WGDeviceRuntimeInfo) GetErrno() int32 {
 	return 0
 }
 
-func (x *WGDeviceRuntimeInfo) GetClientId() string {
+func (x *WGDeviceRuntimeInfo) GetAgentId() string {
 	if x != nil {
-		return x.ClientId
+		return x.AgentId
 	}
 	return ""
 }
@@ -1034,6 +1838,34 @@ func (x *WGDeviceRuntimeInfo) GetVirtualIp() string {
 	return ""
 }
 
+func (x *WGDeviceRuntimeInfo) GetRelayCapable() bool {
+	if x != nil && x.RelayCapable != nil {
+		return *x.RelayCapable
+	}
+	return false
+}
+
+func (x *WGDeviceRuntimeInfo) GetRelayIncapableReason() string {
+	if x != nil {
+		return x.RelayIncapableReason
+	}
+	return ""
+}
+
+func (x *WGDeviceRuntimeInfo) GetTransportStats() map[string]*TransportStats {
+	if x != nil {
+		return x.TransportStats
+	}
+	return nil
+}
+
+func (x *WGDeviceRuntimeInfo) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
 func (x *WGDeviceRuntimeInfo) GetExtra() map[string]string {
 	if x != nil {
 		return x.Extra
@@ -1041,14 +1873,194 @@ func (x *WGDeviceRuntimeInfo) GetExtra() map[string]string {
 	return nil
 }
 
+type TransportStats struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	TxPackets           uint64                 `protobuf:"varint,1,opt,name=tx_packets,json=txPackets,proto3" json:"tx_packets,omitempty"`
+	TxBytes             uint64                 `protobuf:"varint,2,opt,name=tx_bytes,json=txBytes,proto3" json:"tx_bytes,omitempty"`
+	TxErrors            uint64                 `protobuf:"varint,3,opt,name=tx_errors,json=txErrors,proto3" json:"tx_errors,omitempty"`
+	RxPackets           uint64                 `protobuf:"varint,4,opt,name=rx_packets,json=rxPackets,proto3" json:"rx_packets,omitempty"`
+	RxBytes             uint64                 `protobuf:"varint,5,opt,name=rx_bytes,json=rxBytes,proto3" json:"rx_bytes,omitempty"`
+	RxBlockedNanos      uint64                 `protobuf:"varint,6,opt,name=rx_blocked_nanos,json=rxBlockedNanos,proto3" json:"rx_blocked_nanos,omitempty"`
+	Reconnects          uint64                 `protobuf:"varint,7,opt,name=reconnects,proto3" json:"reconnects,omitempty"`
+	DialFailures        uint64                 `protobuf:"varint,8,opt,name=dial_failures,json=dialFailures,proto3" json:"dial_failures,omitempty"`
+	ActiveConns         uint32                 `protobuf:"varint,9,opt,name=active_conns,json=activeConns,proto3" json:"active_conns,omitempty"`
+	ActivePeerPools     uint32                 `protobuf:"varint,10,opt,name=active_peer_pools,json=activePeerPools,proto3" json:"active_peer_pools,omitempty"`
+	PriorityConns       uint32                 `protobuf:"varint,11,opt,name=priority_conns,json=priorityConns,proto3" json:"priority_conns,omitempty"`
+	DataConns           uint32                 `protobuf:"varint,12,opt,name=data_conns,json=dataConns,proto3" json:"data_conns,omitempty"`
+	QueuedBytes         uint64                 `protobuf:"varint,13,opt,name=queued_bytes,json=queuedBytes,proto3" json:"queued_bytes,omitempty"`
+	QueueDroppedPackets uint64                 `protobuf:"varint,14,opt,name=queue_dropped_packets,json=queueDroppedPackets,proto3" json:"queue_dropped_packets,omitempty"`
+	QueueDroppedBytes   uint64                 `protobuf:"varint,15,opt,name=queue_dropped_bytes,json=queueDroppedBytes,proto3" json:"queue_dropped_bytes,omitempty"`
+	AuthFailures        uint64                 `protobuf:"varint,16,opt,name=auth_failures,json=authFailures,proto3" json:"auth_failures,omitempty"`
+	SessionReplacements uint64                 `protobuf:"varint,17,opt,name=session_replacements,json=sessionReplacements,proto3" json:"session_replacements,omitempty"`
+	LaneReconnects      uint64                 `protobuf:"varint,18,opt,name=lane_reconnects,json=laneReconnects,proto3" json:"lane_reconnects,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *TransportStats) Reset() {
+	*x = TransportStats{}
+	mi := &file_types_wg_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransportStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransportStats) ProtoMessage() {}
+
+func (x *TransportStats) ProtoReflect() protoreflect.Message {
+	mi := &file_types_wg_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransportStats.ProtoReflect.Descriptor instead.
+func (*TransportStats) Descriptor() ([]byte, []int) {
+	return file_types_wg_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *TransportStats) GetTxPackets() uint64 {
+	if x != nil {
+		return x.TxPackets
+	}
+	return 0
+}
+
+func (x *TransportStats) GetTxBytes() uint64 {
+	if x != nil {
+		return x.TxBytes
+	}
+	return 0
+}
+
+func (x *TransportStats) GetTxErrors() uint64 {
+	if x != nil {
+		return x.TxErrors
+	}
+	return 0
+}
+
+func (x *TransportStats) GetRxPackets() uint64 {
+	if x != nil {
+		return x.RxPackets
+	}
+	return 0
+}
+
+func (x *TransportStats) GetRxBytes() uint64 {
+	if x != nil {
+		return x.RxBytes
+	}
+	return 0
+}
+
+func (x *TransportStats) GetRxBlockedNanos() uint64 {
+	if x != nil {
+		return x.RxBlockedNanos
+	}
+	return 0
+}
+
+func (x *TransportStats) GetReconnects() uint64 {
+	if x != nil {
+		return x.Reconnects
+	}
+	return 0
+}
+
+func (x *TransportStats) GetDialFailures() uint64 {
+	if x != nil {
+		return x.DialFailures
+	}
+	return 0
+}
+
+func (x *TransportStats) GetActiveConns() uint32 {
+	if x != nil {
+		return x.ActiveConns
+	}
+	return 0
+}
+
+func (x *TransportStats) GetActivePeerPools() uint32 {
+	if x != nil {
+		return x.ActivePeerPools
+	}
+	return 0
+}
+
+func (x *TransportStats) GetPriorityConns() uint32 {
+	if x != nil {
+		return x.PriorityConns
+	}
+	return 0
+}
+
+func (x *TransportStats) GetDataConns() uint32 {
+	if x != nil {
+		return x.DataConns
+	}
+	return 0
+}
+
+func (x *TransportStats) GetQueuedBytes() uint64 {
+	if x != nil {
+		return x.QueuedBytes
+	}
+	return 0
+}
+
+func (x *TransportStats) GetQueueDroppedPackets() uint64 {
+	if x != nil {
+		return x.QueueDroppedPackets
+	}
+	return 0
+}
+
+func (x *TransportStats) GetQueueDroppedBytes() uint64 {
+	if x != nil {
+		return x.QueueDroppedBytes
+	}
+	return 0
+}
+
+func (x *TransportStats) GetAuthFailures() uint64 {
+	if x != nil {
+		return x.AuthFailures
+	}
+	return 0
+}
+
+func (x *TransportStats) GetSessionReplacements() uint64 {
+	if x != nil {
+		return x.SessionReplacements
+	}
+	return 0
+}
+
+func (x *TransportStats) GetLaneReconnects() uint64 {
+	if x != nil {
+		return x.LaneReconnects
+	}
+	return 0
+}
+
 var File_types_wg_proto protoreflect.FileDescriptor
 
 const file_types_wg_proto_rawDesc = "" +
 	"\n" +
-	"\x0etypes_wg.proto\x12\twireguard\"\xe1\x03\n" +
+	"\x0etypes_wg.proto\x12\twireguard\x1a\fcommon.proto\"\xdf\x03\n" +
 	"\x13WireGuardPeerConfig\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\rR\x02id\x12\x1b\n" +
-	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\x12\x19\n" +
+	"\bagent_id\x18\x02 \x01(\tR\aagentId\x12\x17\n" +
 	"\auser_id\x18\x03 \x01(\rR\x06userId\x12\x1b\n" +
 	"\ttenant_id\x18\x04 \x01(\rR\btenantId\x12\x1d\n" +
 	"\n" +
@@ -1065,10 +2077,11 @@ const file_types_wg_proto_rawDesc = "" +
 	"\vlisten_port\x18\f \x01(\rR\n" +
 	"listenPort\x12$\n" +
 	"\x0ews_listen_port\x18\r \x01(\rR\fwsListenPort\x12$\n" +
-	"\x0euse_gvisor_net\x18\x0e \x01(\bR\fuseGvisorNet\"\xd3\x05\n" +
+	"\x0euse_gvisor_net\x18\x0e \x01(\bR\fuseGvisorNet\"\xd1\n" +
+	"\n" +
 	"\x0fWireGuardConfig\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\rR\x02id\x12\x1b\n" +
-	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\x12\x19\n" +
+	"\bagent_id\x18\x02 \x01(\tR\aagentId\x12\x17\n" +
 	"\auser_id\x18\x03 \x01(\rR\x06userId\x12\x1b\n" +
 	"\ttenant_id\x18\x04 \x01(\rR\btenantId\x12%\n" +
 	"\x0einterface_name\x18\x05 \x01(\tR\rinterfaceName\x12\x1f\n" +
@@ -1088,18 +2101,61 @@ const file_types_wg_proto_rawDesc = "" +
 	"\x04tags\x18\x0e \x03(\tR\x04tags\x12$\n" +
 	"\x0ews_listen_port\x18\x0f \x01(\rR\fwsListenPort\x12$\n" +
 	"\x0euse_gvisor_net\x18\x10 \x01(\bR\fuseGvisorNet\x128\n" +
-	"\x04adjs\x18\x11 \x03(\v2$.wireguard.WireGuardConfig.AdjsEntryR\x04adjs\x1aR\n" +
+	"\x04adjs\x18\x11 \x03(\v2$.wireguard.WireGuardConfig.AdjsEntryR\x04adjs\x12!\n" +
+	"\fbackend_type\x18\x12 \x01(\tR\vbackendType\x12\x1f\n" +
+	"\vmember_kind\x18\x13 \x01(\tR\n" +
+	"memberKind\x12\x1d\n" +
+	"\n" +
+	"public_key\x18\x14 \x01(\tR\tpublicKey\x12+\n" +
+	"\x12access_point_wg_id\x18\x15 \x01(\rR\x0faccessPointWgId\x12+\n" +
+	"\x11advertised_routes\x18\x16 \x03(\tR\x10advertisedRoutes\x12@\n" +
+	"\x1cadvertised_routes_masquerade\x18\x17 \x01(\bR\x1aadvertisedRoutesMasquerade\x12\x1d\n" +
+	"\n" +
+	"conf_stale\x18\x18 \x01(\bR\tconfStale\x12!\n" +
+	"\fdisplay_name\x18\x19 \x01(\tR\vdisplayName\x12!\n" +
+	"\fnetwork_name\x18\x1a \x01(\tR\vnetworkName\x129\n" +
+	"\x19access_point_display_name\x18\x1b \x01(\tR\x16accessPointDisplayName\x12\x12\n" +
+	"\x04uuid\x18\x1c \x01(\tR\x04uuid\x12!\n" +
+	"\fnetwork_uuid\x18\x1d \x01(\tR\vnetworkUuid\x12*\n" +
+	"\x11access_point_uuid\x18\x1e \x01(\tR\x0faccessPointUuid\x12K\n" +
+	"\x0fruntime_summary\x18\x1f \x01(\v2\".wireguard.WireGuardRuntimeSummaryR\x0eruntimeSummary\x12/\n" +
+	"\blocation\x18  \x01(\v2\x13.common.GeoLocationR\blocation\x1aR\n" +
 	"\tAdjsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\rR\x03key\x12/\n" +
-	"\x05value\x18\x02 \x01(\v2\x19.wireguard.WireGuardLinksR\x05value:\x028\x01\"\xa8\x01\n" +
+	"\x05value\x18\x02 \x01(\v2\x19.wireguard.WireGuardLinksR\x05value:\x028\x01\"\xa1\x01\n" +
+	"\x17WireGuardRuntimeSummary\x12\x18\n" +
+	"\arunning\x18\x01 \x01(\bR\arunning\x12'\n" +
+	"\x0fconnected_peers\x18\x02 \x01(\rR\x0econnectedPeers\x12\x1d\n" +
+	"\n" +
+	"peer_count\x18\x03 \x01(\rR\tpeerCount\x12$\n" +
+	"\x0ereported_at_ms\x18\x04 \x01(\x03R\freportedAtMs\"\x97\x02\n" +
 	"\bEndpoint\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x12\n" +
 	"\x04host\x18\x02 \x01(\tR\x04host\x12\x12\n" +
-	"\x04port\x18\x03 \x01(\rR\x04port\x12\x1b\n" +
-	"\tclient_id\x18\x04 \x01(\tR\bclientId\x12!\n" +
+	"\x04port\x18\x03 \x01(\rR\x04port\x12\x19\n" +
+	"\bagent_id\x18\x04 \x01(\tR\aagentId\x12!\n" +
 	"\fwireguard_id\x18\x05 \x01(\rR\vwireguardId\x12\x10\n" +
 	"\x03uri\x18\x06 \x01(\tR\x03uri\x12\x12\n" +
-	"\x04type\x18\a \x01(\tR\x04type\"\xd4\x02\n" +
+	"\x04type\x18\a \x01(\tR\x04type\x124\n" +
+	"\x16wireguard_display_name\x18\b \x01(\tR\x14wireguardDisplayName\x12\x12\n" +
+	"\x04uuid\x18\t \x01(\tR\x04uuid\x12%\n" +
+	"\x0ewireguard_uuid\x18\n" +
+	" \x01(\tR\rwireguardUuid\"\xd2\x02\n" +
+	"\x11WSTransAuthClaims\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\rR\aversion\x12\x1d\n" +
+	"\n" +
+	"network_id\x18\x02 \x01(\rR\tnetworkId\x12.\n" +
+	"\x13source_wireguard_id\x18\x03 \x01(\rR\x11sourceWireguardId\x128\n" +
+	"\x18destination_wireguard_id\x18\x04 \x01(\rR\x16destinationWireguardId\x12*\n" +
+	"\x04lane\x18\x05 \x01(\x0e2\x16.wireguard.WSTransLaneR\x04lane\x12\x12\n" +
+	"\x04slot\x18\x06 \x01(\rR\x04slot\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\a \x01(\x04R\tsessionId\x12%\n" +
+	"\x0etimestamp_unix\x18\b \x01(\x03R\rtimestampUnix\x12\x14\n" +
+	"\x05nonce\x18\t \x01(\fR\x05nonce\"C\n" +
+	"\x13WSTransAuthEnvelope\x12\x16\n" +
+	"\x06claims\x18\x01 \x01(\fR\x06claims\x12\x14\n" +
+	"\x05proof\x18\x02 \x01(\fR\x05proof\"\xd1\x06\n" +
 	"\rWireGuardLink\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12*\n" +
 	"\x11from_wireguard_id\x18\x02 \x01(\rR\x0ffromWireguardId\x12&\n" +
@@ -1111,22 +2167,52 @@ const file_types_wg_proto_rawDesc = "" +
 	"\x06active\x18\a \x01(\bR\x06active\x124\n" +
 	"\vto_endpoint\x18\b \x01(\v2\x13.wireguard.EndpointR\n" +
 	"toEndpoint\x12\x16\n" +
-	"\x06routes\x18\t \x03(\tR\x06routes\"@\n" +
+	"\x06routes\x18\t \x03(\tR\x06routes\x12\x19\n" +
+	"\brate_bps\x18\n" +
+	" \x01(\x01R\arateBps\x12)\n" +
+	"\x10active_transport\x18\v \x01(\tR\x0factiveTransport\x12\x15\n" +
+	"\x06in_use\x18\f \x01(\bR\x05inUse\x12*\n" +
+	"\x11from_display_name\x18\r \x01(\tR\x0ffromDisplayName\x12&\n" +
+	"\x0fto_display_name\x18\x0e \x01(\tR\rtoDisplayName\x12,\n" +
+	"\x12from_member_exists\x18\x0f \x01(\bR\x10fromMemberExists\x12(\n" +
+	"\x10to_member_exists\x18\x10 \x01(\bR\x0etoMemberExists\x12=\n" +
+	"\tdial_mode\x18\x11 \x01(\x0e2 .wireguard.WireGuardLinkDialModeR\bdialMode\x12.\n" +
+	"\x10runtime_endpoint\x18\x12 \x01(\tH\x00R\x0fruntimeEndpoint\x88\x01\x01\x12\x12\n" +
+	"\x04uuid\x18\x13 \x01(\tR\x04uuid\x12.\n" +
+	"\x13from_wireguard_uuid\x18\x14 \x01(\tR\x11fromWireguardUuid\x12*\n" +
+	"\x11to_wireguard_uuid\x18\x15 \x01(\tR\x0ftoWireguardUuidB\x13\n" +
+	"\x11_runtime_endpoint\"@\n" +
 	"\x0eWireGuardLinks\x12.\n" +
-	"\x05links\x18\x01 \x03(\v2\x18.wireguard.WireGuardLinkR\x05links\"\x9f\x01\n" +
+	"\x05links\x18\x01 \x03(\v2\x18.wireguard.WireGuardLinkR\x05links\"\x8c\x01\n" +
+	"\x11WGDiagnoseRequest\x12!\n" +
+	"\fwireguard_id\x18\x01 \x01(\rR\vwireguardId\x12*\n" +
+	"\x11target_virtual_ip\x18\x02 \x01(\tR\x0ftargetVirtualIp\x12\x14\n" +
+	"\x05kinds\x18\x03 \x03(\tR\x05kinds\x12\x12\n" +
+	"\x04port\x18\x04 \x01(\rR\x04port\"\xbd\x01\n" +
+	"\x10WGDiagnoseResult\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
+	"\x02ok\x18\x02 \x01(\bR\x02ok\x12\x14\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\x12\x15\n" +
+	"\x06rtt_ms\x18\x04 \x01(\rR\x05rttMs\x12-\n" +
+	"\x13next_hop_virtual_ip\x18\x05 \x01(\tR\x10nextHopVirtualIp\x12)\n" +
+	"\x11next_hop_agent_id\x18\x06 \x01(\tR\x0enextHopAgentId\"K\n" +
+	"\x12WGDiagnoseResponse\x125\n" +
+	"\aresults\x18\x01 \x03(\v2\x1b.wireguard.WGDiagnoseResultR\aresults\"\xeb\x01\n" +
 	"\aNetwork\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\rR\x06userId\x12\x1b\n" +
 	"\ttenant_id\x18\x03 \x01(\rR\btenantId\x12\x12\n" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12\x12\n" +
 	"\x04cidr\x18\x05 \x01(\tR\x04cidr\x12&\n" +
-	"\x03acl\x18\x06 \x01(\v2\x14.wireguard.AclConfigR\x03acl\"9\n" +
+	"\x03acl\x18\x06 \x01(\v2\x14.wireguard.AclConfigR\x03acl\x126\n" +
+	"\x17routing_policy_override\x18\a \x01(\tR\x15routingPolicyOverride\x12\x12\n" +
+	"\x04uuid\x18\b \x01(\tR\x04uuid\"9\n" +
 	"\tAclConfig\x12,\n" +
 	"\x04acls\x18\x01 \x03(\v2\x18.wireguard.AclRuleConfigR\x04acls\"K\n" +
 	"\rAclRuleConfig\x12\x16\n" +
 	"\x06action\x18\x01 \x01(\tR\x06action\x12\x10\n" +
 	"\x03src\x18\x02 \x03(\tR\x03src\x12\x10\n" +
-	"\x03dst\x18\x03 \x03(\tR\x03dst\"\x94\x04\n" +
+	"\x03dst\x18\x03 \x03(\tR\x03dst\"\xe0\x04\n" +
 	"\x11WGPeerRuntimeInfo\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\tR\tpublicKey\x12#\n" +
@@ -1138,14 +2224,16 @@ const file_types_wg_proto_rawDesc = "" +
 	"\x1dpersistent_keepalive_interval\x18\b \x01(\rR\x1bpersistentKeepaliveInterval\x127\n" +
 	"\x18last_handshake_time_nsec\x18\t \x01(\x04R\x15lastHandshakeTimeNsec\x125\n" +
 	"\x17last_handshake_time_sec\x18\n" +
-	" \x01(\x04R\x14lastHandshakeTimeSec\x12\x1b\n" +
-	"\tclient_id\x18\v \x01(\tR\bclientId\x12\x1a\n" +
-	"\bendpoint\x18\f \x01(\tR\bendpoint\x12=\n" +
+	" \x01(\x04R\x14lastHandshakeTimeSec\x12\x19\n" +
+	"\bagent_id\x18\v \x01(\tR\aagentId\x12\x1a\n" +
+	"\bendpoint\x18\f \x01(\tR\bendpoint\x12)\n" +
+	"\x10active_transport\x18\r \x01(\tR\x0factiveTransport\x12!\n" +
+	"\fdisplay_name\x18\x0e \x01(\tR\vdisplayName\x12=\n" +
 	"\x05extra\x18d \x03(\v2'.wireguard.WGPeerRuntimeInfo.ExtraEntryR\x05extra\x1a8\n" +
 	"\n" +
 	"ExtraEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb7\b\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x85\v\n" +
 	"\x13WGDeviceRuntimeInfo\x12\x1f\n" +
 	"\vprivate_key\x18\x01 \x01(\tR\n" +
 	"privateKey\x12\x1f\n" +
@@ -1153,8 +2241,8 @@ const file_types_wg_proto_rawDesc = "" +
 	"listenPort\x122\n" +
 	"\x05peers\x18\x03 \x03(\v2\x1c.wireguard.WGPeerRuntimeInfoR\x05peers\x12)\n" +
 	"\x10protocol_version\x18\x04 \x01(\rR\x0fprotocolVersion\x12\x14\n" +
-	"\x05errno\x18\x05 \x01(\x05R\x05errno\x12\x1b\n" +
-	"\tclient_id\x18\x06 \x01(\tR\bclientId\x12F\n" +
+	"\x05errno\x18\x05 \x01(\x05R\x05errno\x12\x19\n" +
+	"\bagent_id\x18\x06 \x01(\tR\aagentId\x12F\n" +
 	"\bping_map\x18\a \x03(\v2+.wireguard.WGDeviceRuntimeInfo.PingMapEntryR\apingMap\x12%\n" +
 	"\x0einterface_name\x18\b \x01(\tR\rinterfaceName\x12`\n" +
 	"\x12virt_addr_ping_map\x18\t \x03(\v23.wireguard.WGDeviceRuntimeInfo.VirtAddrPingMapEntryR\x0fvirtAddrPingMap\x12`\n" +
@@ -1162,7 +2250,11 @@ const file_types_wg_proto_rawDesc = "" +
 	" \x03(\v23.wireguard.WGDeviceRuntimeInfo.PeerVirtAddrMapEntryR\x0fpeerVirtAddrMap\x12Y\n" +
 	"\x0fpeer_config_map\x18\v \x03(\v21.wireguard.WGDeviceRuntimeInfo.PeerConfigMapEntryR\rpeerConfigMap\x12\x1d\n" +
 	"\n" +
-	"virtual_ip\x18\f \x01(\tR\tvirtualIp\x12?\n" +
+	"virtual_ip\x18\f \x01(\tR\tvirtualIp\x12(\n" +
+	"\rrelay_capable\x18\r \x01(\bH\x00R\frelayCapable\x88\x01\x01\x124\n" +
+	"\x16relay_incapable_reason\x18\x0e \x01(\tR\x14relayIncapableReason\x12[\n" +
+	"\x0ftransport_stats\x18\x0f \x03(\v22.wireguard.WGDeviceRuntimeInfo.TransportStatsEntryR\x0etransportStats\x12!\n" +
+	"\fdisplay_name\x18\x10 \x01(\tR\vdisplayName\x12?\n" +
 	"\x05extra\x18d \x03(\v2).wireguard.WGDeviceRuntimeInfo.ExtraEntryR\x05extra\x1a:\n" +
 	"\fPingMapEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\rR\x03key\x12\x14\n" +
@@ -1175,11 +2267,49 @@ const file_types_wg_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\rR\x05value:\x028\x01\x1a`\n" +
 	"\x12PeerConfigMapEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x124\n" +
-	"\x05value\x18\x02 \x01(\v2\x1e.wireguard.WireGuardPeerConfigR\x05value:\x028\x01\x1a8\n" +
+	"\x05value\x18\x02 \x01(\v2\x1e.wireguard.WireGuardPeerConfigR\x05value:\x028\x01\x1a\\\n" +
+	"\x13TransportStatsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12/\n" +
+	"\x05value\x18\x02 \x01(\v2\x19.wireguard.TransportStatsR\x05value:\x028\x01\x1a8\n" +
 	"\n" +
 	"ExtraEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\aZ\x05../pbb\x06proto3"
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x10\n" +
+	"\x0e_relay_capable\"\xad\x05\n" +
+	"\x0eTransportStats\x12\x1d\n" +
+	"\n" +
+	"tx_packets\x18\x01 \x01(\x04R\ttxPackets\x12\x19\n" +
+	"\btx_bytes\x18\x02 \x01(\x04R\atxBytes\x12\x1b\n" +
+	"\ttx_errors\x18\x03 \x01(\x04R\btxErrors\x12\x1d\n" +
+	"\n" +
+	"rx_packets\x18\x04 \x01(\x04R\trxPackets\x12\x19\n" +
+	"\brx_bytes\x18\x05 \x01(\x04R\arxBytes\x12(\n" +
+	"\x10rx_blocked_nanos\x18\x06 \x01(\x04R\x0erxBlockedNanos\x12\x1e\n" +
+	"\n" +
+	"reconnects\x18\a \x01(\x04R\n" +
+	"reconnects\x12#\n" +
+	"\rdial_failures\x18\b \x01(\x04R\fdialFailures\x12!\n" +
+	"\factive_conns\x18\t \x01(\rR\vactiveConns\x12*\n" +
+	"\x11active_peer_pools\x18\n" +
+	" \x01(\rR\x0factivePeerPools\x12%\n" +
+	"\x0epriority_conns\x18\v \x01(\rR\rpriorityConns\x12\x1d\n" +
+	"\n" +
+	"data_conns\x18\f \x01(\rR\tdataConns\x12!\n" +
+	"\fqueued_bytes\x18\r \x01(\x04R\vqueuedBytes\x122\n" +
+	"\x15queue_dropped_packets\x18\x0e \x01(\x04R\x13queueDroppedPackets\x12.\n" +
+	"\x13queue_dropped_bytes\x18\x0f \x01(\x04R\x11queueDroppedBytes\x12#\n" +
+	"\rauth_failures\x18\x10 \x01(\x04R\fauthFailures\x121\n" +
+	"\x14session_replacements\x18\x11 \x01(\x04R\x13sessionReplacements\x12'\n" +
+	"\x0flane_reconnects\x18\x12 \x01(\x04R\x0elaneReconnects*\xb3\x01\n" +
+	"\x15WireGuardLinkDialMode\x12)\n" +
+	"%WIRE_GUARD_LINK_DIAL_MODE_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eWIRE_GUARD_LINK_DIAL_MODE_AUTO\x10\x01\x12$\n" +
+	" WIRE_GUARD_LINK_DIAL_MODE_ACTIVE\x10\x02\x12%\n" +
+	"!WIRE_GUARD_LINK_DIAL_MODE_PASSIVE\x10\x03*`\n" +
+	"\vWSTransLane\x12\x1d\n" +
+	"\x19WS_TRANS_LANE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16WS_TRANS_LANE_PRIORITY\x10\x01\x12\x16\n" +
+	"\x12WS_TRANS_LANE_DATA\x10\x02B\aZ\x05../pbb\x06proto3"
 
 var (
 	file_types_wg_proto_rawDescOnce sync.Once
@@ -1193,49 +2323,68 @@ func file_types_wg_proto_rawDescGZIP() []byte {
 	return file_types_wg_proto_rawDescData
 }
 
-var file_types_wg_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_types_wg_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_types_wg_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_types_wg_proto_goTypes = []any{
-	(*WireGuardPeerConfig)(nil), // 0: wireguard.WireGuardPeerConfig
-	(*WireGuardConfig)(nil),     // 1: wireguard.WireGuardConfig
-	(*Endpoint)(nil),            // 2: wireguard.Endpoint
-	(*WireGuardLink)(nil),       // 3: wireguard.WireGuardLink
-	(*WireGuardLinks)(nil),      // 4: wireguard.WireGuardLinks
-	(*Network)(nil),             // 5: wireguard.Network
-	(*AclConfig)(nil),           // 6: wireguard.AclConfig
-	(*AclRuleConfig)(nil),       // 7: wireguard.AclRuleConfig
-	(*WGPeerRuntimeInfo)(nil),   // 8: wireguard.WGPeerRuntimeInfo
-	(*WGDeviceRuntimeInfo)(nil), // 9: wireguard.WGDeviceRuntimeInfo
-	nil,                         // 10: wireguard.WireGuardConfig.AdjsEntry
-	nil,                         // 11: wireguard.WGPeerRuntimeInfo.ExtraEntry
-	nil,                         // 12: wireguard.WGDeviceRuntimeInfo.PingMapEntry
-	nil,                         // 13: wireguard.WGDeviceRuntimeInfo.VirtAddrPingMapEntry
-	nil,                         // 14: wireguard.WGDeviceRuntimeInfo.PeerVirtAddrMapEntry
-	nil,                         // 15: wireguard.WGDeviceRuntimeInfo.PeerConfigMapEntry
-	nil,                         // 16: wireguard.WGDeviceRuntimeInfo.ExtraEntry
+	(WireGuardLinkDialMode)(0),      // 0: wireguard.WireGuardLinkDialMode
+	(WSTransLane)(0),                // 1: wireguard.WSTransLane
+	(*WireGuardPeerConfig)(nil),     // 2: wireguard.WireGuardPeerConfig
+	(*WireGuardConfig)(nil),         // 3: wireguard.WireGuardConfig
+	(*WireGuardRuntimeSummary)(nil), // 4: wireguard.WireGuardRuntimeSummary
+	(*Endpoint)(nil),                // 5: wireguard.Endpoint
+	(*WSTransAuthClaims)(nil),       // 6: wireguard.WSTransAuthClaims
+	(*WSTransAuthEnvelope)(nil),     // 7: wireguard.WSTransAuthEnvelope
+	(*WireGuardLink)(nil),           // 8: wireguard.WireGuardLink
+	(*WireGuardLinks)(nil),          // 9: wireguard.WireGuardLinks
+	(*WGDiagnoseRequest)(nil),       // 10: wireguard.WGDiagnoseRequest
+	(*WGDiagnoseResult)(nil),        // 11: wireguard.WGDiagnoseResult
+	(*WGDiagnoseResponse)(nil),      // 12: wireguard.WGDiagnoseResponse
+	(*Network)(nil),                 // 13: wireguard.Network
+	(*AclConfig)(nil),               // 14: wireguard.AclConfig
+	(*AclRuleConfig)(nil),           // 15: wireguard.AclRuleConfig
+	(*WGPeerRuntimeInfo)(nil),       // 16: wireguard.WGPeerRuntimeInfo
+	(*WGDeviceRuntimeInfo)(nil),     // 17: wireguard.WGDeviceRuntimeInfo
+	(*TransportStats)(nil),          // 18: wireguard.TransportStats
+	nil,                             // 19: wireguard.WireGuardConfig.AdjsEntry
+	nil,                             // 20: wireguard.WGPeerRuntimeInfo.ExtraEntry
+	nil,                             // 21: wireguard.WGDeviceRuntimeInfo.PingMapEntry
+	nil,                             // 22: wireguard.WGDeviceRuntimeInfo.VirtAddrPingMapEntry
+	nil,                             // 23: wireguard.WGDeviceRuntimeInfo.PeerVirtAddrMapEntry
+	nil,                             // 24: wireguard.WGDeviceRuntimeInfo.PeerConfigMapEntry
+	nil,                             // 25: wireguard.WGDeviceRuntimeInfo.TransportStatsEntry
+	nil,                             // 26: wireguard.WGDeviceRuntimeInfo.ExtraEntry
+	(*GeoLocation)(nil),             // 27: common.GeoLocation
 }
 var file_types_wg_proto_depIdxs = []int32{
-	2,  // 0: wireguard.WireGuardPeerConfig.endpoint:type_name -> wireguard.Endpoint
-	0,  // 1: wireguard.WireGuardConfig.peers:type_name -> wireguard.WireGuardPeerConfig
-	2,  // 2: wireguard.WireGuardConfig.advertised_endpoints:type_name -> wireguard.Endpoint
-	10, // 3: wireguard.WireGuardConfig.adjs:type_name -> wireguard.WireGuardConfig.AdjsEntry
-	2,  // 4: wireguard.WireGuardLink.to_endpoint:type_name -> wireguard.Endpoint
-	3,  // 5: wireguard.WireGuardLinks.links:type_name -> wireguard.WireGuardLink
-	6,  // 6: wireguard.Network.acl:type_name -> wireguard.AclConfig
-	7,  // 7: wireguard.AclConfig.acls:type_name -> wireguard.AclRuleConfig
-	11, // 8: wireguard.WGPeerRuntimeInfo.extra:type_name -> wireguard.WGPeerRuntimeInfo.ExtraEntry
-	8,  // 9: wireguard.WGDeviceRuntimeInfo.peers:type_name -> wireguard.WGPeerRuntimeInfo
-	12, // 10: wireguard.WGDeviceRuntimeInfo.ping_map:type_name -> wireguard.WGDeviceRuntimeInfo.PingMapEntry
-	13, // 11: wireguard.WGDeviceRuntimeInfo.virt_addr_ping_map:type_name -> wireguard.WGDeviceRuntimeInfo.VirtAddrPingMapEntry
-	14, // 12: wireguard.WGDeviceRuntimeInfo.peer_virt_addr_map:type_name -> wireguard.WGDeviceRuntimeInfo.PeerVirtAddrMapEntry
-	15, // 13: wireguard.WGDeviceRuntimeInfo.peer_config_map:type_name -> wireguard.WGDeviceRuntimeInfo.PeerConfigMapEntry
-	16, // 14: wireguard.WGDeviceRuntimeInfo.extra:type_name -> wireguard.WGDeviceRuntimeInfo.ExtraEntry
-	4,  // 15: wireguard.WireGuardConfig.AdjsEntry.value:type_name -> wireguard.WireGuardLinks
-	0,  // 16: wireguard.WGDeviceRuntimeInfo.PeerConfigMapEntry.value:type_name -> wireguard.WireGuardPeerConfig
-	17, // [17:17] is the sub-list for method output_type
-	17, // [17:17] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	5,  // 0: wireguard.WireGuardPeerConfig.endpoint:type_name -> wireguard.Endpoint
+	2,  // 1: wireguard.WireGuardConfig.peers:type_name -> wireguard.WireGuardPeerConfig
+	5,  // 2: wireguard.WireGuardConfig.advertised_endpoints:type_name -> wireguard.Endpoint
+	19, // 3: wireguard.WireGuardConfig.adjs:type_name -> wireguard.WireGuardConfig.AdjsEntry
+	4,  // 4: wireguard.WireGuardConfig.runtime_summary:type_name -> wireguard.WireGuardRuntimeSummary
+	27, // 5: wireguard.WireGuardConfig.location:type_name -> common.GeoLocation
+	1,  // 6: wireguard.WSTransAuthClaims.lane:type_name -> wireguard.WSTransLane
+	5,  // 7: wireguard.WireGuardLink.to_endpoint:type_name -> wireguard.Endpoint
+	0,  // 8: wireguard.WireGuardLink.dial_mode:type_name -> wireguard.WireGuardLinkDialMode
+	8,  // 9: wireguard.WireGuardLinks.links:type_name -> wireguard.WireGuardLink
+	11, // 10: wireguard.WGDiagnoseResponse.results:type_name -> wireguard.WGDiagnoseResult
+	14, // 11: wireguard.Network.acl:type_name -> wireguard.AclConfig
+	15, // 12: wireguard.AclConfig.acls:type_name -> wireguard.AclRuleConfig
+	20, // 13: wireguard.WGPeerRuntimeInfo.extra:type_name -> wireguard.WGPeerRuntimeInfo.ExtraEntry
+	16, // 14: wireguard.WGDeviceRuntimeInfo.peers:type_name -> wireguard.WGPeerRuntimeInfo
+	21, // 15: wireguard.WGDeviceRuntimeInfo.ping_map:type_name -> wireguard.WGDeviceRuntimeInfo.PingMapEntry
+	22, // 16: wireguard.WGDeviceRuntimeInfo.virt_addr_ping_map:type_name -> wireguard.WGDeviceRuntimeInfo.VirtAddrPingMapEntry
+	23, // 17: wireguard.WGDeviceRuntimeInfo.peer_virt_addr_map:type_name -> wireguard.WGDeviceRuntimeInfo.PeerVirtAddrMapEntry
+	24, // 18: wireguard.WGDeviceRuntimeInfo.peer_config_map:type_name -> wireguard.WGDeviceRuntimeInfo.PeerConfigMapEntry
+	25, // 19: wireguard.WGDeviceRuntimeInfo.transport_stats:type_name -> wireguard.WGDeviceRuntimeInfo.TransportStatsEntry
+	26, // 20: wireguard.WGDeviceRuntimeInfo.extra:type_name -> wireguard.WGDeviceRuntimeInfo.ExtraEntry
+	9,  // 21: wireguard.WireGuardConfig.AdjsEntry.value:type_name -> wireguard.WireGuardLinks
+	2,  // 22: wireguard.WGDeviceRuntimeInfo.PeerConfigMapEntry.value:type_name -> wireguard.WireGuardPeerConfig
+	18, // 23: wireguard.WGDeviceRuntimeInfo.TransportStatsEntry.value:type_name -> wireguard.TransportStats
+	24, // [24:24] is the sub-list for method output_type
+	24, // [24:24] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_types_wg_proto_init() }
@@ -1243,18 +2392,22 @@ func file_types_wg_proto_init() {
 	if File_types_wg_proto != nil {
 		return
 	}
+	file_common_proto_init()
+	file_types_wg_proto_msgTypes[6].OneofWrappers = []any{}
+	file_types_wg_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_types_wg_proto_rawDesc), len(file_types_wg_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   17,
+			NumEnums:      2,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_types_wg_proto_goTypes,
 		DependencyIndexes: file_types_wg_proto_depIdxs,
+		EnumInfos:         file_types_wg_proto_enumTypes,
 		MessageInfos:      file_types_wg_proto_msgTypes,
 	}.Build()
 	File_types_wg_proto = out.File

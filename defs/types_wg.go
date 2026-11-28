@@ -97,7 +97,7 @@ func (w *WireGuardPeerConfig) Equal(other *WireGuardPeerConfig) bool {
 	allowedIpsEqual := len(oldExtraIps) == 0 && len(newExtraIps) == 0
 
 	return w.Id == other.Id &&
-		w.ClientId == other.ClientId &&
+		w.AgentId == other.AgentId &&
 		w.UserId == other.UserId &&
 		w.TenantId == other.TenantId &&
 		w.PublicKey == other.PublicKey &&
@@ -127,6 +127,7 @@ func (w *WireGuardLink) GetReverse() *WireGuardLink {
 			DownBandwidthMbps: w.UpBandwidthMbps,
 			LatencyMs:         w.LatencyMs,
 			Active:            w.Active,
+			DialMode:          w.DialMode,
 			ToEndpoint:        w.ToEndpoint,
 		},
 	}

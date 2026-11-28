@@ -1,6 +1,9 @@
 package utils
 
 import (
+	"encoding/json"
+	"fmt"
+
 	"github.com/fatedier/frp/pkg/config"
 	v1 "github.com/fatedier/frp/pkg/config/v1"
 	"github.com/samber/lo"
@@ -108,7 +111,55 @@ func LoadServerConfig(content []byte, strict bool) (*v1.ServerConfig, error) {
 		return nil, err
 	}
 
-	svrCfg.Complete()
+	if err := svrCfg.Complete(); err != nil {
+		return nil, err
+	}
 
 	return svrCfg, nil
+}
+
+// CloneClientConfig 深拷贝已补全的 FRP 强类型配置，避免重复补全名称和默认值。
+func CloneClientConfig(commonCfg *v1.ClientCommonConfig, proxies []v1.ProxyConfigurer, visitors []v1.VisitorConfigurer) (*v1.ClientCommonConfig, []v1.ProxyConfigurer, []v1.VisitorConfigurer, error) {
+	raw, err := json.Marshal(struct {
+		*v1.ClientCommonConfig
+		Proxies  []v1.ProxyConfigurer   `json:"proxies"`
+		Visitors []v1.VisitorConfigurer `json:"visitors"`
+	}{commonCfg, proxies, visitors})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	var copied v1.ClientConfig
+	// 强类型解码会读取 FRP 全局解析选项，与 LoadConfigure 共用锁。
+	v1.DisallowUnknownFieldsMu.Lock()
+	err = json.Unmarshal(raw, &copied)
+	v1.DisallowUnknownFieldsMu.Unlock()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return &copied.ClientCommonConfig,
+		lo.Map(copied.Proxies, func(p v1.TypedProxyConfig, _ int) v1.ProxyConfigurer { return p.ProxyConfigurer }),
+		lo.Map(copied.Visitors, func(v v1.TypedVisitorConfig, _ int) v1.VisitorConfigurer { return v.VisitorConfigurer }), nil
+}
+
+// CloneServerConfig 深拷贝已补全的 FRPS 强类型配置。
+func CloneServerConfig(cfg *v1.ServerConfig) (*v1.ServerConfig, error) {
+	if cfg == nil {
+		return nil, fmt.Errorf("frp server config is required")
+	}
+	raw, err := json.Marshal(cfg)
+	if err != nil {
+		return nil, err
+	}
+	copied := &v1.ServerConfig{}
+	// 强类型解码会读取 FRP 全局解析选项，与 LoadConfigure 共用锁。
+	v1.DisallowUnknownFieldsMu.Lock()
+	err = json.Unmarshal(raw, copied)
+	v1.DisallowUnknownFieldsMu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	if err := copied.Complete(); err != nil {
+		return nil, err
+	}
+	return copied, nil
 }

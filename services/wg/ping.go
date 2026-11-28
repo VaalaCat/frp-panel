@@ -1,6 +1,3 @@
-//go:build !windows
-// +build !windows
-
 package wg
 
 import (
@@ -34,10 +31,10 @@ const (
 	pingSmoothBucketMs uint32 = 5 // 分桶：减少 1-2ms 的抖动引起的波动
 )
 
-func (w *wireGuard) pingPeers() {
-	log := w.svcLogger.WithField("op", "pingPeers")
+func (p *pingProber) pingPeers() {
+	log := p.log.WithField("op", "pingPeers")
 
-	ifceConfig, err := w.GetIfceConfig()
+	ifceConfig, err := p.getIfceConfig()
 	if err != nil {
 		log.WithError(err).Errorf("failed to get interface config")
 		return
@@ -46,12 +43,12 @@ func (w *wireGuard) pingPeers() {
 	log.Debugf("start to ping peers, len: %d", len(ifceConfig.Peers))
 
 	var waitGroup conc.WaitGroup
-	w.scheduleEndpointPings(log, ifceConfig, &waitGroup)
-	w.scheduleVirtualAddrPings(log, ifceConfig, &waitGroup)
-	w.waitPingTasks(log, &waitGroup)
+	p.scheduleEndpointPings(log, ifceConfig, &waitGroup)
+	p.scheduleVirtualAddrPings(log, ifceConfig, &waitGroup)
+	p.waitPingTasks(log, &waitGroup)
 }
 
-func (w *wireGuard) scheduleEndpointPings(log *logrus.Entry, ifceConfig *defs.WireGuardConfig, waitGroup *conc.WaitGroup) {
+func (p *pingProber) scheduleEndpointPings(log *logrus.Entry, ifceConfig *defs.WireGuardConfig, waitGroup *conc.WaitGroup) {
 	targets := collectEndpointPingTargets(ifceConfig)
 	if len(targets) == 0 {
 		return
@@ -67,11 +64,14 @@ func (w *wireGuard) scheduleEndpointPings(log *logrus.Entry, ifceConfig *defs.Wi
 		}
 
 		// ws endpoint 不走 ICMP ping，改为 TCP connect 探测，避免误报/不可达。
-		if endpointTypeContainsWS(ep.GetType()) {
+		// 用 transportNameOf 而非只查 Type，与 node_capability.go/wgtypes_convert.go
+		// 共享同一份 ws 判定口径（Type 含 ws 或 Uri 是 ws(s):// 前缀），避免这里漏判
+		// Type 为空但 Uri 是 ws(s):// 的 endpoint（消灭最后一处 ws 判定口径漂移）。
+		if transportNameOf(ep.GetType(), ep.GetUri()) == defs.TransportWS {
 			tcpAddr, err := endpointTCPTarget(ep)
 			if err != nil {
 				log.WithError(err).Errorf("failed to resolve tcp target for endpoint, peer_id=%d, endpoint=%+v", peerId, ep)
-				w.storeEndpointPing(peerId, math.MaxUint32)
+				p.recordEndpointPingFailure(peerId)
 				continue
 			}
 
@@ -79,14 +79,14 @@ func (w *wireGuard) scheduleEndpointPings(log *logrus.Entry, ifceConfig *defs.Wi
 				avg, err := tcpPingAvg(tcpAddr, endpointPingCount, endpointPingTimeout)
 				if err != nil {
 					log.WithError(err).Errorf("tcp ping endpoint [%s] failed, peer_id=%d", tcpAddr, peerId)
-					w.storeEndpointPing(peerId, math.MaxUint32)
+					p.recordEndpointPingFailure(peerId)
 					return
 				}
 				avgMs := uint32(avg.Milliseconds())
 				if avgMs == 0 { // 0 means bug
 					avgMs = 1
 				}
-				w.storeEndpointPing(peerId, avgMs)
+				p.recordEndpointPingSuccess(peerId, avgMs)
 				log.Debugf("tcp ping endpoint [%s] completed, peer_id=%d", tcpAddr, peerId)
 			})
 			continue
@@ -107,11 +107,13 @@ func (w *wireGuard) scheduleEndpointPings(log *logrus.Entry, ifceConfig *defs.Wi
 		epPinger.Timeout = endpointPingTimeout
 
 		epPinger.OnFinish = func(stats *probing.Statistics) {
-			// stats.PacketsSent, stats.PacketsRecv, stats.PacketLoss
-			// stats.MinRtt, stats.AvgRtt, stats.MaxRtt, stats.StdDevRtt
 			log.Tracef("ping stats for %s: %v", host, stats)
+			if stats.PacketsRecv == 0 { // 全丢：按失败计，禁止 AvgRtt=0 被 clamp 成 1ms 误报最优
+				p.recordEndpointPingFailure(peerId)
+				return
+			}
 			avgRttMs := uint32(stats.AvgRtt.Milliseconds())
-			w.storeEndpointPing(peerId, avgRttMs)
+			p.recordEndpointPingSuccess(peerId, avgRttMs)
 		}
 
 		epPinger.OnRecv = func(pkt *probing.Packet) {
@@ -120,13 +122,16 @@ func (w *wireGuard) scheduleEndpointPings(log *logrus.Entry, ifceConfig *defs.Wi
 
 		epPinger.OnSendError = func(_ *probing.Packet, err error) {
 			log.WithError(err).Errorf("failed to send packet to %s", host)
-			w.storeEndpointPing(peerId, math.MaxUint32)
 		}
 
 		waitGroup.Go(func() {
 			if err := epPinger.Run(); err != nil {
-				log.WithError(err).Errorf("failed to run pinger for %s", host)
-				w.storeEndpointPing(peerId, math.MaxUint32)
+				// Run() 报错 = 探测“没能执行”(raw-socket 权限不足、socket 建立失败等),对
+				// 对端可达性零信息,与“探测执行了但零回应”(OnFinish PacketsRecv==0)语义不同。
+				// 部署机器常缺 ICMP raw-socket 权限,若在此按失败计,连败会写不可达哨兵,把一条
+				// 隧道其实健康的边误判死(GetLatencyMs 对称化后果更明显)。故这里只跳过本轮采样,
+				// 握手上报负责链路存活判定，探测失败不改变路由可用性。
+				log.WithError(err).Warnf("skip endpoint ping for %s: probe could not run (likely missing ICMP permission), leaving sample untouched", host)
 				return
 			}
 			log.Debugf("ping endpoint [%s] completed, peer_id=%d", host, peerId)
@@ -134,51 +139,48 @@ func (w *wireGuard) scheduleEndpointPings(log *logrus.Entry, ifceConfig *defs.Wi
 	}
 }
 
-func (w *wireGuard) scheduleVirtualAddrPings(log *logrus.Entry, ifceConfig *defs.WireGuardConfig, waitGroup *conc.WaitGroup) {
-	if w.useGvisorNet {
+func (p *pingProber) scheduleVirtualAddrPings(log *logrus.Entry, ifceConfig *defs.WireGuardConfig, waitGroup *conc.WaitGroup) {
+	if p.useGvisorNet {
 		return
 	}
 
 	peers := ifceConfig.Peers
 	for _, peer := range peers {
-		p := peer
+		pr := peer
 		// 没有 AllowedIPs 的 peer（例如仅用于保持连接/预连接的常驻 peer）不参与 virt addr 探测：
 		// - 此时本机通常没有到对端 virtIP 的路由，探测必然失败
 		// - 若失败写入不可达哨兵，会污染 master 的拓扑 cache，导致 SPF 误判为不可达，进而“完全不连通”
-		if p == nil || len(p.GetAllowedIps()) == 0 {
+		if pr == nil || len(pr.GetAllowedIps()) == 0 {
 			continue
 		}
-		addr := p.GetVirtualIp()
+		addr := pr.GetVirtualIp()
 		if addr == "" {
 			continue
 		}
 
-		tcpAddr, err := peerVirtualWSTCPTarget(p, addr)
+		pinger, err := probing.NewPinger(addr)
 		if err != nil {
-			log.WithError(err).Errorf("failed to build tcp target for virt addr %s", addr)
+			log.WithError(err).Warnf("skip virtual address ping for %s", addr)
 			continue
 		}
-
-		waitGroup.Go(func() {
-			avg, err := tcpPingAvg(tcpAddr, endpointPingCount, endpointPingTimeout)
-			if err != nil {
-				log.WithError(err).Errorf("failed to tcp ping virt addr %s via %s", addr, tcpAddr)
-				// 失败时不写入不可达哨兵，避免污染拓扑；删除该条记录即可回退到 endpoint latency
-				if w.virtAddrPingMap != nil {
-					w.virtAddrPingMap.Delete(addr)
-				}
+		pinger.Count = endpointPingCount
+		pinger.Timeout = endpointPingTimeout
+		pinger.OnFinish = func(stats *probing.Statistics) {
+			if stats.PacketsRecv == 0 {
+				p.recordVirtAddrPingFailure(addr)
 				return
 			}
-
-			log.Tracef("tcp ping stats for %s via %s: avg=%s", addr, tcpAddr, avg)
-			avgRttMs := uint32(avg.Milliseconds())
-			w.storeVirtAddrPing(addr, avgRttMs)
-			log.Debugf("tcp ping virt addr [%s] completed via %s", addr, tcpAddr)
+			p.recordVirtAddrPingSuccess(addr, uint32(stats.AvgRtt.Milliseconds()))
+		}
+		waitGroup.Go(func() {
+			if err := pinger.Run(); err != nil {
+				log.WithError(err).Warnf("skip virtual address ping for %s: probe could not run", addr)
+			}
 		})
 	}
 }
 
-func (w *wireGuard) waitPingTasks(log *logrus.Entry, waitGroup *conc.WaitGroup) {
+func (p *pingProber) waitPingTasks(log *logrus.Entry, waitGroup *conc.WaitGroup) {
 	log.Debugf("wait for pingers to complete")
 	rcs := waitGroup.WaitAndRecover()
 	if rcs != nil {
@@ -186,18 +188,37 @@ func (w *wireGuard) waitPingTasks(log *logrus.Entry, waitGroup *conc.WaitGroup) 
 	}
 }
 
-func (w *wireGuard) storeEndpointPing(peerID uint32, ms uint32) {
-	if w.endpointPingMap == nil {
-		return
-	}
-	w.endpointPingMap.Store(peerID, w.smoothEndpointPing(peerID, ms))
+// 探测(endpoint / virt addr)只做延迟采样，不再单独判死：探测失败即 keep-last(保留上次平滑值，
+// 不写不可达哨兵、不删除)。判死改由传输无关的握手年龄权威判定(planner 的 edgeHandshakeDead)。
+// ICMP 受权限和网络策略影响，WS 的物理端点 TCP 探测也不能证明隧道可用。
+func (p *pingProber) recordEndpointPingFailure(peerID uint32) {
+	// keep-last:不更新采样。稳态延迟保留,避免单次抖动改变边权重;边的生死交给握手判定。
 }
 
-func (w *wireGuard) storeVirtAddrPing(addr string, ms uint32) {
-	if w.virtAddrPingMap == nil || addr == "" {
+func (p *pingProber) recordEndpointPingSuccess(peerID uint32, ms uint32) {
+	p.storeEndpointPing(peerID, ms)
+}
+
+func (p *pingProber) recordVirtAddrPingFailure(addr string) {
+	// keep-last:见 recordEndpointPingFailure。
+}
+
+func (p *pingProber) recordVirtAddrPingSuccess(addr string, ms uint32) {
+	p.storeVirtAddrPing(addr, ms)
+}
+
+func (p *pingProber) storeEndpointPing(peerID uint32, ms uint32) {
+	if p.endpointPingMap == nil {
 		return
 	}
-	w.virtAddrPingMap.Store(addr, w.smoothVirtAddrPing(addr, ms))
+	p.endpointPingMap.Store(peerID, p.smoothEndpointPing(peerID, ms))
+}
+
+func (p *pingProber) storeVirtAddrPing(addr string, ms uint32) {
+	if p.virtAddrPingMap == nil || addr == "" {
+		return
+	}
+	p.virtAddrPingMap.Store(addr, p.smoothVirtAddrPing(addr, ms))
 }
 
 func clampPingMs(ms uint32) uint32 {
@@ -222,54 +243,54 @@ func bucketPingMs(ms uint32) uint32 {
 	return ((ms + b/2) / b) * b
 }
 
-func (w *wireGuard) smoothEndpointPing(peerID uint32, raw uint32) uint32 {
+func (p *pingProber) smoothEndpointPing(peerID uint32, raw uint32) uint32 {
 	// 不可达哨兵值：直接上报不可达，但保留历史 EWMA 以便恢复时平滑
 	if raw == math.MaxUint32 {
 		return math.MaxUint32
 	}
-	raw = bucketPingMs(clampPingMs(raw))
+	raw = clampPingMs(bucketPingMs(raw))
 	v := float64(raw)
 
-	w.pingAggMu.Lock()
-	defer w.pingAggMu.Unlock()
+	p.pingAggMu.Lock()
+	defer p.pingAggMu.Unlock()
 
-	if w.endpointPingEWMA == nil {
-		w.endpointPingEWMA = make(map[uint32]float64, 64)
+	if p.endpointPingEWMA == nil {
+		p.endpointPingEWMA = make(map[uint32]float64, 64)
 	}
-	old, ok := w.endpointPingEWMA[peerID]
+	old, ok := p.endpointPingEWMA[peerID]
 	if !ok || old <= 0 {
-		w.endpointPingEWMA[peerID] = v
+		p.endpointPingEWMA[peerID] = v
 		return raw
 	}
 	ema := pingSmoothAlpha*v + (1.0-pingSmoothAlpha)*old
-	w.endpointPingEWMA[peerID] = ema
+	p.endpointPingEWMA[peerID] = ema
 	ms := uint32(math.Round(ema))
-	ms = bucketPingMs(clampPingMs(ms))
+	ms = clampPingMs(bucketPingMs(ms))
 	return ms
 }
 
-func (w *wireGuard) smoothVirtAddrPing(addr string, raw uint32) uint32 {
+func (p *pingProber) smoothVirtAddrPing(addr string, raw uint32) uint32 {
 	if raw == math.MaxUint32 {
 		return math.MaxUint32
 	}
-	raw = bucketPingMs(clampPingMs(raw))
+	raw = clampPingMs(bucketPingMs(raw))
 	v := float64(raw)
 
-	w.pingAggMu.Lock()
-	defer w.pingAggMu.Unlock()
+	p.pingAggMu.Lock()
+	defer p.pingAggMu.Unlock()
 
-	if w.virtAddrPingEWMA == nil {
-		w.virtAddrPingEWMA = make(map[string]float64, 64)
+	if p.virtAddrPingEWMA == nil {
+		p.virtAddrPingEWMA = make(map[string]float64, 64)
 	}
-	old, ok := w.virtAddrPingEWMA[addr]
+	old, ok := p.virtAddrPingEWMA[addr]
 	if !ok || old <= 0 {
-		w.virtAddrPingEWMA[addr] = v
+		p.virtAddrPingEWMA[addr] = v
 		return raw
 	}
 	ema := pingSmoothAlpha*v + (1.0-pingSmoothAlpha)*old
-	w.virtAddrPingEWMA[addr] = ema
+	p.virtAddrPingEWMA[addr] = ema
 	ms := uint32(math.Round(ema))
-	ms = bucketPingMs(clampPingMs(ms))
+	ms = clampPingMs(bucketPingMs(ms))
 	return ms
 }
 
@@ -326,10 +347,6 @@ func collectEndpointPingTargets(ifceConfig *defs.WireGuardConfig) map[uint32]*pb
 	}
 
 	return targets
-}
-
-func endpointTypeContainsWS(endpointType string) bool {
-	return strings.Contains(strings.ToLower(endpointType), "ws")
 }
 
 func endpointICMPHost(ep *pb.Endpoint) string {
@@ -447,24 +464,4 @@ func tcpPingAvg(addr string, count int, timeout time.Duration) (time.Duration, e
 		return 0, fmt.Errorf("all tcp probes failed for %s", addr)
 	}
 	return sum / time.Duration(ok), nil
-}
-
-func peerVirtualWSTCPTarget(peer *pb.WireGuardPeerConfig, virtIP string) (string, error) {
-	if peer == nil {
-		return "", errors.New("nil peer")
-	}
-	if virtIP == "" {
-		return "", errors.New("empty virt ip")
-	}
-
-	wsPort := peer.GetWsListenPort()
-	if wsPort == 0 {
-		// 兼容“ws 端口未单独配置时复用 listen_port”的逻辑（见 initTransports）
-		wsPort = peer.GetListenPort()
-	}
-	if wsPort == 0 {
-		return "", fmt.Errorf("missing ws port for peer_id=%d virt_ip=%s", peer.GetId(), virtIP)
-	}
-
-	return net.JoinHostPort(virtIP, strconv.FormatUint(uint64(wsPort), 10)), nil
 }

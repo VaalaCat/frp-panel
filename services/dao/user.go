@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/VaalaCat/frp-panel/models"
+	"github.com/VaalaCat/frp-panel/services/cache"
 	"github.com/VaalaCat/frp-panel/utils"
 	"github.com/samber/lo"
 )
@@ -70,31 +71,30 @@ func (q *userQuery) GetUserByUserID(userID int) (*models.UserEntity, error) {
 }
 
 func (m *userMutation) UpdateUser(userInfo models.UserInfo, user *models.UserEntity) error {
-	db := m.ctx.GetApp().GetDBManager().GetDefaultDB()
-	user.UserID = userInfo.GetUserID()
-	return db.Model(&models.User{}).Where(
-		&models.User{
-			UserEntity: &models.UserEntity{
-				UserID: userInfo.GetUserID(),
-			},
-		},
-	).Save(&models.User{
-		UserEntity: user,
-	}).Error
+	return m.saveUser(userInfo, user)
 }
 
 func (m *userMutation) AdminUpdateUser(userInfo models.UserInfo, user *models.UserEntity) error {
+	return m.saveUser(userInfo, user)
+}
+
+func (m *userMutation) saveUser(userInfo models.UserInfo, user *models.UserEntity) error {
+	cache.FRPAuthMu.Lock()
+	defer cache.FRPAuthMu.Unlock()
 	db := m.ctx.GetApp().GetDBManager().GetDefaultDB()
+	previous := &models.User{}
+	if err := db.Where("user_id = ?", userInfo.GetUserID()).First(previous).Error; err != nil {
+		return err
+	}
 	user.UserID = userInfo.GetUserID()
-	return db.Model(&models.User{}).Where(
-		&models.User{
-			UserEntity: &models.UserEntity{
-				UserID: userInfo.GetUserID(),
-			},
-		},
-	).Save(&models.User{
-		UserEntity: user,
-	}).Error
+	if err := db.Model(&models.User{}).Where("user_id = ?", user.UserID).Save(&models.User{UserEntity: user}).Error; err != nil {
+		return err
+	}
+	if c := cache.Get(); c != nil {
+		c.Del([]byte(previous.GetUserName()))
+		c.Del([]byte(user.GetUserName()))
+	}
+	return nil
 }
 
 func (q *userQuery) GetUserByUserName(userName string) (*models.UserEntity, error) {

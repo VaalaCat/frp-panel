@@ -40,8 +40,8 @@ func (v *VersionInfo) String() string {
 	return result.String()
 }
 
-func (v *VersionInfo) ToProto() *pb.ClientVersion {
-	return &pb.ClientVersion{
+func (v *VersionInfo) ToProto() *pb.AgentVersion {
+	return &pb.AgentVersion{
 		GitVersion: v.GitVersion,
 		GitCommit:  v.GitCommit,
 		GitBranch:  v.GitBranch,

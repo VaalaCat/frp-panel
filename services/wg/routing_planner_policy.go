@@ -33,10 +33,27 @@ type RoutingPolicy struct {
 	// 仅在能从 runtimeInfo 中找到对应 peer 的 last_handshake_time_sec 时生效；否则不惩罚（避免误伤）。
 	HandshakeStaleThreshold time.Duration
 	HandshakeStalePenalty   float64
+	// HandshakeDeadThreshold 是“边判死”的权威阈值：两端 WG 握手年龄(取双向最大)超过它即视为
+	// 链路已断，直接从选路图剔除并触发重算。握手时间由内核/embedded 两个后端统一上报
+	// (wg show / UAPI 的 last_handshake_time)，与 udp/ws/kernel/embedded 传输无关，也不依赖
+	// ICMP 权限或 TCP 监听——这正是 virt(TCP)探测替代不了的：virt 探不到 udp-only 的 kernel 节点，
+	// 若拿它判死会把 kernel 节点全网孤立。virt/endpoint 探测因此退回只做延迟采样，判死只认握手。
+	// 必须 > 一个健康隧道的握手刷新周期(rekey ~120s + keepalive)，否则会误杀活链路。
+	// 仅在能观测到握手时间时生效(无数据→不判死，避免误伤新建/未探测的边)。<=0 关闭。
+	HandshakeDeadThreshold time.Duration
+
+	// PinnedEdgeDiscount 上次在用边的权重折扣（0.8=新路径需便宜 >20% 才切换）；<=0 或 >=1 视为关闭。
+	PinnedEdgeDiscount float64
+	// RouteSwitchCooldown 距上次路由变化的最小间隔；期间在用边健在则复用上次结果（包装层实现）。
+	RouteSwitchCooldown time.Duration
+	// PinnedEdges 本次计算的钉边集合（无向归一 From<To），由 RouteStateCache 包装层注入。
+	PinnedEdges map[EdgeKey]struct{}
+	// RelayCapable 判定节点能否作为中间跳；nil 表示全部可中继。
+	RelayCapable func(wgID uint) bool
 
 	ACL                  *ACL
 	NetworkTopologyCache app.NetworkTopologyCache
-	CliMgr               app.ClientsManager
+	Connections          app.ControlConnections
 }
 
 func (p *RoutingPolicy) LoadACL(acl *ACL) *RoutingPolicy {
@@ -44,7 +61,23 @@ func (p *RoutingPolicy) LoadACL(acl *ACL) *RoutingPolicy {
 	return p
 }
 
-func DefaultRoutingPolicy(acl *ACL, networkTopologyCache app.NetworkTopologyCache, cliMgr app.ClientsManager) RoutingPolicy {
+// ApplyPolicyOverride 按 network 覆盖选路参数；零值/越界字段不生效。
+func ApplyPolicyOverride(pol *RoutingPolicy, o models.RoutingPolicyParams) {
+	if o.PinnedEdgeDiscount > 0 && o.PinnedEdgeDiscount < 1 {
+		pol.PinnedEdgeDiscount = o.PinnedEdgeDiscount
+	}
+	if o.RouteSwitchCooldownSec > 0 {
+		pol.RouteSwitchCooldown = time.Duration(o.RouteSwitchCooldownSec) * time.Second
+	}
+	if o.LatencyBucketMs > 0 {
+		pol.LatencyBucketMs = o.LatencyBucketMs
+	}
+	if o.InverseBandwidthWeight > 0 {
+		pol.InverseBandwidthWeight = o.InverseBandwidthWeight
+	}
+}
+
+func DefaultRoutingPolicy(acl *ACL, networkTopologyCache app.NetworkTopologyCache, connections app.ControlConnections) RoutingPolicy {
 	return RoutingPolicy{
 		LatencyWeight:            1.0,
 		InverseBandwidthWeight:   50.0, // 对低带宽路径给予更高惩罚
@@ -60,9 +93,13 @@ func DefaultRoutingPolicy(acl *ACL, networkTopologyCache app.NetworkTopologyCach
 		// 默认启用一个温和的“握手过旧惩罚”：优先选择近期有握手的链路，但不至于强制剔除路径。
 		HandshakeStaleThreshold: 5 * time.Minute,
 		HandshakeStalePenalty:   30.0,
-		ACL:                     acl,
-		NetworkTopologyCache:    networkTopologyCache,
-		CliMgr:                  cliMgr,
+		// 空闲重握手可接近180秒，再给60秒周期上报与调度抖动留出余量。
+		HandshakeDeadThreshold: 300 * time.Second,
+		PinnedEdgeDiscount:     0.8,
+		RouteSwitchCooldown:    180 * time.Second,
+		ACL:                    acl,
+		NetworkTopologyCache:   networkTopologyCache,
+		Connections:            connections,
 	}
 }
 
@@ -130,5 +167,14 @@ func (p *RoutingPolicy) EdgeWeight(fromWGID uint, e Edge, idToPeer map[uint]*mod
 		}
 	}
 
-	return latencyTerm + bwTerm + hopTerm + handshakePenalty
+	total := latencyTerm + bwTerm + hopTerm + handshakePenalty
+
+	// 7) 边级滞后折扣：钉边（上次在用的边）享受折扣，避免与新路径的微小权重差异导致频繁切换。
+	if p.PinnedEdgeDiscount > 0 && p.PinnedEdgeDiscount < 1 && len(p.PinnedEdges) > 0 {
+		if _, ok := p.PinnedEdges[NormalizeEdgeKey(fromWGID, e.to)]; ok {
+			total *= p.PinnedEdgeDiscount
+		}
+	}
+
+	return total
 }

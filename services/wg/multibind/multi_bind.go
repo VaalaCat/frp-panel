@@ -3,8 +3,11 @@ package multibind
 import (
 	"errors"
 	"fmt"
+	"net"
 	"runtime/debug"
+	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/sirupsen/logrus"
 	"golang.zx2c4.com/wireguard/conn"
@@ -13,6 +16,21 @@ import (
 var (
 	_ conn.Bind = (*MultiBind)(nil)
 )
+
+// TransportStats MultiBind 层通用收发计数（udp 也有；ws 细粒度阻塞/重连计数见 ws.Stats）。
+type TransportStats struct {
+	TxPackets, TxBytes, TxErrors uint64
+	RxPackets, RxBytes           uint64
+}
+
+// TransportNameForEndpoint 从 UAPI endpoint 字符串识别传输类型。
+func TransportNameForEndpoint(s string) string {
+	ls := strings.ToLower(s)
+	if strings.HasPrefix(ls, "ws://") || strings.HasPrefix(ls, "wss://") {
+		return "ws"
+	}
+	return "udp"
+}
 
 type MultiBind struct {
 	transports   []*Transport
@@ -44,6 +62,21 @@ func NewMultiBind(logger *logrus.Entry, trans ...*Transport) *MultiBind {
 	}
 
 	return mb
+}
+
+// StatsByTransport returns a map of transport names to their statistics.
+func (m *MultiBind) StatsByTransport() map[string]TransportStats {
+	out := make(map[string]TransportStats, len(m.transports))
+	for _, t := range m.transports {
+		out[t.name] = TransportStats{
+			TxPackets: atomic.LoadUint64(&t.txPackets),
+			TxBytes:   atomic.LoadUint64(&t.txBytes),
+			TxErrors:  atomic.LoadUint64(&t.txErrors),
+			RxPackets: atomic.LoadUint64(&t.rxPackets),
+			RxBytes:   atomic.LoadUint64(&t.rxBytes),
+		}
+	}
+	return out
 }
 
 // BatchSize implements conn.Bind.
@@ -123,7 +156,18 @@ func (m *MultiBind) Send(bufs [][]byte, ep conn.Endpoint) error {
 		return fmt.Errorf("invalid endpoint type, not a MultiEndpoint")
 	}
 
-	return e.trans.bind.Send(bufs, e.inner)
+	if err := e.trans.bind.Send(bufs, e.inner); err != nil {
+		atomic.AddUint64(&e.trans.txErrors, 1)
+		return err
+	}
+
+	atomic.AddUint64(&e.trans.txPackets, uint64(len(bufs)))
+	var nbytes uint64
+	for _, b := range bufs {
+		nbytes += uint64(len(b))
+	}
+	atomic.AddUint64(&e.trans.txBytes, nbytes)
+	return nil
 }
 
 // SetMark implements conn.Bind.
@@ -150,7 +194,7 @@ func (m *MultiBind) recvWrapper(trans *Transport, fns conn.ReceiveFunc) conn.Rec
 			if panicRecover := recover(); panicRecover != nil {
 				err = fmt.Errorf("multibind recvWrapper panic: %v, debugStack: %s", panicRecover, debug.Stack())
 				m.svcLogger.WithError(err).Error("multibind recvWrapper panic")
-			} else if err != nil {
+			} else if err != nil && !errors.Is(err, net.ErrClosed) {
 				m.svcLogger.WithError(err).Error("multibind recvWrapper error")
 			}
 		}()
@@ -167,6 +211,15 @@ func (m *MultiBind) recvWrapper(trans *Transport, fns conn.ReceiveFunc) conn.Rec
 		}
 
 		n, err = fns(packets, sizes, tmpEps)
+
+		if n > 0 {
+			atomic.AddUint64(&trans.rxPackets, uint64(n))
+			var nbytes uint64
+			for i := 0; i < n; i++ {
+				nbytes += uint64(sizes[i])
+			}
+			atomic.AddUint64(&trans.rxBytes, nbytes)
+		}
 
 		// 批量转换 endpoint，只转换实际接收到的数量
 		for i := 0; i < n; i++ {

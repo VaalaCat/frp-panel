@@ -1,0 +1,254 @@
+// This file runs only inside an archive of old main; all credentials are synthetic.
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/VaalaCat/frp-panel/conf"
+	"github.com/VaalaCat/frp-panel/defs"
+	"github.com/VaalaCat/frp-panel/models"
+	"github.com/VaalaCat/frp-panel/pb"
+	gormadapter "github.com/casbin/gorm-adapter/v3"
+	v1 "github.com/fatedier/frp/pkg/config/v1"
+	"github.com/glebarez/sqlite"
+	"github.com/samber/lo"
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+const sourceCommit = "1a58b856d7de19de8669b7072872986d2fa1604a"
+
+func main() {
+	out := flag.String("out", "", "new synthetic fixture path")
+	flag.Parse()
+	if *out == "" {
+		panic("-out is required")
+	}
+	if _, err := os.Lstat(*out); !os.IsNotExist(err) {
+		panic("fixture output must not exist")
+	}
+	db, err := gorm.Open(sqlite.Open(*out+".working"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	must(err)
+	connection, err := db.DB()
+	must(err)
+	connection.SetMaxOpenConns(1)
+	defer connection.Close()
+	manager := models.NewDBManager(defs.DBTypeSQLite3)
+	manager.SetDB(defs.DBTypeSQLite3, defs.DBRoleDefault, db)
+	manager.Init()
+	_, err = gormadapter.NewAdapterByDB(db)
+	must(err)
+	// 旧库 AUTO endpoint 用 0 表示，允许保留该旧语义，转换器应写为 NULL。
+	must(db.Exec("PRAGMA foreign_keys = OFF").Error)
+	must(db.Transaction(populate))
+	must(db.Exec("VACUUM INTO ?", *out).Error)
+	must(connection.Close())
+	writeManifest(*out)
+}
+
+func must(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func populate(db *gorm.DB) error {
+	stamp := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
+	password := "$2a$04$ruILU2N3JK7W7u1KMJkYp.UpHvvx/rNpua/qocWSIo.LDTwqhEHZS"
+	if err := bcrypt.CompareHashAndPassword([]byte(password), []byte("migration-fixture-password")); err != nil {
+		return err
+	}
+	users := []*models.User{
+		{UserEntity: &models.UserEntity{UserID: 7, UserName: "fixture-admin", Email: "admin@example.invalid", Password: password, Status: models.STATUS_NORMAL, Role: defs.UserRole_Admin, TenantID: 1, Token: "synthetic-admin-frp-token", CreatedAt: stamp, UpdatedAt: stamp}},
+		{UserEntity: &models.UserEntity{UserID: 42, UserName: "fixture-user", Email: "user@example.invalid", Password: password, Status: models.STATUS_NORMAL, Role: defs.UserRole_Normal, TenantID: 1, Token: "synthetic-user-frp-token", CreatedAt: stamp, UpdatedAt: stamp}},
+	}
+	for _, user := range users {
+		if err := db.Omit("Groups").Create(user).Error; err != nil {
+			return err
+		}
+	}
+	group := &models.UserGroup{GroupID: "group-fixture", GroupName: "迁移测试组", TenantID: 1, Comment: "synthetic group", CreatedAt: stamp, UpdatedAt: stamp}
+	if err := db.Create(group).Error; err != nil {
+		return err
+	}
+	if err := db.Model(group).Association("Users").Append(users); err != nil {
+		return err
+	}
+	for _, user := range users {
+		if err := db.Exec("INSERT INTO casbin_rule(ptype,v0,v1,v2,v3,v4,v5) VALUES ('g',?,?,?,'','','')", fmt.Sprintf("user:%d", user.UserID), "group:group-fixture", "tenant:1").Error; err != nil {
+			return err
+		}
+	}
+	if err := db.Exec("INSERT INTO casbin_rule(ptype,v0,v1,v2,v3,v4,v5) VALUES ('p','group:group-fixture','tenant:1','/api/v1/client/*','read','','')").Error; err != nil {
+		return err
+	}
+	serverConfigs := []struct {
+		id        string
+		port      int
+		multiuser bool
+	}{
+		{"shared-frps", 7000, true}, {"private-frps", 7001, false},
+	}
+	for _, sample := range serverConfigs {
+		cfg := &v1.ServerConfig{BindAddr: "0.0.0.0", BindPort: sample.port, VhostHTTPPort: sample.port + 1000, SubDomainHost: "fixture.example.invalid"}
+		if sample.multiuser {
+			oldConf := conf.Config{}
+			oldConf.Server.APIPort = 9001
+			cfg.HTTPPlugins = []v1.HTTPPluginOptions{conf.FRPsAuthOption(oldConf), {Name: "custom-plugin", Addr: "127.0.0.1:9999", Path: "/custom", Ops: []string{"NewProxy"}}}
+		}
+		server := &models.Server{ServerEntity: &models.ServerEntity{ServerID: sample.id, TenantID: 1, UserID: 7, ServerIP: "127.0.0.1", ConnectSecret: "synthetic-server-" + sample.id, Comment: sample.id, FrpsUrls: models.GormArray[string]{fmt.Sprintf("tcp://127.0.0.1:%d", sample.port)}, CreatedAt: stamp, UpdatedAt: stamp}}
+		if err := server.SetConfigContent(cfg); err != nil {
+			return err
+		}
+		if err := db.Create(server).Error; err != nil {
+			return err
+		}
+	}
+	tcpProxy := func(name string, port int) v1.TypedProxyConfig {
+		return v1.TypedProxyConfig{Type: "tcp", ProxyConfigurer: &v1.TCPProxyConfig{ProxyBaseConfig: v1.ProxyBaseConfig{Name: name, Type: "tcp", ProxyBackend: v1.ProxyBackend{LocalIP: "127.0.0.1", LocalPort: 9000}}, RemotePort: port}}
+	}
+	worker := &models.Worker{WorkerModel: &models.WorkerModel{CreatedAt: stamp, UpdatedAt: stamp}, WorkerEntity: &models.WorkerEntity{ID: "worker-fixture", Name: "迁移 Worker", UserId: 7, TenantId: 1, Socket: models.JSON[*pb.Socket]{Data: &pb.Socket{Name: lo.ToPtr("http"), Address: lo.ToPtr("unix-abstract:worker-fixture")}}, CodeEntry: "entry.js", Code: "export default {fetch(){return new Response('migration fixture')}}", ConfigTemplate: defs.DefaultConfigTemplate}}
+	if err := db.Create(worker).Error; err != nil {
+		return err
+	}
+	ingress := v1.TypedProxyConfig{Type: "http", ProxyConfigurer: &v1.HTTPProxyConfig{ProxyBaseConfig: v1.ProxyBaseConfig{Name: "worker-ingress", Type: "http", Annotations: map[string]string{defs.FrpProxyAnnotationsKey_Ingress: "true", defs.FrpProxyAnnotationsKey_WorkerId: worker.ID}, ProxyBackend: v1.ProxyBackend{Plugin: v1.TypedClientPluginOptions{Type: v1.PluginUnixDomainSocket, ClientPluginOptions: &v1.UnixDomainSocketPluginOptions{Type: v1.PluginUnixDomainSocket, UnixPath: "@worker-fixture"}}}}, DomainConfig: v1.DomainConfig{SubDomain: worker.ID}}}
+	ingressConfig := ingress.ProxyConfigurer.(*v1.HTTPProxyConfig)
+	ingressConfig.LoadBalancer = v1.LoadBalancerConfig{Group: models.HttpIngressLBGroup(worker.ID, ingressConfig), GroupKey: worker.ID}
+	clients := []*models.Client{
+		{ClientEntity: &models.ClientEntity{ClientID: "normal-root", ServerID: "shared-frps", TenantID: 1, UserID: 7, ConnectSecret: "synthetic-normal-secret", Comment: "普通根节点"}},
+		{ClientEntity: &models.ClientEntity{ClientID: "shadow-root-1", TenantID: 1, UserID: 7, ConnectSecret: "synthetic-shadow-secret", Comment: "Shadow 根节点", IsShadow: true, Ephemeral: true}},
+		{ClientEntity: &models.ClientEntity{ClientID: "shadow-root-1@1", OriginClientID: "shadow-root-1", ServerID: "shared-frps", TenantID: 1, UserID: 7, ConnectSecret: "synthetic-shadow-secret", Comment: "Shadow 共享实例"}},
+		{ClientEntity: &models.ClientEntity{ClientID: "shadow-root-1@2", OriginClientID: "shadow-root-1", ServerID: "private-frps", TenantID: 1, UserID: 7, ConnectSecret: "synthetic-shadow-secret", Comment: "Shadow 停止实例", Stopped: true}},
+		{ClientEntity: &models.ClientEntity{ClientID: "other-root", ServerID: "shared-frps", TenantID: 1, UserID: 42, ConnectSecret: "synthetic-other-secret", Comment: "跨账户共享节点"}},
+	}
+	active := tcpProxy("active-tcp", 6101)
+	other := tcpProxy("other-tcp", 6102)
+	stopped := tcpProxy("stopped-tcp", 6103)
+	for i, client := range clients {
+		client.CreatedAt, client.UpdatedAt = stamp, stamp
+		if client.IsShadow {
+			if err := db.Create(client).Error; err != nil {
+				return err
+			}
+			continue
+		}
+		userToken := users[0].Token
+		userName := users[0].UserName
+		port := 7000
+		if client.UserID == 42 {
+			userToken, userName = users[1].Token, users[1].UserName
+		}
+		if client.ServerID == "private-frps" {
+			port = 7001
+		}
+		cfg := v1.ClientConfig{ClientCommonConfig: v1.ClientCommonConfig{ServerAddr: "127.0.0.1", ServerPort: port, User: userName, Auth: v1.AuthClientConfig{Method: "token", Token: userToken}}}
+		switch i {
+		case 0:
+			cfg.Proxies = []v1.TypedProxyConfig{active}
+		case 2:
+			cfg.Proxies = []v1.TypedProxyConfig{ingress}
+		case 3:
+			cfg.Visitors = []v1.TypedVisitorConfig{{Type: "stcp", VisitorConfigurer: &v1.STCPVisitorConfig{VisitorBaseConfig: v1.VisitorBaseConfig{Name: "stcp-visitor", Type: "stcp", ServerName: "stcp-service", SecretKey: "synthetic-stcp-key", BindAddr: "127.0.0.1", BindPort: 6000}}}}
+		case 4:
+			cfg.Proxies = []v1.TypedProxyConfig{other}
+		}
+		if err := client.SetConfigContent(cfg); err != nil {
+			return err
+		}
+		if _, err := client.GetConfigContent(); err != nil {
+			return err
+		}
+		client.FrpsUrl = fmt.Sprintf("tcp://127.0.0.1:%d", port)
+		if err := db.Create(client).Error; err != nil {
+			return err
+		}
+	}
+	for i, item := range []struct {
+		client  *models.Client
+		cfg     v1.TypedProxyConfig
+		stopped bool
+	}{{clients[0], active, false}, {clients[0], stopped, true}, {clients[2], ingress, false}, {clients[4], other, false}} {
+		row := &models.ProxyConfig{Model: &gorm.Model{ID: uint(i + 101), CreatedAt: stamp, UpdatedAt: stamp}, ProxyConfigEntity: &models.ProxyConfigEntity{Stopped: item.stopped}}
+		if err := row.FillClientConfig(item.client.ClientEntity); err != nil {
+			return err
+		}
+		if err := row.FillTypedProxyConfig(item.cfg); err != nil {
+			return err
+		}
+		if err := db.Omit("Worker").Create(row).Error; err != nil {
+			return err
+		}
+	}
+	if err := db.Model(worker).Association("Clients").Append([]models.Client{*clients[0], *clients[2]}); err != nil {
+		return err
+	}
+	network := &models.Network{Model: gorm.Model{ID: 10, CreatedAt: stamp, UpdatedAt: stamp}, NetworkEntity: &models.NetworkEntity{Name: "迁移网络", UserId: 7, TenantId: 1, CIDR: "10.90.0.0/24", ACL: models.JSON[*pb.AclConfig]{Data: &pb.AclConfig{}}}}
+	if err := db.Create(network).Error; err != nil {
+		return err
+	}
+	members := []*models.WireGuard{}
+	for i, client := range []*models.Client{clients[0], clients[1]} {
+		key := sha256.Sum256([]byte(fmt.Sprintf("synthetic-wireguard-private-key-%d", i)))
+		key[0] &= 248
+		key[31] &= 127
+		key[31] |= 64
+		member := &models.WireGuard{Model: gorm.Model{ID: uint(i + 20), CreatedAt: stamp, UpdatedAt: stamp}, WireGuardEntity: &models.WireGuardEntity{Name: "wg0", UserId: 7, TenantId: 1, PrivateKey: base64.StdEncoding.EncodeToString(key[:]), LocalAddress: fmt.Sprintf("10.90.0.%d/32", i+1), ListenPort: 51820, WsListenPort: 51821, InterfaceMtu: 0, DnsServers: models.GormArray[string]{"1.1.1.1"}, ClientID: client.ClientID, NetworkID: network.ID, Tags: models.GormArray[string]{"fixture"}, UseGvisorNet: true}}
+		if err := db.Create(member).Error; err != nil {
+			return err
+		}
+		members = append(members, member)
+		endpoint := &models.Endpoint{Model: gorm.Model{ID: uint(i + 30), CreatedAt: stamp, UpdatedAt: stamp}, EndpointEntity: &models.EndpointEntity{Host: "127.0.0.1", Port: 51820, Type: "udp", ClientID: client.ClientID, WireGuardID: member.ID}}
+		if err := db.Create(endpoint).Error; err != nil {
+			return err
+		}
+	}
+	for i := 0; i < 2; i++ {
+		endpoint := uint(31)
+		if i == 1 {
+			endpoint = 0
+		}
+		link := &models.WireGuardLink{Model: gorm.Model{ID: uint(i + 40), CreatedAt: stamp, UpdatedAt: stamp}, WireGuardLinkEntity: &models.WireGuardLinkEntity{UserId: 7, TenantId: 1, NetworkID: network.ID, FromWireGuardID: members[i].ID, ToWireGuardID: members[1-i].ID, ToEndpointID: endpoint, UpBandwidthMbps: 100, DownBandwidthMbps: 50, LatencyMs: 5, Active: i == 0}}
+		if err := db.Create(link).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func writeManifest(path string) {
+	db, err := gorm.Open(sqlite.Open(path), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	must(err)
+	connection, err := db.DB()
+	must(err)
+	var check string
+	must(db.Raw("PRAGMA integrity_check").Scan(&check).Error)
+	if check != "ok" {
+		panic("invalid synthetic fixture")
+	}
+	counts := map[string]int64{}
+	for _, table := range []string{"users", "user_groups", "user_group_memberships", "casbin_rule", "clients", "servers", "proxy_config", "workers", "worker_clients", "networks", "wireguards", "endpoints", "wireguard_links"} {
+		var count int64
+		must(db.Table(table).Count(&count).Error)
+		counts[table] = count
+	}
+	must(connection.Close())
+	raw, err := os.ReadFile(path)
+	must(err)
+	manifest := struct {
+		SourceCommit   string           `json:"source_commit"`
+		DatabaseSHA256 string           `json:"database_sha256"`
+		Counts         map[string]int64 `json:"counts"`
+	}{sourceCommit, fmt.Sprintf("%x", sha256.Sum256(raw)), counts}
+	metadata, err := json.MarshalIndent(manifest, "", "  ")
+	must(err)
+	must(os.WriteFile(strings.TrimSuffix(path, filepath.Ext(path))+".json", append(metadata, '\n'), 0644))
+}

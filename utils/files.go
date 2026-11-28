@@ -298,12 +298,15 @@ func ExtractGZTo(srcGZ, newName, destDir string) (string, error) {
 	}
 	defer zr.Close()
 
-	// 3. Create temporary directory
-	tmpDir, err := os.MkdirTemp("", "vaala-frp-panel-gz_extract_*")
+	// Stage on the destination filesystem so rename stays atomic across mounts.
+	if err := os.MkdirAll(destDir, 0755); err != nil {
+		return "", fmt.Errorf("failed to create destination directory %q: %w", destDir, err)
+	}
+	tmpDir, err := os.MkdirTemp(destDir, ".workerd-extract-*")
 	if err != nil {
 		return "", fmt.Errorf("failed to create temporary directory: %w", err)
 	}
-	// Note: tmpDir is not auto-deleted. Caller may clean up if desired.
+	defer os.RemoveAll(tmpDir)
 
 	// 4. Create the output file in the temp directory with the new name
 	tmpFilePath := filepath.Join(tmpDir, newName)
@@ -318,20 +321,17 @@ func ExtractGZTo(srcGZ, newName, destDir string) (string, error) {
 		return "", fmt.Errorf("failed to write decompressed data to %q: %w", tmpFilePath, err)
 	}
 
-	// 6. Ensure destination directory exists
-	if err := os.MkdirAll(destDir, 0755); err != nil {
-		return "", fmt.Errorf("failed to create destination directory %q: %w", destDir, err)
+	if err := outFile.Chmod(0755); err != nil {
+		return "", fmt.Errorf("failed to set executable permission: %w", err)
+	}
+	if err := outFile.Close(); err != nil {
+		return "", err
 	}
 
 	// 7. Move the file to the destination directory
 	finalPath := filepath.Join(destDir, newName)
 	if err := os.Rename(tmpFilePath, finalPath); err != nil {
 		return "", fmt.Errorf("failed to move file to %q: %w", finalPath, err)
-	}
-
-	// 8. Set executable permission
-	if err := os.Chmod(finalPath, 0755); err != nil {
-		return "", fmt.Errorf("failed to set executable permission on %q: %w", finalPath, err)
 	}
 
 	return finalPath, nil

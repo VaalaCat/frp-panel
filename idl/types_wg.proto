@@ -1,12 +1,14 @@
 syntax = "proto3";
 
 package wireguard;
+
+import "common.proto";
 option go_package = "../pb";
 
 // WireGuardPeerConfig wg peer 的配置
 message WireGuardPeerConfig {
   uint32 id = 1;
-  string client_id = 2;
+  string agent_id = 2;
   uint32 user_id = 3;
   uint32 tenant_id = 4;
 
@@ -26,7 +28,7 @@ message WireGuardPeerConfig {
 // WireGuardConfig wg 配置
 message WireGuardConfig {
   uint32 id = 1;
-  string client_id = 2;
+  string agent_id = 2;
   uint32 user_id = 3;
   uint32 tenant_id = 4;
 
@@ -44,16 +46,71 @@ message WireGuardConfig {
   bool use_gvisor_net = 16; // (可选) 是否使用 gvisor netstack，环境变量中的ture可以覆盖该配置
 
   map<uint32, wireguard.WireGuardLinks> adjs = 17; // 当前网络内所有节点ID->Edge 列表，全量图结构
+  string backend_type = 18; // "embedded"(默认) | "kernel"
+  string member_kind = 19;  // "managed"(默认) | "external"(外部原生设备,静态叶子)
+  string public_key = 20;   // external 且用户提交公钥模式时非空;其余场景公钥由 private_key 派生
+  uint32 access_point_wg_id = 21; // external 必填:接入点成员 ID
+  repeated string advertised_routes = 22; // 宣告子网 CIDR 列表(如 192.168.1.0/24)
+  bool advertised_routes_masquerade = 23; // 对宣告子网出口流量做 MASQUERADE
+  bool conf_stale = 24; // external 只读:最近导出的 conf 相对网络宣告状态已过期(master 填充)
+  string display_name = 25;
+  string network_name = 26;
+  string access_point_display_name = 27;
+  string uuid = 28; // 面板公开资源标识；数字 id 保留给节点路由
+  string network_uuid = 29;
+  string access_point_uuid = 30;
+  WireGuardRuntimeSummary runtime_summary = 31; // 列表只读：当前节点会话的近期运行报告摘要
+  common.GeoLocation location = 32;
+}
+
+message WireGuardRuntimeSummary {
+  bool running = 1;
+  uint32 connected_peers = 2;
+  uint32 peer_count = 3;
+  int64 reported_at_ms = 4;
 }
 
 message Endpoint {
   uint32 id = 1;
   string host = 2;
   uint32 port = 3;
-  string client_id = 4;
+  string agent_id = 4;
   uint32 wireguard_id = 5; // 分配的 WireGuard ID
   string uri = 6; // Endpoint支持多种类型，当类型为非UDP时，需要用到这个字段
   string type = 7; // Endpoint类型, 支持ws/udp
+  string wireguard_display_name = 8;
+  string uuid = 9;
+  string wireguard_uuid = 10;
+}
+
+enum WireGuardLinkDialMode {
+  WIRE_GUARD_LINK_DIAL_MODE_UNSPECIFIED = 0;
+  WIRE_GUARD_LINK_DIAL_MODE_AUTO = 1;
+  WIRE_GUARD_LINK_DIAL_MODE_ACTIVE = 2;
+  WIRE_GUARD_LINK_DIAL_MODE_PASSIVE = 3;
+}
+
+enum WSTransLane {
+  WS_TRANS_LANE_UNSPECIFIED = 0;
+  WS_TRANS_LANE_PRIORITY = 1;
+  WS_TRANS_LANE_DATA = 2;
+}
+
+message WSTransAuthClaims {
+  uint32 version = 1;
+  uint32 network_id = 2;
+  uint32 source_wireguard_id = 3;
+  uint32 destination_wireguard_id = 4;
+  WSTransLane lane = 5;
+  uint32 slot = 6;
+  uint64 session_id = 7;
+  int64 timestamp_unix = 8;
+  bytes nonce = 9;
+}
+
+message WSTransAuthEnvelope {
+  bytes claims = 1;
+  bytes proof = 2;
 }
 
 message WireGuardLink {
@@ -66,10 +123,44 @@ message WireGuardLink {
   bool active = 7;
   Endpoint to_endpoint = 8;
   repeated string routes = 9;
+
+  double rate_bps = 10;          // master 差分速率（展示）
+  string active_transport = 11;  // "udp"/"ws"
+  bool in_use = 12;              // 在当前 plan 的 UsedEdges 中
+  string from_display_name = 13;
+  string to_display_name = 14;
+  bool from_member_exists = 15;
+  bool to_member_exists = 16;
+  WireGuardLinkDialMode dial_mode = 17;
+  optional string runtime_endpoint = 18; // 本端缓存 Peer 的实际端点；absent=未取得上报
+  string uuid = 19;
+  string from_wireguard_uuid = 20;
+  string to_wireguard_uuid = 21;
 }
 
 message WireGuardLinks {
   repeated WireGuardLink links = 1;
+}
+
+// WGDiagnoseRequest master 下发到单个 managed 节点的诊断指令(EVENT_WG_DIAGNOSE payload)
+message WGDiagnoseRequest {
+  uint32 wireguard_id = 1;     // 在哪个成员(本机接口)上执行
+  string target_virtual_ip = 2;
+  repeated string kinds = 3;   // "ping" | "path" | "port"
+  uint32 port = 4;             // kind=port 时的目标 TCP 端口
+}
+
+message WGDiagnoseResult {
+  string kind = 1;
+  bool ok = 2;
+  string error = 3;
+  uint32 rtt_ms = 4;                // kind=ping/port
+  string next_hop_virtual_ip = 5;   // kind=path:本机视角下一跳(目标落在哪个 peer 的 AllowedIPs)
+  string next_hop_agent_id = 6;    // kind=path
+}
+
+message WGDiagnoseResponse {
+  repeated WGDiagnoseResult results = 1; // 每 kind 一条
 }
 
 message Network {
@@ -80,6 +171,10 @@ message Network {
   string name = 4;
   string cidr = 5;
   AclConfig acl = 6;
+  // routing_policy_override 是 Network 级选路参数覆盖的 JSON 字符串透传
+  // （对应 models.RoutingPolicyParams），避免 proto 结构与 Go 结构双维护。
+  string routing_policy_override = 7;
+  string uuid = 8;
 }
 
 message AclConfig {
@@ -103,8 +198,10 @@ message WGPeerRuntimeInfo {
   uint32 persistent_keepalive_interval = 8;
   uint64 last_handshake_time_nsec = 9;
   uint64 last_handshake_time_sec = 10;
-  string client_id = 11;
+  string agent_id = 11;
   string endpoint = 12;
+  string active_transport = 13; // "udp" | "ws"，空=未知
+  string display_name = 14;
 
   map<string, string> extra = 100;
 }
@@ -115,13 +212,38 @@ message WGDeviceRuntimeInfo {
   repeated WGPeerRuntimeInfo peers = 3;
   uint32 protocol_version = 4;
   int32 errno = 5;
-  string client_id = 6;
+  string agent_id = 6;
   map<uint32, uint32> ping_map = 7; // to peer endpoint ping
   string interface_name = 8;
   map<string, uint32> virt_addr_ping_map = 9; // to peer virtual address ping
   map<string, uint32> peer_virt_addr_map = 10; // to peer virtual address map
   map<string, WireGuardPeerConfig> peer_config_map = 11; // to peer config map
   string virtual_ip = 12; // 节点虚拟 IP
+  optional bool relay_capable = 13;          // IPv4 接口级转发已开启；absent=旧版本未上报
+  string relay_incapable_reason = 14;
+  map<string, TransportStats> transport_stats = 15; // key: "udp"/"ws"
+  string display_name = 16;
 
   map<string, string> extra = 100;
+}
+
+message TransportStats {
+  uint64 tx_packets = 1;
+  uint64 tx_bytes = 2;
+  uint64 tx_errors = 3;
+  uint64 rx_packets = 4;
+  uint64 rx_bytes = 5;
+  uint64 rx_blocked_nanos = 6;
+  uint64 reconnects = 7;
+  uint64 dial_failures = 8;
+  uint32 active_conns = 9;
+  uint32 active_peer_pools = 10;
+  uint32 priority_conns = 11;
+  uint32 data_conns = 12;
+  uint64 queued_bytes = 13;
+  uint64 queue_dropped_packets = 14;
+  uint64 queue_dropped_bytes = 15;
+  uint64 auth_failures = 16;
+  uint64 session_replacements = 17;
+  uint64 lane_reconnects = 18;
 }

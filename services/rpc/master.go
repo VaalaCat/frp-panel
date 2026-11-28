@@ -6,172 +6,109 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/VaalaCat/frp-panel/conf"
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/pb"
-	"github.com/VaalaCat/frp-panel/services/app"
-	"github.com/VaalaCat/frp-panel/utils"
-	"github.com/VaalaCat/frp-panel/utils/logger"
-	"github.com/VaalaCat/frp-panel/utils/wsgrpc"
+	"github.com/VaalaCat/wsgrpc"
 	"github.com/imroc/req/v3"
-	"github.com/samber/lo"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/protobuf/proto"
 )
 
-type masterClient struct {
-	cli         pb.MasterClient
-	inited      bool
-	appInstance app.Application
+// MasterClient 持有到 Master 的连接，由创建它的运行入口负责关闭。
+type MasterClient struct {
+	conn *grpc.ClientConn
+	cli  pb.MasterClient
 }
 
-func (m *masterClient) Call() pb.MasterClient {
-	if !m.inited {
-		m.cli = newMasterCli(m.appInstance)
-		m.inited = true
-	}
+func (m *MasterClient) Call() pb.MasterClient {
 	return m.cli
 }
 
-func NewMasterCli(appInstance app.Application) *masterClient {
-	logger.Logger(context.Background()).Debugf("creating new master client")
-	return &masterClient{
-		inited:      false,
-		appInstance: appInstance,
-	}
-}
-
-func newMasterCli(appInstance app.Application) pb.MasterClient {
-	connInfo := conf.GetRPCConnInfo(appInstance.GetConfig())
-	ctx := context.Background()
-
-	opt := []grpc.DialOption{}
-
-	switch connInfo.Scheme {
+// NewMasterCli 使用入口选定的地址和凭据构造连接；Call 可直接用于并发调用。
+func NewMasterCli(info conf.ConnInfo, cred credentials.TransportCredentials, tlsInsecureSkipVerify bool) (*MasterClient, error) {
+	var opts []grpc.DialOption
+	target := info.Host
+	switch info.Scheme {
 	case conf.GRPC:
-		if appInstance.GetConfig().Client.TLSRpc {
-			logger.Logger(ctx).Infof("use tls rpc")
-			opt = append(opt, grpc.WithTransportCredentials(appInstance.GetRPCCred()))
-		} else {
-			logger.Logger(ctx).Infof("use insecure rpc")
-			opt = append(opt, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if cred == nil {
+			cred = insecure.NewCredentials()
 		}
+		opts = append(opts, grpc.WithTransportCredentials(cred))
 	case conf.WS, conf.WSS:
-		logger.Logger(ctx).Infof("use ws/wss rpc")
-
-		wsURL := fmt.Sprintf("%s://%s/wsgrpc", connInfo.Scheme, connInfo.Host)
-		header := http.Header{}
-		wsDialer := wsgrpc.WebsocketDialer(wsURL,
-			header,
-			appInstance.GetConfig().Client.TLSInsecureSkipVerify,
-			logger.Logger(ctx),
-		)
-		opt = append(opt, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithContextDialer(wsDialer))
+		path := info.Path
+		if path == "" || path == "/" {
+			path = defs.DefaultRPCWSPath
+		}
+		wsURL := fmt.Sprintf("%s://%s%s", info.Scheme, info.Host, path)
+		dialer := wsgrpc.WebsocketDialer(wsURL, http.Header{}, tlsInsecureSkipVerify)
+		opts = append(opts, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithContextDialer(dialer))
+		target = "passthrough:///" + target
+	default:
+		return nil, fmt.Errorf("unsupported RPC scheme")
 	}
-
-	logger.Logger(ctx).Debugf("creating new grpc client to [%s]", utils.MarshalForJson(connInfo))
-	conn, err := grpc.NewClient(connInfo.Host, opt...)
-
+	conn, err := grpc.NewClient(target, opts...)
 	if err != nil {
-		logger.Logger(ctx).Fatalf("did not connect: %v", err)
+		return nil, fmt.Errorf("create master RPC client: %w", err)
 	}
-
-	logger.Logger(ctx).Debugf("grpc client created")
-
-	return pb.NewMasterClient(conn)
+	return &MasterClient{conn: conn, cli: pb.NewMasterClient(conn)}, nil
 }
 
-func httpCli() *req.Client {
-	c := req.C()
-	c.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
-	return c
+// Close 在控制处理函数不再使用连接后关闭底层连接。
+func (m *MasterClient) Close() error {
+	if m.conn != nil {
+		return m.conn.Close()
+	}
+	return nil
 }
 
-func GetClientCert(appInstance app.Application, clientID, clientSecret string, clientType pb.ClientType) []byte {
-	apiEndpoint := conf.GetAPIURL(appInstance.GetConfig())
-	c := httpCli()
-
-	rawReq, err := proto.Marshal(&pb.GetClientCertRequest{
-		ClientId:     clientID,
-		ClientSecret: clientSecret,
-		ClientType:   clientType,
-	})
+func GetAgentCert(ctx context.Context, cfg conf.Config) ([]byte, error) {
+	data, err := proto.Marshal(&pb.GetAgentCertRequest{AgentId: cfg.Agent.ID, Secret: cfg.Agent.Secret})
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	r, err := c.R().SetHeader("Content-Type", "application/x-protobuf").
-		SetBodyBytes(rawReq).Post(apiEndpoint + "/api/v1/auth/cert")
+	client := req.C().SetTimeout(30 * time.Second)
+	client.SetTLSClientConfig(&tls.Config{InsecureSkipVerify: cfg.Agent.TLSInsecureSkipVerify, MinVersion: tls.VersionTLS12})
+	result, err := client.R().SetContext(ctx).SetHeader("Content-Type", "application/x-protobuf").SetBodyBytes(data).Post(strings.TrimRight(cfg.Agent.APIURL, "/") + "/api/v2/agent/cert")
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("fetch agent certificate: %w", err)
 	}
-
-	resp := &pb.GetClientCertResponse{}
-	err = proto.Unmarshal(r.Bytes(), resp)
-	if err != nil {
-		return nil
+	response := &pb.GetAgentCertResponse{}
+	if result.StatusCode != http.StatusOK || proto.Unmarshal(result.Bytes(), response) != nil || response.GetStatus().GetCode() != pb.RespCode_RESP_CODE_SUCCESS || len(response.GetCert()) == 0 {
+		return nil, fmt.Errorf("master rejected agent certificate request")
 	}
-	return resp.Cert
+	return response.GetCert(), nil
 }
 
-func InitClient(cfg conf.Config, clientID, joinToken string, ephemeral *bool) (*pb.InitClientResponse, error) {
-	apiEndpoint := conf.GetAPIURL(cfg)
-
-	c := httpCli()
-
-	if ephemeral == nil {
-		ephemeral = lo.ToPtr(true) // default to ephemeral
-	}
-
-	rawReq, err := proto.Marshal(&pb.InitClientRequest{
-		ClientId:  &clientID,
-		Ephemeral: ephemeral,
-	})
+// CreateAgent 只发出一次创建请求，错误不会暴露响应正文或加入凭据。
+func CreateAgent(ctx context.Context, cfg conf.AgentConfig, token, name string) (*pb.CreateAgentResponse, error) {
+	raw, err := proto.Marshal(&pb.CreateAgentRequest{Name: name, Ephemeral: cfg.Ephemeral})
 	if err != nil {
 		return nil, err
 	}
-
-	r, err := c.R().SetHeader("Content-Type", "application/x-protobuf").
-		SetHeader(defs.AuthorizationKey, joinToken).
-		SetBodyBytes(rawReq).Post(apiEndpoint + "/api/v1/client/init")
+	client := req.C().SetTimeout(30 * time.Second).SetRedirectPolicy(req.NoRedirectPolicy())
+	client.SetTLSClientConfig(&tls.Config{InsecureSkipVerify: cfg.TLSInsecureSkipVerify, MinVersion: tls.VersionTLS12})
+	result, err := client.R().SetContext(ctx).SetRetryCount(0).
+		SetHeader("Content-Type", "application/x-protobuf").SetHeader(defs.AuthorizationKey, token).
+		SetBodyBytes(raw).Post(strings.TrimRight(cfg.APIURL, "/") + "/api/v2/agent/create")
 	if err != nil {
-		return nil, err
+		if ctx.Err() != nil {
+			return nil, fmt.Errorf("create agent request canceled; result unknown: %w", ctx.Err())
+		}
+		return nil, errors.New("create agent request failed; result unknown")
 	}
-
-	resp := &pb.InitClientResponse{}
-	err = proto.Unmarshal(r.Bytes(), resp)
-	if err != nil {
-		return nil, err
+	response := &pb.CreateAgentResponse{}
+	if result.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("create agent rejected: HTTP %d", result.StatusCode)
 	}
-	return resp, nil
-}
-
-func GetClient(cfg conf.Config, clientID, joinToken string) (*pb.GetClientResponse, error) {
-	apiEndpoint := conf.GetAPIURL(cfg)
-	c := httpCli()
-
-	rawReq, err := proto.Marshal(&pb.GetClientRequest{
-		ClientId: &clientID,
-	})
-	if err != nil {
-		return nil, err
+	if proto.Unmarshal(result.Bytes(), response) != nil || response.GetStatus() == nil ||
+		response.GetStatus().GetCode() != pb.RespCode_RESP_CODE_SUCCESS || response.GetAgent().GetAgentId() == "" || response.GetSecret() == "" {
+		return nil, errors.New("invalid create agent response")
 	}
-
-	r, err := c.R().SetHeader("Content-Type", "application/x-protobuf").
-		SetHeader(defs.AuthorizationKey, joinToken).
-		SetBodyBytes(rawReq).Post(apiEndpoint + "/api/v1/client/get")
-	if err != nil {
-		return nil, err
-	}
-
-	resp := &pb.GetClientResponse{}
-	err = proto.Unmarshal(r.Bytes(), resp)
-	if err != nil {
-		return nil, err
-	}
-	if resp.GetStatus().GetCode() != pb.RespCode_RESP_CODE_SUCCESS {
-		return nil, errors.New(resp.GetStatus().GetMessage())
-	}
-	return resp, nil
+	return response, nil
 }

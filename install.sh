@@ -6,7 +6,8 @@ ARCH=$(uname -m)
 # --- Argument Parsing ---
 custom_proxy=""
 frp_panel_args=() # Use an array to hold arguments for frp-panel
-version="latest"
+# 此脚本只安装 v1；latest 发布 v2 后不能再用，默认固定为最后一个 v1 版本
+version="v0.1.37"
 
 # Parse arguments
 while [[ "$#" -gt 0 ]]; do
@@ -125,7 +126,8 @@ find_frpp_executable() {
 }
 
 # --- Install or Update frp-panel ---
-if systemctl list-units --type=service | grep -q frpp; then
+# 只认 v1 的 frpp.service，不把 v2 的 frpp-agent-v02、frpp-master-v02 当成已安装
+if systemctl list-units --type=service | grep -qw 'frpp\.service'; then
     echo "frpp 服务存在，进行更新"
     executable_path=$(find_frpp_executable)
     if [ -z "$executable_path" ]; then

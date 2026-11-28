@@ -1,0 +1,607 @@
+@import "tailwindcss" source(".");
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/noto-serif";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+.runtime-flow {
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-selected: var(--foreground);
+  --xy-edge-stroke-width: 1.25;
+}
+
+.runtime-flow .react-flow__pane {
+  cursor: default;
+  touch-action: auto;
+}
+.geo-topology-canvas .react-flow__pane:not(.dragging) {
+  cursor: default;
+}
+.geo-topology-canvas .react-flow__node:not(.dragging) {
+  cursor: pointer;
+}
+.geo-topology-canvas .react-flow__edge-interaction {
+  cursor: pointer;
+}
+.geo-topology-canvas .react-flow__pane.dragging,
+.geo-topology-canvas .react-flow__node.dragging {
+  cursor: grabbing;
+}
+.geo-topology-overview .react-flow__pane {
+  touch-action: pan-y;
+}
+.runtime-flow-port {
+  fill: var(--background);
+  stroke: var(--muted-foreground);
+  stroke-width: 1.25;
+  pointer-events: none;
+}
+.runtime-flow-edge[data-emphasis="related"] .react-flow__edge-path,
+.runtime-flow-edge[data-emphasis="related"] .runtime-flow-port {
+  stroke: var(--foreground);
+}
+.runtime-flow-edge[data-emphasis="dimmed"] {
+  opacity: 0.25;
+}
+[data-graph-host] {
+  --link-interaction-color: currentColor;
+}
+.runtime-graph {
+  container-type: inline-size;
+}
+.runtime-graph-workbench {
+  display: grid;
+  min-width: 0;
+}
+.runtime-graph-inspector {
+  border-top: 1px solid var(--border);
+  padding: 12px;
+}
+.runtime-graph-inspector [data-graph-host] {
+  background: transparent;
+  color: var(--foreground);
+  padding-inline: 0;
+}
+.runtime-graph-inspector [data-graph-row] {
+  padding-inline: 0;
+}
+@container (min-width: 1050px) {
+  .runtime-graph[data-view="relations"] .runtime-graph-workbench {
+    grid-template-columns: minmax(0, 1fr) 252px;
+  }
+  .runtime-graph[data-view="relations"] .runtime-graph-inspector {
+    border-top: 0;
+    border-left: 1px solid var(--border);
+    padding: 16px;
+  }
+  .runtime-graph[data-view="flow"] .runtime-graph-inspector {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    column-gap: 24px;
+  }
+  .runtime-graph[data-view="flow"] .runtime-graph-inspector > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.147 0.004 49.25);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.147 0.004 49.25);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.147 0.004 49.25);
+  --primary: oklch(0.216 0.006 56.043);
+  --primary-foreground: oklch(0.985 0.001 106.423);
+  --secondary: oklch(0.97 0.001 106.424);
+  --secondary-foreground: oklch(0.216 0.006 56.043);
+  --muted: oklch(0.97 0.001 106.424);
+  --muted-foreground: oklch(0.52 0.013 58.071);
+  --accent: oklch(0.97 0.001 106.424);
+  --accent-foreground: oklch(0.216 0.006 56.043);
+  --destructive: oklch(0.54 0.22 27.325);
+  --success: oklch(0.5 0.14 150);
+  --warning: oklch(0.5 0.115 80);
+  --info: oklch(0.48 0.17 260);
+  --ansi-magenta: oklch(0.5 0.16 320);
+  --ansi-cyan: oklch(0.48 0.085 210);
+  --status-success-inverse: oklch(0.75 0.15 150);
+  --status-warning-inverse: oklch(0.8 0.14 80);
+  --status-destructive-inverse: oklch(0.704 0.191 22.216);
+  --status-neutral-inverse: oklch(0.709 0.01 56.259);
+  --border: oklch(0.923 0.003 48.717);
+  --input: oklch(0.923 0.003 48.717);
+  --ring: oklch(0.709 0.01 56.259);
+  --chart-1: oklch(0.869 0.005 56.366);
+  --chart-2: oklch(0.553 0.013 58.071);
+  --chart-3: oklch(0.444 0.011 73.639);
+  --chart-4: oklch(0.374 0.01 67.558);
+  --chart-5: oklch(0.268 0.007 34.298);
+  --radius: 0rem;
+  --sidebar: oklch(0.985 0.001 106.423);
+  --sidebar-foreground: oklch(0.147 0.004 49.25);
+  --sidebar-primary: oklch(0.216 0.006 56.043);
+  --sidebar-primary-foreground: oklch(0.985 0.001 106.423);
+  --sidebar-accent: oklch(0.97 0.001 106.424);
+  --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
+  --sidebar-border: oklch(0.923 0.003 48.717);
+  --sidebar-ring: oklch(0.709 0.01 56.259);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.147 0.004 49.25);
+  --foreground: oklch(0.985 0.001 106.423);
+  --card: oklch(0.216 0.006 56.043);
+  --card-foreground: oklch(0.985 0.001 106.423);
+  --popover: oklch(0.216 0.006 56.043);
+  --popover-foreground: oklch(0.985 0.001 106.423);
+  --primary: oklch(0.923 0.003 48.717);
+  --primary-foreground: oklch(0.216 0.006 56.043);
+  --secondary: oklch(0.268 0.007 34.298);
+  --secondary-foreground: oklch(0.985 0.001 106.423);
+  --muted: oklch(0.268 0.007 34.298);
+  --muted-foreground: oklch(0.709 0.01 56.259);
+  --accent: oklch(0.268 0.007 34.298);
+  --accent-foreground: oklch(0.985 0.001 106.423);
+  --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.75 0.15 150);
+  --warning: oklch(0.8 0.14 80);
+  --info: oklch(0.75 0.13 260);
+  --ansi-magenta: oklch(0.78 0.14 320);
+  --ansi-cyan: oklch(0.78 0.11 210);
+  --status-success-inverse: oklch(0.44 0.12 150);
+  --status-warning-inverse: oklch(0.44 0.095 80);
+  --status-destructive-inverse: oklch(0.5 0.18 27.325);
+  --status-neutral-inverse: oklch(0.48 0.013 58.071);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.553 0.013 58.071);
+  --chart-1: oklch(0.869 0.005 56.366);
+  --chart-2: oklch(0.553 0.013 58.071);
+  --chart-3: oklch(0.444 0.011 73.639);
+  --chart-4: oklch(0.374 0.01 67.558);
+  --chart-5: oklch(0.268 0.007 34.298);
+  --sidebar: oklch(0.216 0.006 56.043);
+  --sidebar-foreground: oklch(0.985 0.001 106.423);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0.001 106.423);
+  --sidebar-accent: oklch(0.268 0.007 34.298);
+  --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.553 0.013 58.071);
+}
+
+@theme inline {
+  --font-mono: "JetBrains Mono Variable", monospace;
+  --font-serif: "Noto Serif Variable", serif;
+  --font-heading: var(--appearance-heading);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-serif;
+    /* 纵向滚动条出现、消失时不挤动布局（例如选中拓扑节点后页面变长，画布宽度不变）。 */
+    scrollbar-gutter: stable;
+  }
+}
+:root {
+  --appearance-body: "Noto Serif Variable", serif;
+  --appearance-heading: "JetBrains Mono Variable", monospace;
+}
+:root[data-body-font="jetbrains-mono"] {
+  --appearance-body: "JetBrains Mono Variable", monospace;
+}
+:root[data-body-font="system"] {
+  --appearance-body: system-ui, sans-serif;
+}
+:root[data-heading-font="noto-serif"] {
+  --appearance-heading: "Noto Serif Variable", serif;
+}
+:root[data-heading-font="system"] {
+  --appearance-heading: system-ui, sans-serif;
+}
+:root[data-radius="small"] {
+  --radius: 0.25rem;
+}
+:root[data-radius="large"] {
+  --radius: 1rem;
+}
+@layer base {
+  body {
+    font-family: var(--appearance-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 {
+    @apply text-title;
+  }
+  h2,
+  h3 {
+    @apply text-section;
+  }
+}
+
+/* 蓝色沿用 shadcn 的语义变量，组件无需感知主题。 */
+:root[data-theme="blue"] {
+  --primary: oklch(0.488 0.243 264.376);
+  --primary-foreground: oklch(0.97 0.014 254.604);
+  --ring: oklch(0.623 0.214 259.815);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+  --status-success-inverse: oklch(0.9 0.12 150);
+  --status-warning-inverse: oklch(0.9 0.13 80);
+  --status-destructive-inverse: oklch(0.9 0.06 27.325);
+  --status-neutral-inverse: oklch(0.96 0.01 56.259);
+}
+:root.dark[data-theme="blue"] {
+  --primary: oklch(0.707 0.165 254.624);
+  --primary-foreground: oklch(0.282 0.091 267.935);
+  --ring: oklch(0.488 0.243 264.376);
+  --status-success-inverse: oklch(0.32 0.07 150);
+  --status-warning-inverse: oklch(0.32 0.065 80);
+  --status-destructive-inverse: oklch(0.32 0.11 27.325);
+  --status-neutral-inverse: oklch(0.34 0.01 56.259);
+}
+
+/* 业务只选择文字角色和语义颜色，具体尺度在这里统一维护。 */
+@utility text-body {
+  font-family: var(--appearance-body);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+@utility text-ui {
+  font-family: var(--appearance-body);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+@utility text-terminal {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: normal;
+  font-weight: 400;
+}
+@utility text-table {
+  @apply text-ui;
+  line-height: 1.25rem;
+}
+@utility text-link {
+  @apply underline decoration-solid decoration-1 underline-offset-2;
+  @variant hover {
+    color: var(--link-interaction-color, var(--primary));
+  }
+  @variant focus-visible {
+    color: var(--link-interaction-color, var(--primary));
+  }
+}
+@utility text-help {
+  @apply text-link decoration-dotted;
+}
+@utility text-title {
+  font-family: var(--appearance-heading);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+@utility text-section {
+  @apply text-title;
+  font-size: 0.875rem;
+}
+@utility text-metric {
+  font-family: var(--appearance-body);
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+@utility color-default {
+  color: inherit;
+}
+@utility color-muted {
+  color: var(--muted-foreground);
+}
+@utility color-primary {
+  color: var(--primary);
+}
+@utility color-destructive {
+  color: var(--destructive);
+}
+@utility color-success {
+  color: var(--success);
+}
+@utility color-warning {
+  color: var(--warning);
+}
+
+/* 状态只选语义色，徽标、文字和状态点共用主题与对比度。 */
+[data-status-tone="success"] {
+  --status-color: var(--status-success, var(--success));
+}
+[data-status-tone="warning"] {
+  --status-color: var(--status-warning, var(--warning));
+}
+[data-status-tone="destructive"] {
+  --status-color: var(--status-destructive, var(--destructive));
+}
+[data-status-tone="neutral"] {
+  --status-color: var(--status-neutral, var(--muted-foreground));
+}
+[data-status-tone] {
+  color: var(--status-color);
+}
+[data-slot="badge"][data-status-tone] {
+  border-color: transparent;
+  background: color-mix(in oklch, var(--status-color) 10%, transparent);
+}
+.runtime-graph [data-graph-host] {
+  --status-success: var(--status-success-inverse);
+  --status-warning: var(--status-warning-inverse);
+  --status-destructive: var(--status-destructive-inverse);
+  --status-neutral: var(--status-neutral-inverse);
+}
+.runtime-graph-inspector [data-graph-host] {
+  --status-success: var(--success);
+  --status-warning: var(--warning);
+  --status-destructive: var(--destructive);
+  --status-neutral: var(--muted-foreground);
+}
+
+/* ANSI 基础色随主题变化；扩展颜色由解析器保留原始 RGB。 */
+.log-ansi {
+  font: inherit;
+}
+.log-ansi .ansi-red-fg,
+.log-ansi .ansi-bright-red-fg {
+  color: var(--destructive);
+}
+.log-ansi .ansi-green-fg,
+.log-ansi .ansi-bright-green-fg {
+  color: var(--success);
+}
+.log-ansi .ansi-yellow-fg,
+.log-ansi .ansi-bright-yellow-fg {
+  color: var(--warning);
+}
+.log-ansi .ansi-blue-fg,
+.log-ansi .ansi-bright-blue-fg {
+  color: var(--info);
+}
+.log-ansi .ansi-magenta-fg,
+.log-ansi .ansi-bright-magenta-fg {
+  color: var(--ansi-magenta);
+}
+.log-ansi .ansi-cyan-fg,
+.log-ansi .ansi-bright-cyan-fg {
+  color: var(--ansi-cyan);
+}
+.log-ansi .ansi-black-fg,
+.log-ansi .ansi-white-fg,
+.log-ansi .ansi-bright-white-fg {
+  color: var(--foreground);
+}
+.log-ansi .ansi-bright-black-fg {
+  color: var(--muted-foreground);
+}
+.log-ansi .ansi-bold {
+  font-weight: 700;
+}
+.log-ansi .ansi-dim {
+  opacity: 0.65;
+}
+.log-ansi .ansi-italic {
+  font-style: italic;
+}
+.log-ansi .ansi-underline {
+  text-decoration: underline;
+}
+.log-ansi .ansi-strikethrough {
+  text-decoration: line-through;
+}
+.log-ansi .ansi-hidden {
+  visibility: hidden;
+}
+@layer base {
+  body {
+    @apply text-body;
+  }
+}
+
+/* 显式文字角色优先于官方组件的默认字号和行高，包括紧凑卡片。 */
+[data-slot].text-title {
+  @apply text-title;
+}
+[data-slot].text-section {
+  @apply text-section;
+}
+[data-slot].text-body {
+  @apply text-body;
+}
+[data-slot].text-ui {
+  @apply text-ui;
+}
+[data-slot].text-table {
+  @apply text-table;
+}
+
+/* 字段值统一使用常规字重，避免选择器和单位继承按钮或附加区域的中等字重。
+   按元素和语义角色匹配，兼容 Tooltip 组合时覆盖 data-slot 的输入控件。 */
+input,
+textarea,
+[role="combobox"],
+[data-slot="input-group-addon"] {
+  font-weight: 400;
+}
+
+/* 展开状态只由箭头表示，标题背景与分节保持一致。 */
+.configuration-trigger[aria-expanded="true"] {
+  background-color: transparent;
+}
+
+[data-field-error="true"] {
+  border-color: var(--destructive);
+}
+
+/* 单层选择器与组合输入框共用文字起点、尾部图标轴线。
+   选择器自身带 1px 边框，右侧内边距补偿这层边框。 */
+[data-slot="select-trigger"] {
+  padding-right: calc(0.5rem - 1px);
+}
+
+/* 尾部图标按钮贴合输入内边缘，焦点描边保留在按钮内。 */
+[data-slot="input-group-addon"][data-align="inline-end"]:has(
+    > :is([data-size="icon-xs"], [data-size="icon-sm"])
+  ) {
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+}
+[data-slot="input-group-addon"][data-align="inline-end"]
+  > :is([data-size="icon-xs"], [data-size="icon-sm"]) {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1;
+  --tw-ring-inset: inset;
+}
+
+[data-slot="field-group"]:has(> .configuration-section) {
+  gap: 1rem;
+}
+
+[data-slot="switch"],
+[data-slot="switch-thumb"] {
+  border-radius: var(--radius);
+}
+
+.data-table td {
+  white-space: nowrap;
+}
+.data-table td .wrap-anywhere {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.data-table td .text-ui {
+  @apply text-table;
+}
+.data-table td .flex-wrap {
+  flex-wrap: nowrap;
+}
+.data-table td :is(button, [role="button"], [data-slot="button"]) {
+  height: 1.25rem;
+  vertical-align: top;
+}
+.data-table [data-slot="badge"] {
+  @apply text-table;
+}
+
+.worker-editor {
+  height: 68dvh;
+}
+
+.worker-editor-toolbar {
+  height: 40px;
+  box-shadow: inset 0 -1px var(--border);
+}
+
+.worker-editor-input[data-slot="textarea"],
+.worker-editor-highlight {
+  field-sizing: fixed;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 400;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  letter-spacing: normal;
+  font-variant-ligatures: none;
+  transition: none;
+}
+
+.worker-editor-highlight {
+  pointer-events: none;
+}
+
+.worker-editor-plain[data-highlighted="false"] .worker-editor-highlight,
+.worker-editor-plain[data-composing="true"] .worker-editor-highlight {
+  visibility: hidden;
+}
+
+.worker-editor-plain[data-highlighted="true"][data-composing="false"]
+  .worker-editor-input {
+  color: transparent;
+  caret-color: var(--foreground);
+}
+
+.worker-editor-input::selection {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.worker-editor-fullscreen[data-slot="dialog-content"] {
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 100dvw;
+  max-width: none;
+  height: 100dvh;
+  padding: 0;
+  gap: 0;
+  translate: none;
+  animation: none;
+  overflow: hidden;
+}
+
+.worker-editor-fullscreen > div {
+  width: 100%;
+}

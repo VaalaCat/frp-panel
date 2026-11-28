@@ -12,6 +12,8 @@ import (
 )
 
 func InitAuth(appInstance app.Application) {
+	cache.FRPAuthMu.Lock()
+	defer cache.FRPAuthMu.Unlock()
 	appCtx := app.NewContext(context.Background(), appInstance)
 	logger.Logger(appCtx).Info("start to init frp user auth token")
 
@@ -21,7 +23,9 @@ func InitAuth(appInstance app.Application) {
 	}
 
 	lo.ForEach(u, func(user *models.UserEntity, _ int) {
-		cache.Get().Set([]byte(user.GetUserName()), []byte(user.GetToken()), 0)
+		if user.Valid() && user.GetToken() != "" {
+			cache.Get().Set([]byte(user.GetUserName()), []byte(user.GetToken()), 0)
+		}
 	})
 
 	logger.Logger(appCtx).Infof("init frp user auth token success, count: %d", len(u))

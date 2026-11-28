@@ -90,7 +90,7 @@ func JWTAuth(appInstance app.Application) func(c *gin.Context) {
 			c.Next()
 			return
 		} else {
-			logger.Logger(c).WithError(err).Errorf("jwt middleware parse token error, token: [%s]", tokenStr)
+			logger.Logger(c).WithError(err).Errorf("jwt middleware parse token error")
 		}
 	}
 }

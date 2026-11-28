@@ -1,89 +1,99 @@
 package logger
 
 import (
-	"bufio"
-	"fmt"
-	"io"
-	"os"
-	"runtime/debug"
+	"context"
 	"sync"
+	"sync/atomic"
 
-	"github.com/samber/lo"
 	"github.com/sirupsen/logrus"
 )
 
 type StreamLogHook struct {
-	ch            chan string
-	handler       func(msg string)
-	stopFunc      func()
-	streamEnabled bool
-	stdio         io.Writer
-	lock          *sync.Mutex
-	pkgs          map[string]bool // 只传输指定包的日志
+	logs        chan string
+	done        chan struct{}
+	closeOnce   sync.Once
+	send        func(string) error
+	closeStream func()
+	pkgs        map[string]bool
+	queuedBytes atomic.Int64
 }
 
-func NewStreamLogHook(handler func(msg string), stopFunc func(), pkgs ...string) *StreamLogHook {
-	pkgs = lo.FilterMap(pkgs, func(v string, _ int) (string, bool) { return v, len(v) > 0 })
-	return &StreamLogHook{
-		ch:            make(chan string, 4096),
-		handler:       handler,
-		streamEnabled: true,
-		stdio:         bufio.NewWriter(os.Stdout),
-		stopFunc:      stopFunc,
-		lock:          &sync.Mutex{},
-		pkgs:          lo.SliceToMap(pkgs, func(v string) (string, bool) { return v, true }),
+func NewStreamLogHook(send func(string) error, closeStream func(), pkgs ...string) *StreamLogHook {
+	filter := make(map[string]bool, len(pkgs))
+	for _, pkg := range pkgs {
+		if pkg != "" {
+			filter[pkg] = true
+		}
 	}
+	return &StreamLogHook{logs: make(chan string, 4096), done: make(chan struct{}), send: send, closeStream: closeStream, pkgs: filter}
 }
 
 func (s *StreamLogHook) Fire(entry *logrus.Entry) error {
-	if !s.streamEnabled {
+	select {
+	case <-s.done:
 		return nil
+	default:
 	}
-
-	// 有过滤时需要过滤
 	if len(s.pkgs) > 0 {
-		pkgName, ok := entry.Data["pkg"].(string)
-		if !ok {
-			return nil
-		}
-		if _, ok := s.pkgs[pkgName]; !ok {
+		pkg, _ := entry.Data["pkg"].(string)
+		if !s.pkgs[pkg] {
 			return nil
 		}
 	}
-
-	str, _ := entry.String()
-	s.ch <- str
+	line, err := entry.String()
+	if err != nil {
+		return err
+	}
+	s.Enqueue(line)
 	return nil
+}
+
+// Enqueue 只入有界队列；慢订阅关闭自身，由查看者从本地历史补读。
+func (s *StreamLogHook) Enqueue(line string) bool {
+	if s.queuedBytes.Add(int64(len(line))) > 8<<20 {
+		s.queuedBytes.Add(-int64(len(line)))
+		_ = s.Close()
+		return false
+	}
+	select {
+	case <-s.done:
+		s.queuedBytes.Add(-int64(len(line)))
+		return false
+	case s.logs <- line:
+		return true
+	default:
+		s.queuedBytes.Add(-int64(len(line)))
+		_ = s.Close()
+		return false
+	}
 }
 
 func (s *StreamLogHook) Close() error {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-
-	s.streamEnabled = false
-	close(s.ch)
-	s.stopFunc()
+	s.closeOnce.Do(func() { close(s.done); s.closeStream() })
 	return nil
 }
 
-func (s *StreamLogHook) Send() {
-	defer func() {
-		if err := recover(); err != nil {
-			fmt.Printf("\n--------------------\ncatch panic !!! \nhandle server message error: %v, stack: %s\n--------------------\n", err, debug.Stack())
-		}
-	}()
+func (s *StreamLogHook) Send(ctx context.Context) error {
+	defer s.Close()
 	for {
-		if !s.streamEnabled {
-			return
+		select {
+		case <-s.done:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
 		}
-		msg, ok := <-s.ch
-		if !ok {
-			return
+		select {
+		case <-s.done:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		case line := <-s.logs:
+			s.queuedBytes.Add(-int64(len(line)))
+			if err := s.send(line); err != nil {
+				return err
+			}
 		}
-		s.handler(msg)
 	}
 }
-
-func (s *StreamLogHook) Levels() []logrus.Level {
-	return logrus.AllLevels
-}
+func (s *StreamLogHook) Levels() []logrus.Level { return logrus.AllLevels }

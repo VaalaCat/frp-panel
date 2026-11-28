@@ -5,7 +5,6 @@ import (
 	"sync"
 
 	"github.com/VaalaCat/frp-panel/conf"
-	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/casbin/casbin/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
@@ -13,28 +12,40 @@ import (
 )
 
 type Application interface {
+	GetGeoIPResolver() GeoIPResolver
+	SetGeoIPResolver(r GeoIPResolver)
+	GetAgentMetricsCache() AgentMetricsCache
+	SetAgentMetricsCache(AgentMetricsCache)
+	GetFRPClientRuntimeCache() FRPClientRuntimeCache
+	SetFRPClientRuntimeCache(FRPClientRuntimeCache)
+	GetFRPServerRuntimeCache() FRPServerRuntimeCache
+	SetFRPServerRuntimeCache(FRPServerRuntimeCache)
+	GetWorkerRuntimeCache() WorkerRuntimeCache
+	SetWorkerRuntimeCache(WorkerRuntimeCache)
 	GetStreamLogHookMgr() StreamLogHookMgr
 	SetStreamLogHookMgr(StreamLogHookMgr)
 	GetShellPTYMgr() ShellPTYMgr
 	SetShellPTYMgr(ShellPTYMgr)
-	GetClientLogManager() ClientLogManager
-	SetClientLogManager(ClientLogManager)
+	GetTunnelMgr() TunnelMgr
+	SetTunnelMgr(TunnelMgr)
+	GetAgentLogManager() AgentLogManager
+	SetAgentLogManager(AgentLogManager)
 	GetDBManager() DBManager
 	SetDBManager(DBManager)
-	GetClientRecvMap() *sync.Map
-	SetClientRecvMap(*sync.Map)
-	GetClientsManager() ClientsManager
-	SetClientsManager(ClientsManager)
+	GetAgentRecvMap() *sync.Map
+	SetAgentRecvMap(*sync.Map)
+	GetControlConnections() ControlConnections
+	SetControlConnections(ControlConnections)
 	GetMasterCli() MasterClient
 	SetMasterCli(MasterClient)
-	GetClientRPCHandler() ClientRPCHandler
-	SetClientRPCHandler(ClientRPCHandler)
-	GetServerHandler() ServerHandler
-	SetServerHandler(ServerHandler)
-	GetClientController() ClientController
-	SetClientController(ClientController)
-	GetServerController() ServerController
-	SetServerController(ServerController)
+	GetAgentController() AgentController
+	SetAgentController(AgentController)
+	GetAgentRPCHandler() AgentRPCHandler
+	SetAgentRPCHandler(AgentRPCHandler)
+	GetFRPClientManager() FRPClientManager
+	SetFRPClientManager(FRPClientManager)
+	GetFRPServerManager() FRPServerManager
+	SetFRPServerManager(FRPServerManager)
 	GetConfig() conf.Config
 	SetConfig(conf.Config)
 	GetRPCCred() credentials.TransportCredentials
@@ -51,12 +62,12 @@ type Application interface {
 	SetWorkersManager(WorkersManager)
 	SetLogger(*logrus.Logger)
 	Logger(ctx context.Context) *logrus.Entry
-	GetClientBase() *pb.ClientBase
-	GetServerBase() *pb.ServerBase
 	GetWireGuardManager() WireGuardManager
 	SetWireGuardManager(WireGuardManager)
 	GetNetworkTopologyCache() NetworkTopologyCache
 	SetNetworkTopologyCache(NetworkTopologyCache)
+	GetRouteStateCache() RouteStateCache
+	SetRouteStateCache(RouteStateCache)
 }
 
 type Context struct {

@@ -81,12 +81,12 @@ func (w *wireGuard) applyPeerConfig() error {
 
 	log.Debugf("wgTypedPeerConfigs: %v", wgTypedPeerConfigs)
 
-	uapiConfigString := generateUAPIConfigString(w.ifce, w.ifce.GetParsedPrivKey(), wgTypedPeerConfigs, !w.running, false)
-
-	log.Debugf("uapiBuilder: %s", uapiConfigString)
-
-	log.Debugf("calling IpcSet...")
-	if err = w.wgDevice.IpcSet(uapiConfigString); err != nil {
+	if err = w.applyPeersWithWSTargets(wgTypedPeerConfigs, func() error {
+		uapiConfigString := generateUAPIConfigString(w.ifce, w.ifce.GetParsedPrivKey(), wgTypedPeerConfigs, !w.running, false)
+		log.Debugf("uapiBuilder: %s", uapiConfigString)
+		log.Debugf("calling IpcSet...")
+		return w.wgDevice.IpcSet(uapiConfigString)
+	}); err != nil {
 		return errors.Join(errors.New("IpcSet error"), err)
 	}
 	log.Debugf("IpcSet completed successfully")

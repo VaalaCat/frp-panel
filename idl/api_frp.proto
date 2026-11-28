@@ -1,0 +1,523 @@
+syntax = "proto3";
+package api_frp;
+
+import "common.proto";
+import "types_frp.proto";
+import "types_agent.proto";
+option go_package = "../pb";
+
+message CreateFRPClientRequest {
+  string name = 1;
+  optional string agent_id = 2;
+  bytes raw_config = 3;
+  types_frp.FRPConfigFormat config_format = 4;
+  types_frp.FRPDesiredState desired_state = 5;
+  types_frp.FRPConfigMode config_mode = 6;
+  bytes common_config_json = 7;
+  optional string frp_server_id = 8;
+  // 指定已登记网关的连接地址；省略时使用网关默认地址。
+  optional string server_connect_url = 9;
+}
+
+message CreateFRPClientResponse {
+  common.Status status = 1;
+  types_frp.FRPClientInfo client = 2;
+}
+
+message GetFRPClientRequest {
+  string frp_client_id = 1;
+}
+
+message GetFRPClientResponse {
+  common.Status status = 1;
+  types_frp.FRPClientInfo client = 2;
+}
+
+message FRPConfigValidationResult {
+  bool valid = 1;
+  bool agent_compatible = 2;
+  repeated string errors = 3;
+  repeated string warnings = 4;
+  repeated string blocking_errors = 5;
+}
+
+message ValidateFRPClientRawConfigRequest {
+  bytes raw_config = 1;
+}
+
+message ValidateFRPClientRawConfigResponse {
+  common.Status status = 1;
+  FRPConfigValidationResult result = 2;
+}
+
+message BuildFRPClientConfigRequest {
+  string frp_client_id = 1;
+}
+
+message BuildFRPClientConfigResponse {
+  common.Status status = 1;
+  bytes config = 2;
+  types_frp.FRPConfigFormat config_format = 3;
+}
+
+message ListFRPClientsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string keyword = 3;
+  repeated string agent_ids = 4;
+  repeated string frp_server_ids = 5;
+  optional common.ListSort sort = 6;
+}
+
+message ListFRPClientsResponse {
+  common.Status status = 1;
+  int64 total = 2;
+  repeated types_frp.FRPClientInfo clients = 3;
+  map<string, int64> service_counts = 4;
+}
+
+message UpdateFRPClientRequest {
+  string frp_client_id = 1;
+  int64 expected_version = 2;
+  optional string name = 3;
+  optional bytes raw_config = 4;
+  optional types_frp.FRPConfigFormat config_format = 5;
+  optional types_frp.FRPDesiredState desired_state = 6;
+  optional string agent_id = 7;
+  optional string frp_server_id = 8;
+  // 可单独更换当前网关的连接地址，与本次配置更新一起保存。
+  optional string server_connect_url = 9;
+}
+
+message UpdateFRPClientResponse {
+  common.Status status = 1;
+  types_frp.FRPClientInfo client = 2;
+}
+
+message DeleteFRPClientRequest {
+  string frp_client_id = 1;
+  int64 expected_version = 2;
+}
+
+message DeleteFRPClientResponse {
+  common.Status status = 1;
+}
+
+enum FRPRuntimeFreshness {
+  FRP_RUNTIME_FRESHNESS_UNKNOWN = 0;
+  FRP_RUNTIME_FRESHNESS_FRESH = 1;
+  FRP_RUNTIME_FRESHNESS_STALE = 2;
+}
+
+message GetFRPClientRuntimeRequest {
+  string frp_client_id = 1;
+}
+
+message GetFRPClientRuntimeResponse {
+  common.Status status = 1;
+  int64 target_version = 2;
+  types_frp.FRPClientRuntimeInfo runtime = 3;
+  types_agent.AgentConnectionInfo agent_connection = 4;
+  FRPRuntimeFreshness freshness = 5;
+  int64 received_at_ms = 6;
+}
+
+message CreateFRPServerRequest {
+  string name = 1;
+  optional string agent_id = 2;
+  bytes raw_config = 3;
+  types_frp.FRPConfigFormat config_format = 4;
+  types_frp.FRPDesiredState desired_state = 5;
+  types_frp.FRPConfigMode config_mode = 6;
+  bytes server_config_json = 7;
+  reserved 8;
+  reserved "connect_url";
+  bool platform_auth = 9;
+  repeated string connect_urls = 10;
+  repeated string access_hosts = 11;
+}
+
+message CreateFRPServerResponse {
+  common.Status status = 1;
+  types_frp.FRPServerInfo server = 2;
+}
+
+message GetFRPServerRequest {
+  string frp_server_id = 1;
+}
+
+message GetFRPServerResponse {
+  common.Status status = 1;
+  types_frp.FRPServerInfo server = 2;
+}
+
+message ValidateFRPServerRawConfigRequest {
+  bytes raw_config = 1;
+  types_frp.FRPConfigFormat config_format = 2;
+  types_frp.FRPConfigFormat target_format = 3;
+}
+
+message ValidateFRPServerRawConfigResponse {
+  common.Status status = 1;
+  FRPConfigValidationResult result = 2;
+  bytes server_config_json = 3;
+  bytes converted_raw_config = 4;
+  string conversion_error = 5;
+}
+
+message BuildFRPServerConfigRequest {
+  string frp_server_id = 1;
+}
+
+message BuildFRPServerConfigResponse {
+  common.Status status = 1;
+  bytes config = 2;
+  types_frp.FRPConfigFormat config_format = 3;
+}
+
+message ListFRPServersRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string keyword = 3;
+  repeated string agent_ids = 4;
+  optional bool external = 5;
+  optional common.ListSort sort = 6;
+}
+
+message ListFRPServersResponse {
+  common.Status status = 1;
+  int64 total = 2;
+  repeated types_frp.FRPServerInfo servers = 3;
+  map<string, int64> service_counts = 4;
+}
+
+message UpdateFRPServerRequest {
+  string frp_server_id = 1;
+  int64 expected_version = 2;
+  optional string name = 3;
+  optional bytes raw_config = 4;
+  optional types_frp.FRPConfigFormat config_format = 5;
+  optional types_frp.FRPDesiredState desired_state = 6;
+  optional string agent_id = 7;
+  reserved 8;
+  reserved "connect_url";
+  optional bool platform_auth = 9;
+  optional bytes server_config_json = 10;
+  types_frp.FRPServerAddressList connect_urls = 11;
+  types_frp.FRPServerAddressList access_hosts = 12;
+  optional types_frp.FRPConfigMode config_mode = 13;
+}
+
+message UpdateFRPServerResponse {
+  common.Status status = 1;
+  types_frp.FRPServerInfo server = 2;
+}
+
+message DeleteFRPServerRequest {
+  string frp_server_id = 1;
+  int64 expected_version = 2;
+}
+
+message DeleteFRPServerResponse {
+  common.Status status = 1;
+}
+
+message GetFRPServerRuntimeRequest {
+  string frp_server_id = 1;
+}
+
+message GetFRPServerRuntimeResponse {
+  common.Status status = 1;
+  int64 target_version = 2;
+  types_frp.FRPServerRuntimeInfo runtime = 3;
+  types_agent.AgentConnectionInfo agent_connection = 4;
+  FRPRuntimeFreshness freshness = 5;
+  int64 received_at_ms = 6;
+}
+
+message UpdateFRPClientCommonConfigRequest {
+  string frp_client_id = 1;
+  int64 expected_version = 2;
+  bytes common_config_json = 3;
+}
+
+message UpdateFRPClientCommonConfigResponse {
+  common.Status status = 1;
+  int64 version = 2;
+}
+
+message CreateFRPClientProxyRequest {
+  string frp_client_id = 1;
+  int64 expected_version = 2;
+  bytes typed_config_json = 3;
+  bytes raw_config = 4;
+  types_frp.FRPConfigFormat config_format = 5;
+  string agent_id = 6;
+  string frp_server_id = 7;
+  optional string server_connect_url = 8;
+  string public_url = 9;
+  optional string worker_id = 10;
+}
+
+message CreateFRPClientProxyResponse {
+  common.Status status = 1;
+  types_frp.FRPClientProxyInfo proxy = 2;
+  int64 version = 3;
+}
+
+message GetFRPClientProxyRequest {
+  string frp_client_id = 1;
+  string frp_client_proxy_id = 2;
+}
+
+message GetFRPClientProxyResponse {
+  common.Status status = 1;
+  types_frp.FRPClientProxyInfo proxy = 2;
+  types_frp.FRPClientInfo client = 3;
+  int64 version = 4;
+}
+
+message ListFRPClientProxiesRequest {
+  // 留空时跨当前用户的 FRPClient 查询代理；仅提供此字段时返回该 FRPClient 的全部代理。
+  string frp_client_id = 1;
+  repeated string agent_ids = 2;
+  string proxy_type = 3;
+  string keyword = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+  string frp_server_id = 8;
+  bool service_only = 9;
+  repeated string frp_server_ids = 10;
+  reserved 7;
+  // 仅提供 frp_client_id、不分页的整表模式不排序，也不校验 sort。
+  optional common.ListSort sort = 11;
+  // 只列这个 Worker 的服务；Worker 不属于当前用户时返回 RESP_CODE_NOT_FOUND
+  optional string worker_id = 12;
+}
+
+message ListFRPClientProxiesResponse {
+  common.Status status = 1;
+  repeated types_frp.FRPClientProxyInfo proxies = 2;
+  int64 total = 3;
+}
+
+message UpdateFRPClientProxyRequest {
+  string frp_client_id = 1;
+  string frp_client_proxy_id = 2;
+  int64 expected_version = 3;
+  // 仅修改 stopped 时可省略配置；省略 stopped 时保留原启停状态。
+  bytes typed_config_json = 4;
+  optional bool stopped = 5;
+  optional bytes raw_config = 6;
+  types_frp.FRPConfigFormat config_format = 7;
+  optional string agent_id = 8;
+  optional string frp_server_id = 9;
+  optional string server_connect_url = 10;
+  optional string public_url = 11;
+}
+
+message UpdateFRPClientProxyResponse {
+  common.Status status = 1;
+  types_frp.FRPClientProxyInfo proxy = 2;
+  int64 version = 3;
+}
+
+message DeleteFRPClientProxyRequest {
+  string frp_client_id = 1;
+  string frp_client_proxy_id = 2;
+  int64 expected_version = 3;
+}
+
+message DeleteFRPClientProxyResponse {
+  common.Status status = 1;
+  int64 version = 2;
+  bool client_reclaimed = 3;
+}
+
+message CreateFRPClientVisitorRequest {
+  string frp_client_id = 1;
+  int64 expected_version = 2;
+  bytes typed_config_json = 3;
+}
+
+message CreateFRPClientVisitorResponse {
+  common.Status status = 1;
+  types_frp.FRPClientVisitorInfo visitor = 2;
+  int64 version = 3;
+}
+
+message GetFRPClientVisitorRequest {
+  string frp_client_id = 1;
+  string frp_client_visitor_id = 2;
+}
+
+message GetFRPClientVisitorResponse {
+  common.Status status = 1;
+  types_frp.FRPClientVisitorInfo visitor = 2;
+}
+
+message ListFRPClientVisitorsRequest {
+  string frp_client_id = 1;
+}
+
+message ListFRPClientVisitorsResponse {
+  common.Status status = 1;
+  repeated types_frp.FRPClientVisitorInfo visitors = 2;
+}
+
+message UpdateFRPClientVisitorRequest {
+  string frp_client_id = 1;
+  string frp_client_visitor_id = 2;
+  int64 expected_version = 3;
+  bytes typed_config_json = 4;
+}
+
+message UpdateFRPClientVisitorResponse {
+  common.Status status = 1;
+  types_frp.FRPClientVisitorInfo visitor = 2;
+  int64 version = 3;
+}
+
+message DeleteFRPClientVisitorRequest {
+  string frp_client_id = 1;
+  string frp_client_visitor_id = 2;
+  int64 expected_version = 3;
+}
+
+message DeleteFRPClientVisitorResponse {
+  common.Status status = 1;
+  int64 version = 2;
+}
+
+message UpdateFRPServerStructuredConfigRequest {
+  string frp_server_id = 1;
+  int64 expected_version = 2;
+  bytes server_config_json = 3;
+}
+
+message UpdateFRPServerStructuredConfigResponse {
+  common.Status status = 1;
+  int64 version = 2;
+}
+
+message PreviewFRPClientConfigConversionRequest {
+  string frp_client_id = 1;
+  int64 expected_version = 2;
+  types_frp.FRPConfigMode target_mode = 3;
+}
+
+message PreviewFRPClientConfigConversionResponse {
+  common.Status status = 1;
+  int64 source_version = 2;
+  types_frp.FRPConfigMode target_mode = 3;
+  FRPConfigValidationResult validation = 4;
+  bytes common_config_json = 5;
+  repeated types_frp.FRPClientProxyInfo proxies = 6;
+  repeated types_frp.FRPClientVisitorInfo visitors = 7;
+  bytes raw_config = 8;
+  types_frp.FRPConfigFormat config_format = 9;
+}
+
+message ConvertFRPClientConfigModeRequest {
+  string frp_client_id = 1;
+  int64 expected_version = 2;
+  types_frp.FRPConfigMode target_mode = 3;
+}
+
+message ConvertFRPClientConfigModeResponse {
+  common.Status status = 1;
+  int64 version = 2;
+}
+
+message PreviewFRPServerConfigConversionRequest {
+  string frp_server_id = 1;
+  int64 expected_version = 2;
+  types_frp.FRPConfigMode target_mode = 3;
+}
+
+message PreviewFRPServerConfigConversionResponse {
+  common.Status status = 1;
+  int64 source_version = 2;
+  types_frp.FRPConfigMode target_mode = 3;
+  FRPConfigValidationResult validation = 4;
+  bytes server_config_json = 5;
+  bytes raw_config = 6;
+  types_frp.FRPConfigFormat config_format = 7;
+}
+
+message ConvertFRPServerConfigModeRequest {
+  string frp_server_id = 1;
+  int64 expected_version = 2;
+  types_frp.FRPConfigMode target_mode = 3;
+}
+
+message ConvertFRPServerConfigModeResponse {
+  common.Status status = 1;
+  int64 version = 2;
+}
+
+message CreateWorkerIngressV2Request {
+  string worker_id = 1;
+  string frp_client_id = 2;
+  int64 expected_version = 3;
+  bytes typed_config_json = 4;
+}
+
+message CreateWorkerIngressV2Response {
+  common.Status status = 1;
+  types_frp.FRPClientProxyInfo proxy = 2;
+  int64 version = 3;
+}
+
+message ListWorkerIngressesRequest {
+  string worker_id = 1;
+}
+
+message ListWorkerIngressesResponse {
+  common.Status status = 1;
+  repeated types_frp.FRPClientProxyInfo proxies = 2;
+}
+
+// 必须指定可访问的 FRPServer；可按该实例上的代理名称查询。
+message GetFRPTrafficRequest {
+  string frp_server_id = 1;
+  string proxy_name = 2;
+  string start_day = 3;
+  string end_day = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+  // 按当前 Client/Proxy 配置的代理名称过滤，归属始终由 FRPServer 决定。
+  string frp_client_id = 7;
+  string frp_client_proxy_id = 8;
+}
+
+message GetFRPTrafficResponse {
+  common.Status status = 1;
+  repeated types_frp.FRPTrafficSample samples = 2;
+}
+
+message ValidateFRPClientProxyRawConfigRequest {
+  bytes raw_config = 1;
+  types_frp.FRPConfigFormat config_format = 2;
+}
+message ValidateFRPClientProxyRawConfigResponse {
+  common.Status status = 1;
+  FRPConfigValidationResult result = 2;
+  bytes proxy_config_json = 3;
+  string name = 4;
+  string proxy_type = 5;
+}
+message PreviewFRPClientProxyConfigRequest {
+  bytes raw_config = 1;
+  types_frp.FRPConfigFormat config_format = 2;
+  bytes form_patch_json = 3;
+  types_frp.FRPConfigFormat target_format = 4;
+}
+message PreviewFRPClientProxyConfigResponse {
+  common.Status status = 1;
+  bytes raw_config = 2;
+  types_frp.FRPConfigFormat config_format = 3;
+  FRPConfigValidationResult result = 4;
+  bool requires_confirmation = 5;
+  bytes proxy_config_json = 6;
+}

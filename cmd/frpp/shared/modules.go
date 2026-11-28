@@ -4,7 +4,7 @@ import (
 	bizmaster "github.com/VaalaCat/frp-panel/biz/master"
 	"github.com/VaalaCat/frp-panel/biz/master/shell"
 	"github.com/VaalaCat/frp-panel/biz/master/streamlog"
-	bizserver "github.com/VaalaCat/frp-panel/biz/server"
+	"github.com/VaalaCat/frp-panel/biz/master/tunnel"
 	"github.com/VaalaCat/frp-panel/conf"
 	"github.com/VaalaCat/frp-panel/services/rpc"
 	"github.com/VaalaCat/frp-panel/utils/logger"
@@ -12,21 +12,16 @@ import (
 )
 
 var (
-	clientMod = fx.Module("cmd.client",
-		fx.Provide(
-			NewWorkerExecManager,
-			NewWorkersManager,
-			NewWireGuardManager,
-			fx.Annotate(NewWatcher, fx.ResultTags(`name:"clientTaskManager"`)),
-		))
-
-	serverMod = fx.Module("cmd.server", fx.Provide(
-		fx.Annotate(NewServerAPI, fx.ResultTags(`name:"serverApiService"`)),
-		fx.Annotate(bizserver.NewRouter, fx.ResultTags(`name:"serverRouter"`)),
-		fx.Annotate(NewWatcher, fx.ResultTags(`name:"serverTaskManager"`)),
+	agentMod = fx.Module("cmd.agent", fx.Provide(
+		NewWireGuardManager,
+		NewWorkerExecManager,
+		NewWorkersManager,
+		fx.Annotate(NewWatcher, fx.ResultTags(`name:"agentTaskManager"`)),
 	))
 
 	masterMod = fx.Module("cmd.master", fx.Provide(
+		rpc.NewControlConnections,
+		fx.Annotate(NewGeoIPResolver, fx.ParamTags("", `name:"originConfig"`)),
 		NewPermissionManager,
 		NewEnforcer,
 		conf.GetListener,
@@ -34,9 +29,7 @@ var (
 		NewWSListener,
 		NewMasterTLSConfig,
 		NewWSUpgrader,
-		streamlog.NewClientLogManager,
-		// wireguard.NewWireGuardManager,
-		fx.Annotate(NewWatcher, fx.ResultTags(`name:"masterTaskManager"`)),
+		streamlog.NewAgentLogManager,
 		fx.Annotate(bizmaster.NewRouter, fx.ResultTags(`name:"masterRouter"`)),
 		fx.Annotate(NewHTTPMasterService, fx.ResultTags(`name:"httpMasterService"`)),
 		fx.Annotate(NewHTTPMasterService, fx.ResultTags(`name:"wsMasterService"`)),
@@ -46,18 +39,14 @@ var (
 		fx.Annotate(NewWSGrpcHandler, fx.ResultTags(`name:"wsGrpcHandler"`)),
 	))
 
-	commonMod = fx.Module("common", fx.Provide(
+	applicationMod = fx.Module("application", fx.Provide(
 		logger.Logger,
 		logger.Instance,
 		NewLogHookManager,
 		shell.NewPTYMgr,
+		tunnel.NewTunnelMgr,
 		NewBaseApp,
 		NewContext,
 		NewAndFinishNormalContext,
-		rpc.NewClientsManager,
-		NewAutoJoin, // provide final config
-		fx.Annotate(NewPatchedConfig, fx.ResultTags(`name:"argsPatchedConfig"`)),
-	),
-		fx.Invoke(runProfiler),
-	)
+	))
 )

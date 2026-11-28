@@ -1,12 +1,10 @@
-//go:build !windows
-// +build !windows
-
 package wg
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/services/app"
@@ -18,6 +16,8 @@ var (
 )
 
 type wireGuardManager struct {
+	// ponytail: 生命周期操作共用一把锁；确有并行启动需求时再按接口拆锁。
+	mu       sync.Mutex
 	services *utils.SyncMap[string, app.WireGuard]
 
 	originCtx *app.Context
@@ -38,6 +38,9 @@ func NewWireGuardManager(appInstance app.Application) app.WireGuardManager {
 }
 
 func (m *wireGuardManager) CreateService(cfg *defs.WireGuardConfig) (app.WireGuard, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	if cfg == nil {
 		return nil, errors.New("wireguard config is nil")
 	}
@@ -46,9 +49,13 @@ func (m *wireGuardManager) CreateService(cfg *defs.WireGuardConfig) (app.WireGua
 		return nil, errors.New("wireguard config interface name is empty")
 	}
 
+	if _, exists := m.services.Load(cfg.GetInterfaceName()); exists {
+		return nil, fmt.Errorf("wireguard service already exists: %s", cfg.GetInterfaceName())
+	}
+
 	ctx := m.svcCtx
 
-	wg, err := NewWireGuard(ctx, *cfg, ctx.Logger().WithField("interface", cfg.GetInterfaceName()))
+	wg, err := newBackendService(ctx, cfg, ctx.Logger().WithField("interface", cfg.GetInterfaceName()))
 	if err != nil {
 		return nil, errors.Join(errors.New("wireguard manager create wireguard error"), err)
 	}
@@ -58,6 +65,9 @@ func (m *wireGuardManager) CreateService(cfg *defs.WireGuardConfig) (app.WireGua
 }
 
 func (m *wireGuardManager) StartService(interfaceName string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	wg, ok := m.services.Load(interfaceName)
 	if !ok {
 		return fmt.Errorf("wireguard service not found, interfaceName: %s", interfaceName)
@@ -78,6 +88,9 @@ func (m *wireGuardManager) GetAllServices() []app.WireGuard {
 }
 
 func (m *wireGuardManager) StopService(interfaceName string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	wg, ok := m.services.Load(interfaceName)
 	if !ok {
 		return fmt.Errorf("wireguard service not found, interfaceName: %s", interfaceName)
@@ -90,6 +103,9 @@ func (m *wireGuardManager) StopService(interfaceName string) error {
 }
 
 func (m *wireGuardManager) RemoveService(interfaceName string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	wg, ok := m.services.Load(interfaceName)
 	if !ok {
 		return fmt.Errorf("wireguard service not found, interfaceName: %s", interfaceName)
@@ -104,6 +120,9 @@ func (m *wireGuardManager) RemoveService(interfaceName string) error {
 }
 
 func (m *wireGuardManager) StopAllServices() map[string]error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	errMap := make(map[string]error)
 	m.services.Range(func(k string, v app.WireGuard) bool {
 		if err := v.Stop(); err != nil {
@@ -120,6 +139,9 @@ func (m *wireGuardManager) StopAllServices() map[string]error {
 }
 
 func (m *wireGuardManager) RestartService(interfaceName string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	wg, ok := m.services.Load(interfaceName)
 	if !ok {
 		return fmt.Errorf("wireguard service not found, interfaceName: %s", interfaceName)
@@ -130,6 +152,10 @@ func (m *wireGuardManager) RestartService(interfaceName string) error {
 	}
 
 	if err := wg.Start(); err != nil {
+		// 启动失败后移除半初始化实例，让下一轮完整同步重新创建。
+		if stopErr := wg.Stop(); stopErr == nil {
+			m.services.Delete(interfaceName)
+		}
 		return errors.Join(errors.New("wireguard manager restart wireguard error"), err)
 	}
 
@@ -137,7 +163,10 @@ func (m *wireGuardManager) RestartService(interfaceName string) error {
 }
 
 func (m *wireGuardManager) Start() {
-	<-m.svcCtx.Done()
+	m.mu.Lock()
+	ctx := m.svcCtx
+	m.mu.Unlock()
+	<-ctx.Done()
 }
 
 func (m *wireGuardManager) Stop() {

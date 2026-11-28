@@ -40,27 +40,32 @@ func CreateSystemService(svcName string, args []string, run func()) (service.Ser
 }
 
 func CreateSystemServiceWithOptions(svcName string, args []string, run func(), options service.KeyValue) (service.Service, error) {
+	return createSystemService(svcName, args, &SystemService{run: run}, options)
+}
+
+// CreateSystemServiceWithLifecycle 将启动和停止交给调用方，由原生服务管理器传播错误。
+func CreateSystemServiceWithLifecycle(name string, args []string, program service.Interface) (service.Service, error) {
+	return createSystemService(name, args, program, nil)
+}
+
+func createSystemService(svcName string, args []string, program service.Interface, options service.KeyValue) (service.Service, error) {
 	currentPath, err := os.Executable()
 	if err != nil {
-		return nil, fmt.Errorf("get current path failed, err: %v", err)
+		return nil, fmt.Errorf("get current path failed, err: %w", err)
 	}
 
 	svcConfig := &service.Config{
 		Name:             svcName,
-		DisplayName:      "frp-panel",
+		DisplayName:      svcName,
 		Description:      "this is frp-panel service, developed by [VaalaCat] - https://github.com/VaalaCat/frp-panel",
 		Arguments:        args,
 		WorkingDirectory: path.Dir(currentPath),
 		Option:           options,
 	}
 
-	ss := &SystemService{
-		run: run,
-	}
-
-	s, err := service.New(ss, svcConfig)
+	s, err := service.New(program, svcConfig)
 	if err != nil {
-		return nil, fmt.Errorf("service New failed, err: %v", err)
+		return nil, fmt.Errorf("service New failed, err: %w", err)
 	}
 	return s, nil
 }

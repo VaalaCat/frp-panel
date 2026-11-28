@@ -1,0 +1,90 @@
+.brand-logo {
+  --brand-logo-plate: #1c1917;
+  --brand-logo-frame: #57534e;
+  --brand-logo-spoke: #fafaf9;
+  --brand-logo-hub: #60a5fa;
+}
+
+.dark .brand-logo {
+  --brand-logo-plate: #fafaf9;
+  --brand-logo-frame: #c4c0bc;
+  --brand-logo-spoke: #1c1917;
+  --brand-logo-hub: #3b82f6;
+}
+
+.brand-logo-plate {
+  fill: var(--brand-logo-plate);
+}
+
+.brand-logo-frame {
+  stroke: var(--brand-logo-frame);
+}
+
+.brand-logo-spoke {
+  stroke: var(--brand-logo-spoke);
+}
+
+.brand-logo-hub {
+  fill: var(--brand-logo-hub);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-logo[data-animation="waiting"] .brand-logo-spoke,
+  .brand-logo[data-animation="waiting"] .brand-logo-frame {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+
+  .brand-logo[data-animation="waiting"] .brand-logo-spoke {
+    animation: brand-logo-grow 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .brand-logo[data-animation="waiting"] .brand-logo-spoke:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+
+  .brand-logo[data-animation="waiting"] .brand-logo-spoke:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+
+  .brand-logo[data-animation="waiting"] .brand-logo-frame {
+    d: path("M512 212L772 362V662L512 812L252 662V362Z");
+    animation: brand-logo-trace 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}
+
+@keyframes brand-logo-grow {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  25%,
+  75% {
+    stroke-dashoffset: 0;
+  }
+  95%,
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes brand-logo-trace {
+  0%,
+  15% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  18%,
+  92% {
+    opacity: 1;
+  }
+  50%,
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  95%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}

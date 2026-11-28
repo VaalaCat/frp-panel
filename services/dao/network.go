@@ -4,13 +4,14 @@ import (
 	"fmt"
 
 	"github.com/VaalaCat/frp-panel/models"
+	"github.com/VaalaCat/frp-panel/pb"
 	"gorm.io/gorm"
 )
 
 type NetworkQuery interface {
 	GetNetworkByID(userInfo models.UserInfo, id uint) (*models.Network, error)
-	ListNetworks(userInfo models.UserInfo, page, pageSize int) ([]*models.Network, error)
-	ListNetworksWithKeyword(userInfo models.UserInfo, page, pageSize int, keyword string) ([]*models.Network, error)
+	ListNetworks(userInfo models.UserInfo, page, pageSize int, sort *pb.ListSort) ([]*models.Network, error)
+	ListNetworksWithKeyword(userInfo models.UserInfo, page, pageSize int, keyword string, sort *pb.ListSort) ([]*models.Network, error)
 	CountNetworks(userInfo models.UserInfo) (int64, error)
 	CountNetworksWithKeyword(userInfo models.UserInfo, keyword string) (int64, error)
 }
@@ -57,7 +58,7 @@ func (m *networkMutation) UpdateNetwork(userInfo models.UserInfo, id uint, netwo
 			UserId:   uint32(userInfo.GetUserID()),
 			TenantId: uint32(userInfo.GetTenantID()),
 		},
-	}).Save(&models.Network{
+	}).Omit("uuid").Save(&models.Network{
 		Model:         gorm.Model{ID: id},
 		NetworkEntity: network,
 	}).Error
@@ -95,33 +96,45 @@ func (q *networkQuery) GetNetworkByID(userInfo models.UserInfo, id uint) (*model
 	return &n, nil
 }
 
-func (q *networkQuery) ListNetworks(userInfo models.UserInfo, page, pageSize int) ([]*models.Network, error) {
+var networkSortColumns = sortColumns{
+	"name": "LOWER(networks.name)",
+}
+
+func (q *networkQuery) ListNetworks(userInfo models.UserInfo, page, pageSize int, sort *pb.ListSort) ([]*models.Network, error) {
 	if page < 1 || pageSize < 1 {
 		return nil, fmt.Errorf("invalid page or page size")
 	}
-	db := q.ctx.GetApp().GetDBManager().GetDefaultDB()
-	var list []*models.Network
-	offset := (page - 1) * pageSize
-	if err := db.Where(&models.Network{NetworkEntity: &models.NetworkEntity{
+	db := q.ctx.GetApp().GetDBManager().GetDefaultDB().Where(&models.Network{NetworkEntity: &models.NetworkEntity{
 		UserId:   uint32(userInfo.GetUserID()),
 		TenantId: uint32(userInfo.GetTenantID()),
-	}}).Offset(offset).Limit(pageSize).Find(&list).Error; err != nil {
+	}})
+	db, err := applyListSort(db, sort, networkSortColumns, "LOWER(networks.name)", "networks.id")
+	if err != nil {
+		return nil, err
+	}
+	var list []*models.Network
+	offset := (page - 1) * pageSize
+	if err := db.Offset(offset).Limit(pageSize).Find(&list).Error; err != nil {
 		return nil, err
 	}
 	return list, nil
 }
 
-func (q *networkQuery) ListNetworksWithKeyword(userInfo models.UserInfo, page, pageSize int, keyword string) ([]*models.Network, error) {
+func (q *networkQuery) ListNetworksWithKeyword(userInfo models.UserInfo, page, pageSize int, keyword string, sort *pb.ListSort) ([]*models.Network, error) {
 	if page < 1 || pageSize < 1 || len(keyword) == 0 {
 		return nil, fmt.Errorf("invalid page or page size or keyword")
 	}
-	db := q.ctx.GetApp().GetDBManager().GetDefaultDB()
-	var list []*models.Network
-	offset := (page - 1) * pageSize
-	if err := db.Where(&models.Network{NetworkEntity: &models.NetworkEntity{
+	db := q.ctx.GetApp().GetDBManager().GetDefaultDB().Where(&models.Network{NetworkEntity: &models.NetworkEntity{
 		UserId:   uint32(userInfo.GetUserID()),
 		TenantId: uint32(userInfo.GetTenantID()),
-	}}).Where("name like ? OR cidr like ?", "%"+keyword+"%", "%"+keyword+"%").Offset(offset).Limit(pageSize).Find(&list).Error; err != nil {
+	}}).Where("name like ? OR c_id_r like ?", "%"+keyword+"%", "%"+keyword+"%")
+	db, err := applyListSort(db, sort, networkSortColumns, "LOWER(networks.name)", "networks.id")
+	if err != nil {
+		return nil, err
+	}
+	var list []*models.Network
+	offset := (page - 1) * pageSize
+	if err := db.Offset(offset).Limit(pageSize).Find(&list).Error; err != nil {
 		return nil, err
 	}
 	return list, nil
@@ -145,7 +158,7 @@ func (q *networkQuery) CountNetworksWithKeyword(userInfo models.UserInfo, keywor
 	if err := db.Model(&models.Network{}).Where(&models.Network{NetworkEntity: &models.NetworkEntity{
 		UserId:   uint32(userInfo.GetUserID()),
 		TenantId: uint32(userInfo.GetTenantID()),
-	}}).Where("name like ? OR cidr like ?", "%"+keyword+"%", "%"+keyword+"%").Count(&count).Error; err != nil {
+	}}).Where("name like ? OR c_id_r like ?", "%"+keyword+"%", "%"+keyword+"%").Count(&count).Error; err != nil {
 		return 0, err
 	}
 	return count, nil

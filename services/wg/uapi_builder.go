@@ -4,6 +4,8 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net"
+	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/VaalaCat/frp-panel/defs"
@@ -156,7 +158,7 @@ func normalizeEndpoint(ep *pb.Endpoint) string {
 	}
 
 	if ep.GetUri() != "" {
-		return ep.GetUri()
+		return normalizeEndpointURI(ep.GetUri())
 	}
 
 	addr, err := net.ResolveUDPAddr("udp", fmt.Sprintf("%s:%d", ep.GetHost(), ep.GetPort()))
@@ -165,6 +167,34 @@ func normalizeEndpoint(ep *pb.Endpoint) string {
 	}
 
 	return addr.String()
+}
+
+func normalizeEndpointURI(rawURI string) string {
+	parsed, err := url.Parse(rawURI)
+	if err != nil || !strings.EqualFold(parsed.Scheme, "udp") {
+		return rawURI
+	}
+	if parsed.Opaque != "" || parsed.User != nil || parsed.Path != "" || parsed.RawPath != "" ||
+		parsed.ForceQuery || parsed.RawQuery != "" || strings.Contains(rawURI, "#") {
+		return rawURI
+	}
+
+	host, port, err := net.SplitHostPort(parsed.Host)
+	if err != nil || host == "" {
+		return rawURI
+	}
+	portNumber, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || portNumber == 0 {
+		return rawURI
+	}
+
+	resolved, err := net.ResolveUDPAddr("udp", net.JoinHostPort(host, strconv.FormatUint(portNumber, 10)))
+	if err != nil {
+		return rawURI
+	}
+
+	// behavior change: UAPI's UDP parser expects a numeric address without a scheme.
+	return resolved.String()
 }
 
 func isZeroKey(key wgtypes.Key) bool {

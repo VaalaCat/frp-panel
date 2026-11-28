@@ -114,8 +114,9 @@ func IsIPFree(networkCidr string, allocated []string, ipStr string) (bool, error
 	if ip == nil {
 		return false, fmt.Errorf("invalid IP %q", ipStr)
 	}
-	// must be inside (network, broadcast)
-	if !ipLE(nextIP(network), ip) || !ipLE(ip, nextIP(bcast)) {
+	// behavior change: only usable hosts inside the open interval
+	// (network, broadcast) are valid manual addresses.
+	if !ipLE(nextIP(network), ip) || ipLE(bcast, ip) {
 		return false, nil
 	}
 	used, err := buildUsedSet(allocated)

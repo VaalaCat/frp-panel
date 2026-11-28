@@ -1,0 +1,7 @@
+{
+  "target": "Agent/FRP refactor",
+  "source_commit": "6a958b17459b5ff90ffa5f920a56feb1889d7eba",
+  "source_dirty": true,
+  "schema_sha256": "b3d5b760873da731c51e13bab734ad0f5abf93d89a280e264dcbe99db8fff9fc",
+  "sqlite_sha256": "3ad947cbba5328924ba6c914f5cdd734adc6244ad1ce32b4227bcc0392f41ceb"
+}

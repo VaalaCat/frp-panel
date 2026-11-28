@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -14,7 +15,7 @@ import (
 	"github.com/kardianos/service"
 )
 
-const upgraderServiceName = "frpp-upgrader"
+const upgraderServiceName = "frpp-upgrader-v02"
 
 type StartResult struct {
 	Dispatched      bool
@@ -142,8 +143,7 @@ func StartWithResult(ctx context.Context, opt Options) (StartResult, error) {
 
 	if opt.RestartService && len(strings.TrimSpace(opt.ServiceName)) > 0 {
 		logger.Logger(ctx).Infof("upgrade: restarting service: %s", opt.ServiceName)
-		// 参考 cmd/frpp/shared/cmd.go：使用 utils.ControlSystemService
-		if err := utils.ControlSystemService(opt.ServiceName, opt.ServiceArgs, "restart", func() {}); err != nil {
+		if err := restartUpgradedService(ctx, opt); err != nil {
 			// 二进制已经替换成功，这里的重启失败不应导致整体 upgrade 失败（尤其是非 root 场景）
 			logger.Logger(ctx).WithError(err).Warnf("restart service failed, please restart manually or run with sudo: %s", opt.ServiceName)
 			return StartResult{}, nil
@@ -151,6 +151,52 @@ func StartWithResult(ctx context.Context, opt Options) (StartResult, error) {
 	}
 
 	return StartResult{Dispatched: false, PlanPath: "", UpgraderService: ""}, nil
+}
+
+// restartUpgradedService restarts the frpp service after its binary was replaced in place.
+//
+// On darwin the frpp daemon upgrades itself in-process, and kardianos' Restart runs
+// `launchctl unload` then `load`: the unload TEARS DOWN the LaunchDaemon job and kills
+// THIS process before load runs, so the service never comes back — and because the job
+// is gone, its KeepAlive can no longer relaunch it. That is the bug.
+//
+// `launchctl kickstart -k` kills the running instance WITHOUT unloading the job. The
+// kickstart's own launchctl is a child of the daemon and gets killed together with it,
+// so the explicit restart may not complete; but since the job stays registered and the
+// frpp LaunchDaemon is installed with KeepAlive=true (kardianos default), launchd
+// relaunches it from the same path — now the replaced binary. Downtime is sub-second
+// once the daemon has been up past launchd's ~10s respawn throttle. Verified on macOS 26.
+//
+// Other platforms keep the kardianos path (Linux uses the external upgrader worker above
+// and never reaches here).
+func restartUpgradedService(ctx context.Context, opt Options) error {
+	name := strings.TrimSpace(opt.ServiceName)
+	if runtime.GOOS == "darwin" {
+		return darwinKickstartService(ctx, name)
+	}
+	return utils.ControlSystemService(name, opt.ServiceArgs, "restart", func() {})
+}
+
+func darwinKickstartService(ctx context.Context, name string) error {
+	target := launchctlServiceTarget(name, os.Geteuid(), os.Getuid())
+	logger.Logger(ctx).Infof("upgrade: launchctl kickstart -k %s", target)
+	out, err := exec.CommandContext(ctx, "launchctl", "kickstart", "-k", target).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("launchctl kickstart -k %s failed: %w, output: %s",
+			target, err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// launchctlServiceTarget builds the launchctl domain-target for a service. System
+// LaunchDaemons (root install) live in the "system" domain; a per-user LaunchAgent lives
+// in "gui/<uid>". frpp installs as a root daemon, so an euid of 0 maps to system.
+func launchctlServiceTarget(name string, euid, uid int) string {
+	domain := "system"
+	if euid != 0 {
+		domain = fmt.Sprintf("gui/%d", uid)
+	}
+	return domain + "/" + strings.TrimSpace(name)
 }
 
 func ensureUpgraderService(ctx context.Context, planPath string) error {

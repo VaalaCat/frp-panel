@@ -8,20 +8,16 @@ import (
 	"math/big"
 	"net"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/utils"
 	"github.com/VaalaCat/frp-panel/utils/logger"
-	v1 "github.com/fatedier/frp/pkg/config/v1"
 )
 
 func RPCListenAddr(cfg Config) string {
 	return fmt.Sprintf(":%d", cfg.Master.RPCPort)
-}
-
-func rpcCallAddr(cfg Config) string {
-	return fmt.Sprintf("%s:%d", cfg.Master.RPCHost, cfg.Master.RPCPort)
 }
 
 func JWTSecret(cfg Config) string {
@@ -30,25 +26,6 @@ func JWTSecret(cfg Config) string {
 
 func MasterAPIListenAddr(cfg Config) string {
 	return fmt.Sprintf(":%d", cfg.Master.APIPort)
-}
-
-func ServerAPIListenAddr(cfg Config) string {
-	return fmt.Sprintf(":%d", cfg.Server.APIPort)
-}
-
-func FRPsAuthOption(cfg Config) v1.HTTPPluginOptions {
-	authUrl := fmt.Sprintf("http://%s:%d/auth", defs.LocalHost, cfg.Server.APIPort)
-	parsedUrl, err := url.Parse(authUrl)
-	if err != nil {
-		logger.Logger(context.Background()).WithError(err).Fatalf("parse auth url error")
-	}
-
-	return v1.HTTPPluginOptions{
-		Name: defs.FRP_Plugin_Multiuser,
-		Ops:  []string{"Login"},
-		Addr: parsedUrl.Host,
-		Path: parsedUrl.Path,
-	}
 }
 
 func GetJWTWithPayload(cfg Config, uid int, payload map[string]interface{}) (string, error) {
@@ -84,15 +61,6 @@ func GetCommonJWTWithExpireTime(cfg Config, uid int64, expSec int) string {
 		int64(expSec),
 		map[string]interface{}{defs.UserIDKey: uid})
 	return token
-}
-
-func GetAPIURL(cfg Config) string {
-
-	if len(cfg.Client.APIUrl) != 0 {
-		return cfg.Client.APIUrl
-	}
-
-	return fmt.Sprintf("%s://%s:%d", cfg.Master.APIScheme, cfg.Master.APIHost, cfg.Master.APIPort)
 }
 
 func GetCertTemplate(cfg Config) *x509.Certificate {
@@ -157,6 +125,7 @@ func GetListener(c context.Context, cfg Config) LisOpt {
 type ConnInfo struct {
 	Host   string
 	Scheme Scheme
+	Path   string
 }
 
 type Scheme string
@@ -167,23 +136,32 @@ const (
 	WSS  Scheme = "wss"
 )
 
-func GetRPCConnInfo(cfg Config) ConnInfo {
-	rpcUrl := cfg.Client.RPCUrl
-
-	if len(rpcUrl) == 0 {
-		return ConnInfo{
-			Host:   rpcCallAddr(cfg),
-			Scheme: GRPC,
+// ParseRPCConnInfo 解析调用方已选定的 Master 传输地址。
+func ParseRPCConnInfo(rawURL string) (ConnInfo, error) {
+	parsedURL, err := url.Parse(rawURL)
+	if err != nil || parsedURL.Hostname() == "" || parsedURL.User != nil ||
+		parsedURL.RawQuery != "" || parsedURL.ForceQuery || parsedURL.Fragment != "" ||
+		(parsedURL.Scheme != string(GRPC) && parsedURL.Scheme != string(WS) && parsedURL.Scheme != string(WSS)) {
+		return ConnInfo{}, fmt.Errorf("invalid RPC URL")
+	}
+	if port := parsedURL.Port(); port != "" {
+		n, err := strconv.Atoi(port)
+		if err != nil || n < 1 || n > 65535 {
+			return ConnInfo{}, fmt.Errorf("invalid RPC port")
 		}
 	}
-
-	parsedUrl, err := url.Parse(rpcUrl)
-	if err != nil {
-		logger.Logger(context.Background()).WithError(err).Fatalf("parse rpc url error")
+	path := parsedURL.EscapedPath()
+	if parsedURL.Scheme == string(GRPC) {
+		if path != "" && path != "/" {
+			return ConnInfo{}, fmt.Errorf("gRPC URL cannot contain a path")
+		}
+		path = ""
+	} else if path == "" || path == "/" {
+		path = defs.DefaultRPCWSPath
 	}
-
 	return ConnInfo{
-		Host:   parsedUrl.Host,
-		Scheme: Scheme(parsedUrl.Scheme),
-	}
+		Host:   parsedURL.Host,
+		Scheme: Scheme(parsedURL.Scheme),
+		Path:   path,
+	}, nil
 }

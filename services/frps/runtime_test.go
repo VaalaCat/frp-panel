@@ -1,0 +1,92 @@
+package frps
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/VaalaCat/frp-panel/pb"
+	"github.com/VaalaCat/frp-panel/services/app"
+	"github.com/sourcegraph/conc"
+	"github.com/stretchr/testify/require"
+)
+
+func TestFRPServerRuntimeSkipsBusyAndMissingInstances(t *testing.T) {
+	manager := NewFRPServerManager()
+	_, found := manager.TryGetRuntime("missing")
+	require.False(t, found)
+	require.Empty(t, manager.List())
+
+	entered, release := make(chan struct{}), make(chan struct{})
+	var workers conc.WaitGroup
+	workers.Go(func() {
+		_ = manager.WithServerLock("busy", func(app.FRPServerInstance) error {
+			close(entered)
+			<-release
+			return nil
+		})
+	})
+	<-entered
+	defer func() { close(release); workers.Wait() }()
+	result := make(chan bool, 1)
+	workers.Go(func() { _, ok := manager.TryGetRuntime("busy"); result <- ok })
+	select {
+	case ok := <-result:
+		require.False(t, ok)
+	case <-time.After(time.Second):
+		t.Fatal("sampling waited for instance lock")
+	}
+
+	require.NoError(t, manager.WithServerLock("free", func(i app.FRPServerInstance) error {
+		i.RuntimeInfo().AttemptedVersion = 2
+		i.RuntimeInfo().AppliedVersion = 1
+		i.RuntimeInfo().DesiredState = pb.FRPDesiredState_FRP_DESIRED_STATE_RUNNING
+		i.RuntimeInfo().ApplyError = "apply failed"
+		i.RuntimeInfo().RestoreError = "restore failed"
+		return nil
+	}))
+	info, found := manager.TryGetRuntime("free")
+	require.True(t, found)
+	require.EqualValues(t, 2, info.AttemptedVersion)
+	require.EqualValues(t, 1, info.AppliedVersion)
+	require.Equal(t, "apply failed", info.ApplyError)
+	require.Equal(t, "restore failed", info.RestoreError)
+	require.False(t, info.Running)
+}
+
+type serverRuntimeExitService struct {
+	app.FRPServerService
+	release chan struct{}
+}
+
+func (h *serverRuntimeExitService) Run(context.Context) error {
+	<-h.release
+	return errors.New("runtime failed")
+}
+
+func (h *serverRuntimeExitService) Stop() {}
+
+func TestFRPServerRuntimeObservesRunExitAtSameVersion(t *testing.T) {
+	manager := NewFRPServerManager()
+	defer manager.DeleteAll()
+	service := &serverRuntimeExitService{release: make(chan struct{})}
+	manager.Add("one", service)
+	require.NoError(t, manager.WithServerLock("one", func(i app.FRPServerInstance) error {
+		i.RuntimeInfo().AttemptedVersion = 1
+		i.RuntimeInfo().AppliedVersion = 1
+		i.RuntimeInfo().DesiredState = pb.FRPDesiredState_FRP_DESIRED_STATE_RUNNING
+		return nil
+	}))
+	manager.Run(context.Background(), "one")
+	info, found := manager.TryGetRuntime("one")
+	require.True(t, found)
+	require.True(t, info.Running)
+	close(service.release)
+	require.Eventually(t, func() bool { state, _ := manager.GetRuntimeInfo("one"); return !state.Running }, time.Second, time.Millisecond)
+	info, found = manager.TryGetRuntime("one")
+	require.True(t, found)
+	require.False(t, info.Running)
+	require.Equal(t, "runtime failed", info.RunError)
+	require.EqualValues(t, 1, info.AppliedVersion)
+}

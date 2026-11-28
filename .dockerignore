@@ -1,0 +1,8 @@
+www/legacy/
+**/node_modules/
+www/out/
+dist/
+.git/
+.codegraph/
+.superpowers/
+docs/superpowers

@@ -2,6 +2,10 @@ syntax = "proto3";
 package api_user;
 
 import "common.proto";
+import "types_agent.proto";
+import "api_frp.proto";
+import "api_worker.proto";
+import "types_wg.proto";
 option go_package="../pb";
 
 message GetUserInfoRequest {}
@@ -13,6 +17,7 @@ message GetUserInfoResponse {
 
 message UpdateUserInfoRequest {
   optional common.User user_info = 1;
+  optional string current_password = 2;
 }
 
 message UpdateUserInfoResponse {
@@ -23,17 +28,107 @@ message GetPlatformInfoRequest {}
 
 message GetPlatformInfoResponse {
   optional common.Status status = 1;
-  int32 total_client_count = 2;
-  int32 total_server_count = 3;
-  int32 unconfigured_client_count = 4;
-  int32 unconfigured_server_count = 5;
-  int32 configured_client_count = 6;
-  int32 configured_server_count = 7;
+  reserved 2 to 7, 12, 13;
+  reserved "total_client_count", "total_server_count", "unconfigured_client_count", "unconfigured_server_count", "configured_client_count", "configured_server_count", "client_rpc_url", "client_api_url";
   string master_rpc_host = 8;
   int32 master_rpc_port = 9;
   int32 master_api_port = 10;
   string master_api_scheme = 11;
-  string client_rpc_url = 12;
-  string client_api_url = 13;
   string github_proxy_url = 14;
+  int64 total_agent_count = 15;
+  int64 total_frp_client_count = 16;
+  int64 total_frp_server_count = 17;
+  int64 bound_frp_client_count = 18;
+  int64 bound_frp_server_count = 19;
+  string agent_rpc_url = 20;
+  string agent_api_url = 21;
+}
+
+message OverviewTrafficBucket {
+  string day = 1;
+  string proxy_type = 2;
+  int64 traffic_in = 3;
+  int64 traffic_out = 4;
+}
+
+message OverviewTopService {
+  string proxy_name = 1;
+  string proxy_type = 2;
+  int64 traffic_in = 3;
+  int64 traffic_out = 4;
+  optional string frp_client_proxy_id = 5;
+}
+
+message GetOverviewTrafficResponse {
+  optional common.Status status = 1;
+  string start_day = 2;
+  string end_day = 3;
+  repeated OverviewTrafficBucket buckets = 4;
+  repeated OverviewTopService top_services = 5;
+}
+
+message OverviewClient {
+  string frp_client_id = 1;
+  optional string agent_id = 2;
+  int64 version = 3;
+  api_frp.GetFRPClientRuntimeResponse report = 4;
+  optional string frp_server_id = 5;
+}
+
+message OverviewServer {
+  string frp_server_id = 1;
+  optional string agent_id = 2;
+  int64 version = 3;
+  api_frp.GetFRPServerRuntimeResponse report = 4;
+}
+
+message OverviewLoadBucket {
+  int64 bucket_ms = 1;
+  optional double cpu_cores_used = 2;
+  optional uint64 cpu_cores_total = 3;
+  optional uint64 memory_used_bytes = 4;
+  optional uint64 memory_total_bytes = 5;
+  optional uint64 disk_used_bytes = 6;
+  optional uint64 disk_total_bytes = 7;
+  optional double net_rx_bytes_per_second = 8;
+  optional double net_tx_bytes_per_second = 9;
+  uint32 node_count = 10;
+}
+
+message OverviewWorkerDeployment {
+  string worker_id = 1;
+  string agent_id = 2;
+  api_worker.GetWorkerRuntimeResponse report = 3;
+}
+
+message OverviewInterface {
+  string agent_id = 1;
+  wireguard.WireGuardRuntimeSummary summary = 2;
+}
+
+message OverviewWGLink {
+  uint32 network_id = 1;
+  string from_agent_id = 2;
+  string to_agent_id = 3;
+  uint32 latency_ms = 4;
+  bool unreachable = 5;
+  bool direct = 6;
+}
+
+message GetPlatformOverviewResponse {
+  optional common.Status status = 1;
+  int64 captured_at_ms = 2;
+  repeated types_agent.AgentInfo agents = 3;
+  repeated OverviewClient clients = 4;
+  repeated OverviewServer servers = 5;
+  int64 service_count = 6;
+  int64 worker_count = 7;
+  int64 network_count = 8;
+  int64 interface_count = 9;
+  string master_version = 10;
+  repeated OverviewLoadBucket load_series = 11;
+  repeated OverviewWorkerDeployment worker_deployments = 12;
+  repeated OverviewInterface interfaces = 13;
+  repeated OverviewWGLink wg_links = 14;
+  optional common.GeoLocation master_location = 15;
 }

@@ -1,0 +1,102 @@
+package shared
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/VaalaCat/frp-panel/conf"
+	"github.com/VaalaCat/frp-panel/services/rpc"
+)
+
+// agentState 只持久化本部署的连接身份，加入 token 不进入文件。
+type agentState struct {
+	ID                    string `json:"agent_id"`
+	Secret                string `json:"secret"`
+	APIURL                string `json:"api_url"`
+	RPCURL                string `json:"rpc_url"`
+	TLSRPC                *bool  `json:"tls_rpc"`
+	TLSInsecureSkipVerify *bool  `json:"tls_insecure_skip_verify"`
+}
+
+func agentStatePath(args CommonArgs) (string, error) {
+	if args.StateFile != nil {
+		if *args.StateFile == "" {
+			return "", errors.New("agent state file path is empty")
+		}
+		return *args.StateFile, nil
+	}
+	if path := os.Getenv("AGENT_STATE_FILE"); path != "" {
+		return path, nil
+	}
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("locate agent config directory: %w", err)
+	}
+	return filepath.Join(dir, "frpp", "agent.json"), nil
+}
+
+func readAgentState(path string) (*agentState, error) {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read agent state: %w", err)
+	}
+	var saved agentState
+	if json.Unmarshal(raw, &saved) != nil || saved.TLSRPC == nil || saved.TLSInsecureSkipVerify == nil {
+		return nil, errors.New("invalid agent state file")
+	}
+	cfg := conf.Config{Agent: conf.AgentConfig{ID: saved.ID, Secret: saved.Secret, APIURL: saved.APIURL, RPCURL: saved.RPCURL}}
+	if err := validateAgentConfig(cfg); err != nil {
+		return nil, errors.New("invalid agent state file")
+	}
+	return &saved, nil
+}
+
+// joinAgent 先准备私有临时文件，创建成功后原子发布；现有身份文件始终不会被覆盖。
+func joinAgent(ctx context.Context, cfg conf.Config, path, token string) (conf.Config, error) {
+	if err := ctx.Err(); err != nil {
+		return cfg, err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return cfg, fmt.Errorf("prepare agent state directory: %w", err)
+	}
+	temporary, err := os.CreateTemp(filepath.Dir(path), ".agent-*.json")
+	if err != nil {
+		return cfg, fmt.Errorf("prepare agent state file: %w", err)
+	}
+	defer os.Remove(temporary.Name())
+	defer temporary.Close()
+	name, err := os.Hostname()
+	if err != nil {
+		return cfg, fmt.Errorf("get agent name: %w", err)
+	}
+	created, err := rpc.CreateAgent(ctx, cfg.Agent, token, name)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.Agent.ID, cfg.Agent.Secret = created.GetAgent().GetAgentId(), created.GetSecret()
+	saved := agentState{ID: cfg.Agent.ID, Secret: cfg.Agent.Secret, APIURL: cfg.Agent.APIURL, RPCURL: cfg.Agent.RPCURL,
+		TLSRPC: &cfg.Agent.TLSRPC, TLSInsecureSkipVerify: &cfg.Agent.TLSInsecureSkipVerify}
+	if err = json.NewEncoder(temporary).Encode(saved); err == nil {
+		err = temporary.Sync()
+	}
+	if err == nil {
+		err = temporary.Close()
+	}
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err == nil {
+		err = os.Link(temporary.Name(), path)
+	}
+	if err != nil {
+		return cfg, fmt.Errorf("agent %s was created but its identity could not be saved: %w", cfg.Agent.ID, err)
+	}
+	return cfg, nil
+}

@@ -1,4 +1,5 @@
-#!/usr/bin/env /bin/bash
+#!/usr/bin/env bash
+set -e
 
 # Function to print usage
 usage() {
@@ -17,9 +18,9 @@ ARCH="all"
 
 # build variables
 BUILD_DATE="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-GIT_COMMIT="$(git rev-parse HEAD)"
-VERSION="$(git describe --tags --abbrev=0 | tr -d '\n')"
-GIT_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+GIT_COMMIT="${BUILD_GIT_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
+VERSION="${BUILD_VERSION:-$(git describe --tags --abbrev=0 2>/dev/null || echo dev)}"
+GIT_BRANCH="${BUILD_GIT_BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)}"
 
 if [[ -n "$GITHUB_REF_NAME" ]]; then
     VERSION="$GITHUB_REF_NAME"
@@ -50,6 +51,12 @@ if [[ "$CURRENT" == "true" ]]; then
     BINTYPE="full"
 fi
 
+case "$PLATFORM" in
+    all) PLATFORMS=("windows" "linux" "darwin") ;;
+    android) usage ;;
+    *) PLATFORMS=("$PLATFORM") ;;
+esac
+
 echo "Building for platform: $PLATFORM, binary type: $BINTYPE, architecture: $ARCH"
 echo "Build Date: $BUILD_DATE"
 echo "Git Commit: $GIT_COMMIT"
@@ -63,10 +70,9 @@ else
     echo "Building frontend"
     # Prepare build environment
     mkdir -p dist
-    rm -rf dist/*
 
     # Build frontend
-    cd www && pnpm install --no-frozen-lockfile && pnpm build && cd ..
+    cd www && pnpm install --frozen-lockfile && pnpm build && cd ..
 fi
 
 # Build function
@@ -117,14 +123,6 @@ build_binary() {
     go build -o "dist/${output}" -ldflags "$BUILD_LD_FLAGS" $source_path
 }
 
-# Platforms array
-PLATFORMS=()
-if [[ "$PLATFORM" == "all" ]]; then
-    PLATFORMS=("windows" "linux" "darwin" "android")
-else
-    PLATFORMS=("$PLATFORM")
-fi
-
 # Architectures array
 ARCHS=()
 if [[ "$ARCH" == "all" ]]; then
@@ -148,7 +146,6 @@ for platform in "${PLATFORMS[@]}"; do
             # 设置darwin和windows的白名单arch，只能是 arm64 amd64
             if [[ "$platform" == "darwin" && "$arch" != "arm64" && "$arch" != "amd64" ]]; then continue; fi
             if [[ "$platform" == "windows" && "$arch" != "arm64" && "$arch" != "amd64" ]]; then continue; fi
-            if [[ "$platform" == "android" && "$arch" != "arm64" ]]; then continue; fi
             echo "Building $bintype binary for $platform-$arch"
             build_binary "$platform" "$arch" "$bintype"
         done
@@ -157,7 +154,7 @@ done
 
 # Move to current directory if current enabled
 if [[ "$CURRENT" == "true" ]]; then
-    cp dist/frp* ./frp-panel
+    cp "dist/frp-panel-${PLATFORM}-${ARCH}" ./frp-panel
 fi
 
 echo "Build Done!"

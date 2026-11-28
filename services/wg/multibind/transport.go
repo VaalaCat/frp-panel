@@ -5,8 +5,10 @@ import (
 )
 
 type Transport struct {
-	bind conn.Bind
-	name string
+	bind                         conn.Bind
+	name                         string
+	txPackets, txBytes, txErrors uint64
+	rxPackets, rxBytes           uint64
 }
 
 func (t *Transport) loadOrNewEndpoint(inner conn.Endpoint) conn.Endpoint {

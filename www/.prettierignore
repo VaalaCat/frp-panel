@@ -1,2 +1,12 @@
-lib/pb
-out
+node_modules/
+coverage/
+.pnpm-store/
+pnpm-lock.yaml
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+legacy/
+out/
+src/lib/pb/
+src/components/ui/
+src/hooks/use-mobile.ts
