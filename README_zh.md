@@ -2,7 +2,7 @@
 
 在一个 Web 控制台里管理 frp 内网穿透、WireGuard 设备组网和节点上的 JavaScript Worker 函数。
 
-[快速开始](docs/v2/getting-started/quickstart.md) | [Frp-panel Blog 开发记录](https://vaala.cat/posts/frp-panel-doc/) | [截图/视频展示](https://vaala.cat/frp-panel/screenshots) | QQ 群：830620423
+[文档](https://vaala.cat/frp-panel/) | [快速开始](https://vaala.cat/frp-panel/v2/getting-started/quickstart) | [Frp-panel Blog 开发记录](https://vaala.cat/posts/frp-panel-doc/) | [截图/视频展示](https://vaala.cat/frp-panel/screenshots) | QQ 群：830620423
 
 > [WireGuard 多跳智能组网功能开发笔记](https://vaala.cat/posts/frp-panel-with-wireguard/) 点开有好玩的 Demo 哦！
 
@@ -51,4 +51,4 @@
 
 ---
 
-已有 v1 部署可参阅[从 v1 升级与数据库迁移](docs/v2/getting-started/migration.md)，也可以查阅[旧版 v1 文档](docs/quick-start.md)。
+已有 v1 部署可参阅[从 v1 升级与数据库迁移](https://vaala.cat/frp-panel/v2/getting-started/migration)，也可以查阅[旧版 v1 文档](https://vaala.cat/frp-panel/quick-start)。

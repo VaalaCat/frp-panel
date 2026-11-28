@@ -2,7 +2,7 @@
 
 Manage NAT traversal with frp, WireGuard mesh networking, and JavaScript Workers on your nodes from one web console.
 
-[Quickstart](docs/en/v2/getting-started/quickstart.md) · [Development Blog](https://vaala.cat/posts/frp-panel-doc/) · [Screenshots & Videos](https://vaala.cat/frp-panel/en/screenshots) · QQ Group: 830620423
+[Documentation](https://vaala.cat/frp-panel/en/) · [Quickstart](https://vaala.cat/frp-panel/en/v2/getting-started/quickstart) · [Development Blog](https://vaala.cat/posts/frp-panel-doc/) · [Screenshots & Videos](https://vaala.cat/frp-panel/en/screenshots) · QQ Group: 830620423
 
 > [WireGuard Multi-Hop Smart Networking Dev Notes](https://vaala.cat/posts/frp-panel-with-wireguard/) — includes a funny demo you can try.
 
@@ -57,4 +57,4 @@ Sponsored by [NodeSupport](https://github.com/NodeSeekDev/NodeSupport) / [DartNo
 
 ---
 
-For existing v1 deployments, see [Upgrading from v1 and migrating your database](docs/en/v2/getting-started/migration.md) and the [legacy v1 docs](docs/en/quick-start.md).
+For existing v1 deployments, see [Upgrading from v1 and migrating your database](https://vaala.cat/frp-panel/en/v2/getting-started/migration) and the [legacy v1 docs](https://vaala.cat/frp-panel/en/quick-start).
