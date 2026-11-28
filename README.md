@@ -41,7 +41,7 @@ Sponsored by [NodeSupport](https://github.com/NodeSeekDev/NodeSupport) / [DartNo
   </a>
   <div align="left">
   <a href="https://dartnode.com">
-    <img src="https://dartnode.com/branding/DN-Open-Source-sm.png" width="300"/>
+    <img src="docs/public/sponsors/dartnode.png" width="300"/>
   </a>
 </div>
   <div align="left">

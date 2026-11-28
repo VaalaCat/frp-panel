@@ -21,5 +21,9 @@
     "sql.js": "1.14.1",
     "vue": "^3.5.13"
   },
-  "type": "module"
+  "type": "module",
+  "packageManager": "pnpm@11.10.0",
+  "engines": {
+    "node": ">=24 <25"
+  }
 }

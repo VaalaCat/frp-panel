@@ -11,25 +11,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: www/package.json
+
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - name: Setup Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
           go-version: '1.24.x'
+          cache-dependency-path: go.sum
 
-      - name: Install npm dependencies
+      - name: Install frontend dependencies
         run: |
           cd www
-          corepack enable
-          corepack prepare pnpm@11.10.0 --activate
           pnpm install --frozen-lockfile
 
       - name: Check frontend
@@ -65,7 +69,7 @@ jobs:
         run: bash ./build.sh
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-output
           path: |

@@ -24,53 +24,31 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # Step 1: Check out the repository
       - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
         with:
-          version: 10
+          package_json_file: docs/package.json
 
-      # Step 2: Setup Node.js and pnpm
-      - name: Setup Node.js and pnpm
-        uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
-          node-version: "20" # Use Node.js version 20
-          cache: "pnpm"      # Enable pnpm cache
-          cache-dependency-path: "docs"
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
 
-      # Step 3: Install pnpm
-      - name: Install pnpm
-        run: npm install -g pnpm
-
-      # Step 4: Restore cache for pnpm and VitePress build
-      - name: Restore cache
-        uses: actions/cache@v4
-        with:
-          # Cache pnpm store and .vitepress cache
-          path: |
-            ~/.pnpm-store
-            docs/.vitepress/cache
-          # Generate a cache key based on lock file and source files
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}
-          # Fallback to a partial cache if lock file changes
-          restore-keys: |
-            ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}-
-
-      # Step 5: Install dependencies using pnpm
       - name: Install dependencies
         working-directory: ./docs
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
-      # Step 6: Build the VitePress site
       - name: Build with VitePress
         working-directory: ./docs
         run: pnpm vitepress build
 
-      # Step 7: Upload artifact for deployment
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: docs/.vitepress/dist
 
@@ -85,4 +63,4 @@ jobs:
       # Step 1: Deploy to GitHub Pages
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
