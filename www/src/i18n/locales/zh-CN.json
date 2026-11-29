@@ -1212,6 +1212,12 @@
       "passwordConfirmation": "两次输入的密码必须一致。"
     }
   },
+  "reverseProxySettings": {
+    "title": "反代 / CDN 来源 IP 头",
+    "headers": "来源 IP 请求头",
+    "description": "每行一个，由上到下尝试。只填写回源代理会覆盖写入的请求头。留空时使用连接对端地址。",
+    "saved": "已保存，下次节点连接时生效。"
+  },
   "connectionSettings": {
     "title": "连接与下载",
     "description": "这些偏好保存在当前浏览器，用于节点部署和下载。",

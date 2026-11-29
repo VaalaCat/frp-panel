@@ -19,7 +19,7 @@ func NewAgentCmd(cfg conf.Config) *cobra.Command {
 			}
 			ctx, cancel := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer cancel()
-			config, err := prepareAgentConfig(ctx, cfg, commonArgs)
+			config, err := prepareAgentConfig(ctx, commandConfig(cmd, cfg), commonArgs)
 			if err != nil {
 				return err
 			}

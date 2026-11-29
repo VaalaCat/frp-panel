@@ -22,25 +22,20 @@ import (
 )
 
 type CommonArgs struct {
-	Secret    *string
-	ID        *string
-	RPCURL    *string
-	APIURL    *string
-	StateFile *string
+	Secret        *string
+	ID            *string
+	RPCURL        *string
+	APIURL        *string
+	StateFile     *string
+	TLSRPC        *bool
+	TLSSkipVerify *bool
 
 	JoinToken *string
 	Ephemeral *bool
 }
 
 func BuildCommand(fs embed.FS) *cobra.Command {
-	cfg := conf.NewConfig()
-
-	logger.UpdateLoggerOpt(
-		cfg.Logger.FRPLoggerLevel,
-		cfg.Logger.DefaultLoggerLevel,
-		cfg.IsDebug,
-	)
-
+	cfg := conf.Config{}
 	cmds := []*cobra.Command{
 		NewMasterCmd(cfg, fs),
 		NewAgentCmd(cfg),
@@ -50,16 +45,81 @@ func BuildCommand(fs embed.FS) *cobra.Command {
 		NewUpgradeWorkerCmd(),
 		NewVersionCmd(),
 	}
-	return NewRootCmd(append(cmds, NewServiceCommands("")...)...)
+	return configuredRoot(append(cmds, NewServiceCommands("")...)...)
 }
 
-func AddCommonFlags(commonCmd *cobra.Command) {
-	commonCmd.Flags().Bool("ephemeral", false, "create a temporary agent hidden after five minutes offline")
-	commonCmd.Flags().StringP("secret", "s", "", "connection secret")
-	commonCmd.Flags().StringP("id", "i", "", "connection id")
-	commonCmd.Flags().String("rpc-url", "", "rpc url, master rpc url, scheme can be grpc/ws/wss://hostname:port")
-	commonCmd.Flags().String("api-url", "", "api url, master api url, scheme can be http/https://hostname:port")
-	commonCmd.Flags().StringP("join-token", "j", "", "your token from master, auto join with out webui")
+func BuildAgentCommand() *cobra.Command {
+	cfg := conf.Config{}
+	cmds := []*cobra.Command{
+		NewAgentCmd(cfg),
+		NewJoinCmd(cfg),
+		NewUpgradeCmd(cfg, defs.AgentServiceName),
+		NewUpgradeWorkerCmd(),
+		NewVersionCmd(),
+	}
+	return configuredRoot(append(cmds, NewServiceCommands("agent")...)...)
+}
+
+type commandConfigKey struct{}
+
+// configuredRoot 在参数解析后加载配置，让显式环境文件替代默认文件。
+func configuredRoot(cmds ...*cobra.Command) *cobra.Command {
+	root := NewRootCmd(cmds...)
+	root.PersistentFlags().String("env-file", "", "load configuration from this env file")
+	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
+		// 1. 服务控制不依赖运行时配置，安装自行处理持久化。
+		switch cmd.Name() {
+		case "install", "uninstall", "start", "stop", "restart":
+			return nil
+		}
+
+		// 2. 在运行命令之前加载一次配置。
+		path, err := commandEnvFile(cmd)
+		if err != nil {
+			return err
+		}
+		cfg, err := conf.LoadConfig(path)
+		if err != nil {
+			return err
+		}
+		logger.UpdateLoggerOpt(cfg.Logger.FRPLoggerLevel, cfg.Logger.DefaultLoggerLevel, cfg.IsDebug)
+		cmd.SetContext(context.WithValue(cmd.Context(), commandConfigKey{}, cfg))
+		return nil
+	}
+	return root
+}
+
+func commandConfig(cmd *cobra.Command, fallback conf.Config) conf.Config {
+	if cfg, ok := cmd.Context().Value(commandConfigKey{}).(conf.Config); ok {
+		return cfg
+	}
+	return fallback
+}
+
+func commandEnvFile(cmd *cobra.Command) (string, error) {
+	if !cmd.Flags().Changed("env-file") {
+		return "", nil
+	}
+	path, err := cmd.Flags().GetString("env-file")
+	if err == nil && path == "" {
+		return "", errors.New("--env-file requires a path")
+	}
+	return path, err
+}
+
+func AddConnectionFlags(cmd *cobra.Command) {
+	cmd.Flags().StringP("secret", "s", "", "connection secret")
+	cmd.Flags().StringP("id", "i", "", "connection id")
+	cmd.Flags().String("rpc-url", "", "master RPC URL (grpc/ws/wss)")
+	cmd.Flags().String("api-url", "", "master API URL (http/https)")
+	cmd.Flags().Bool("tls-rpc", true, "use TLS for native gRPC")
+	cmd.Flags().Bool("tls-insecure-skip-verify", false, "skip verifying the master TLS certificate")
+}
+
+func AddCommonFlags(cmd *cobra.Command) {
+	AddConnectionFlags(cmd)
+	cmd.Flags().Bool("ephemeral", false, "create a temporary agent hidden after five minutes offline")
+	cmd.Flags().StringP("join-token", "j", "", "your token from master, auto join with out webui")
 }
 
 func GetCommonArgs(cmd *cobra.Command) (CommonArgs, error) {
@@ -81,12 +141,21 @@ func GetCommonArgs(cmd *cobra.Command) (CommonArgs, error) {
 		}
 		*field.dest = &value
 	}
-	if cmd.Flags().Changed("ephemeral") {
-		value, err := cmd.Flags().GetBool("ephemeral")
+	for _, field := range []struct {
+		name string
+		dest **bool
+	}{
+		{"ephemeral", &args.Ephemeral}, {"tls-rpc", &args.TLSRPC},
+		{"tls-insecure-skip-verify", &args.TLSSkipVerify},
+	} {
+		if !cmd.Flags().Changed(field.name) {
+			continue
+		}
+		value, err := cmd.Flags().GetBool(field.name)
 		if err != nil {
 			return args, err
 		}
-		args.Ephemeral = &value
+		*field.dest = &value
 	}
 	return args, nil
 }
@@ -101,7 +170,7 @@ func NewJoinCmd(cfg conf.Config) *cobra.Command {
 			}
 			ctx, cancel := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer cancel()
-			prepared, err := prepareAgentConfig(ctx, cfg, args)
+			prepared, err := prepareAgentConfig(ctx, commandConfig(cmd, cfg), args)
 			if err != nil {
 				return err
 			}
@@ -119,7 +188,7 @@ func NewMasterCmd(cfg conf.Config, fs embed.FS) *cobra.Command {
 		Use:   "master",
 		Short: "run frp-panel manager",
 		RunE: func(cmd *cobra.Command, args []string) error {
-
+			cfg := commandConfig(cmd, cfg)
 			opts := []fx.Option{
 				fx.StartTimeout(defs.AppStartTimeout),
 				applicationMod,
@@ -175,8 +244,8 @@ func serviceCommandTarget(args []string, defaultRole string) (string, []string, 
 }
 
 func NewServiceCommands(defaultRole string) []*cobra.Command {
-	var commands []*cobra.Command
-	for _, action := range []string{"install", "uninstall", "start", "stop", "restart"} {
+	commands := []*cobra.Command{newInstallCommand(defaultRole)}
+	for _, action := range []string{"uninstall", "start", "stop", "restart"} {
 		commands = append(commands, &cobra.Command{
 			Use:                action + " [master|agent]",
 			Short:              action + " a v02 Master or Agent service",
@@ -186,7 +255,7 @@ func NewServiceCommands(defaultRole string) []*cobra.Command {
 				if err != nil {
 					return err
 				}
-				return utils.ControlSystemService(name, serviceArgs, action, func() {})
+				return utils.ManageSystemService(name, serviceArgs, action)
 			},
 		})
 	}
@@ -199,6 +268,7 @@ func NewUpgradeCmd(cfg conf.Config, defaultServiceName string) *cobra.Command {
 		Short: "OTA upgrade frp-panel binary (no service interruption unless restart)",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := context.Background()
+			cfg := commandConfig(cmd, cfg)
 
 			version, _ := cmd.Flags().GetString("version")
 			downloadURL, _ := cmd.Flags().GetString("download-url")

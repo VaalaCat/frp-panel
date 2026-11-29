@@ -2,6 +2,7 @@ package shared
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/fx"
 )
 
 func TestAgentConfigOverridesOnlyExplicitFlags(t *testing.T) {
@@ -89,6 +91,7 @@ func TestAgentConfigRejectsMissingCredentialsAndInvalidURLs(t *testing.T) {
 		{"--id", "agent", "--secret", "secret", "--rpc-url", "bad://host", "--api-url", "http://host"},
 		{"--id", "agent", "--secret", "secret", "--rpc-url", "grpc://host", "--api-url", "file:///tmp/cert"},
 		{"--id", "agent", "--secret", "secret", "--rpc-url", "grpc://host", "--api-url", "https://user:secret@host"},
+		{"--id", "agent", "--secret", "secret", "--rpc-url", "grpc://host", "--api-url", "https://host:65536"},
 		{"--id=", "--secret", "secret"}, {"--id", "agent", "--secret="},
 	} {
 		cfg := conf.Config{}
@@ -103,4 +106,38 @@ func TestAgentConfigRejectsMissingCredentialsAndInvalidURLs(t *testing.T) {
 		_, err = prepareAgentConfig(context.Background(), cfg, commonArgs)
 		require.Error(t, err)
 	}
+}
+
+func TestAgentInfersWebSocketRPCAndHonorsTLSFlags(t *testing.T) {
+	for api, rpc := range map[string]string{
+		"https://panel.example/prefix///": "wss://panel.example/prefix/api/v2/wsgrpc",
+		"http://panel.example:8080/":      "ws://panel.example:8080/api/v2/wsgrpc",
+	} {
+		cfg := conf.Config{}
+		cfg.Agent.TLSRPC = true
+		cfg.Agent.APIURL = api
+		cmd := NewAgentCmd(cfg)
+		require.NoError(t, cmd.ParseFlags([]string{"--id", "node", "--secret", "secret", "--tls-rpc=false", "--tls-insecure-skip-verify"}))
+		args, err := GetCommonArgs(cmd)
+		require.NoError(t, err)
+		got, err := prepareAgentConfig(context.Background(), cfg, args)
+		require.NoError(t, err)
+		require.Equal(t, rpc, got.Agent.RPCURL)
+		require.False(t, got.Agent.TLSRPC)
+		require.True(t, got.Agent.TLSInsecureSkipVerify)
+	}
+}
+
+func TestNodeLogHookDefersOpeningUnusableDirectory(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "not-a-directory")
+	require.NoError(t, os.WriteFile(path, nil, 0600))
+	cfg := conf.Config{}
+	cfg.Agent.ID = "node"
+	cfg.Logger.HistoryDir = path
+	hook, err := NewLogHookManager(struct {
+		fx.In
+		Cfg conf.Config `name:"originConfig"`
+	}{Cfg: cfg})
+	require.NoError(t, err)
+	require.Error(t, hook.OpenHistory())
 }

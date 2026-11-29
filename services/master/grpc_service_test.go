@@ -17,7 +17,6 @@ import (
 	"github.com/VaalaCat/frp-panel/services/rpc"
 	"github.com/VaalaCat/wsgrpc"
 	"github.com/gin-gonic/gin"
-	"github.com/gorilla/websocket"
 	"github.com/sourcegraph/conc"
 	"github.com/sourcegraph/conc/pool"
 	"github.com/stretchr/testify/require"
@@ -43,7 +42,7 @@ func TestAgentClientConnectsAcrossTransports(t *testing.T) {
 				ws := wsgrpc.NewWSListener("agent", "ws", 8)
 				listener = ws
 				router := gin.New()
-				router.GET("/api/v2/wsgrpc", wsgrpc.GinWSHandler(ws, &websocket.Upgrader{}))
+				router.GET("/api/v2/wsgrpc", wsgrpc.GinWSHandler(ws, nil))
 				if strings.Contains(transport, "wss") {
 					web = httptest.NewTLSServer(router)
 				} else {

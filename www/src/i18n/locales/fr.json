@@ -1222,6 +1222,12 @@
       "passwordConfirmation": "Les mots de passe doivent être identiques."
     }
   },
+  "reverseProxySettings": {
+    "title": "IP source du proxy inverse / CDN",
+    "headers": "En-têtes d’IP source",
+    "description": "Saisissez un en-tête par ligne, par ordre de priorité. Utilisez uniquement les en-têtes que votre proxy remplace. Laissez vide pour utiliser l’adresse du pair.",
+    "saved": "Enregistré. S’applique à la prochaine connexion des nœuds."
+  },
   "connectionSettings": {
     "title": "Connexion et téléchargements",
     "description": "Ces préférences sont enregistrées dans ce navigateur pour le déploiement des nœuds et les téléchargements.",

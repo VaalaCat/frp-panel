@@ -62,7 +62,7 @@ frp-panel dial <agentID> --target 10.0.0.5:5432 --net tcp --api https://panel.ex
 
 注册、启停与卸载系统服务时，`install` / `uninstall` / `start` / `stop` / `restart` 需显式指定角色 `master` 或 `agent`，分别对应服务名 `frpp-master-v02` 与 `frpp-agent-v02`。
 
-控制台 **安装为服务** 命令将 `AGENT_ID` 和 `AGENT_SECRET` 写入 Agent 独立安装目录中的 `.env` 文件。手动安装 systemd 服务时，在执行下方的 `install agent` 前，先用 `join --state-file /etc/frpp/agent.json` 写入凭据。
+控制台 **安装为服务** 命令将 `AGENT_ID` 和 `AGENT_SECRET` 写入 Agent 环境文件，Linux 和 macOS 使用 `/etc/frpp-v02/agent.env`，Windows 使用 `%ProgramData%\frpp-agent-v02\.env`。手动安装 systemd 服务时，在执行下方的 `install agent` 前，先用 `join --state-file /etc/frpp/agent.json` 写入凭据。
 
 ```bash
 # 角色后的运行参数会写入服务配置

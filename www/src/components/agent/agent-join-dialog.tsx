@@ -10,7 +10,10 @@ import {
 import { $session, isSessionCurrent } from "@/lib/api/session"
 import { signToken } from "@/lib/api/user"
 import { SignTokenRequest } from "@/lib/pb/api_auth"
-import { buildAgentDeployCommand } from "@/lib/agent-deploy"
+import {
+  buildAgentDeployCommand,
+  getAgentConnectionDefaults,
+} from "@/lib/agent-deploy"
 import type { AgentDeploySettings } from "@/lib/agent-deploy"
 import { CodeBlock } from "@/components/base/code-block"
 import { RequestError } from "@/components/base/request-error"
@@ -60,7 +63,7 @@ export function AgentJoinDialog({
 
 function AgentJoinForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
-  useStore($connectionPreferences)
+  const localPreferences = useStore($connectionPreferences)
   const session = useStore($session)
   const platform = useQuery(platformOptions)
   const preference = resolveConnectionPreferences(platform.data)
@@ -72,18 +75,26 @@ function AgentJoinForm({ onClose }: { onClose: () => void }) {
   const [token, setToken] = useState("")
   const [error, setError] = useState<unknown>()
   const [revealed, setRevealed] = useState(false)
+  const apiUrl = apiDraft ?? preference.apiUrl
+  const defaults = getAgentConnectionDefaults(apiUrl, {
+    preferredRPCURL: rpcDraft ?? localPreferences.rpcUrl,
+    advertisedRPCURL: platform.data?.agentRpcUrl,
+    masterRPCHost: platform.data?.masterRpcHost,
+    masterRPCPort: platform.data?.masterRpcPort,
+    apiOverridden: apiDraft !== undefined || !!localPreferences.apiUrl,
+  })
   const settings: AgentDeploySettings = {
     method: "run",
     system,
     architecture: "amd64",
-    apiUrl: apiDraft ?? preference.apiUrl,
-    rpcUrl: rpcDraft ?? preference.rpcUrl,
+    apiUrl,
+    rpcUrl: rpcDraft ?? defaults.rpcUrl,
     binaryPath:
       pathDraft ?? (system === "windows" ? ".\\frp-panel.exe" : "./frp-panel"),
     dockerImage: "",
     binaryUrl: "",
-    tlsRPC: true,
-    tlsSkipVerify: false,
+    tlsRPC: defaults.tlsRPC,
+    tlsSkipVerify: defaults.tlsSkipVerify,
   }
   const command = buildAgentDeployCommand({ joinToken: token, settings })
   const issues = command.kind === "invalid" ? command.issues : {}

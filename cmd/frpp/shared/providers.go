@@ -8,9 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -37,7 +37,6 @@ import (
 	"github.com/casbin/casbin/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
-	"github.com/gorilla/websocket"
 	"go.uber.org/fx"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
@@ -54,32 +53,61 @@ type Finish struct {
 	Context context.Context
 }
 
+// NewLogHookManager 配置节点历史日志，目录不可用时保留实时日志。
 func NewLogHookManager(param struct {
 	fx.In
 	Cfg conf.Config `name:"originConfig"`
 }) (app.StreamLogHookMgr, error) {
+	// 1. 为节点选择平台目录，并按身份隔离日志。
 	cfg := param.Cfg
 	if cfg.Agent.ID == "" {
 		return bizcommon.NewHookMgr(logger.Instance()), nil
 	}
 	dir := cfg.Logger.HistoryDir
 	if dir == "" {
-		root, err := os.UserConfigDir()
-		if err != nil {
-			return nil, fmt.Errorf("locate node log directory: %w", err)
-		}
-		dir = filepath.Join(root, "frpp-v02", "logs")
+		dir = defaultAgentLogDirectory()
 	}
 	identity := sha256.Sum256([]byte(cfg.Agent.APIURL + "\x00" + cfg.Agent.ID))
 	dir = filepath.Join(dir, fmt.Sprintf("%x", identity[:16]))
+
+	// 2. 目录由 OpenHistory 在节点注册后创建。
+	log := logger.Instance()
 	capacity := cfg.Logger.HistoryMaxMB
 	if capacity == 0 {
 		capacity = 64
 	}
 	if capacity < 1 || capacity > 1048576 {
-		return nil, fmt.Errorf("LOGGER_HISTORY_MAX_MB must be between 1 and 1048576")
+		log.Warn("LOGGER_HISTORY_MAX_MB must be between 1 and 1048576; using live logs only")
+		return bizcommon.NewHookMgr(log), nil
 	}
-	return bizcommon.NewHookMgrWithHistory(logger.Instance(), dir, capacity<<20), nil
+	return bizcommon.NewHookMgrWithHistory(log, dir, capacity<<20), nil
+}
+
+func defaultAgentLogDirectory() string {
+	switch runtime.GOOS {
+	case "linux":
+		if os.Geteuid() == 0 {
+			return "/var/log/frpp-v02"
+		}
+		if state := os.Getenv("XDG_STATE_HOME"); filepath.IsAbs(state) {
+			return filepath.Join(state, "frpp-v02", "logs")
+		}
+		if home := os.Getenv("HOME"); home != "" {
+			return filepath.Join(home, ".local", "state", "frpp-v02", "logs")
+		}
+	case "darwin":
+		if os.Geteuid() == 0 {
+			return "/Library/Logs/frpp-v02"
+		}
+		if home := os.Getenv("HOME"); home != "" {
+			return filepath.Join(home, "Library", "Logs", "frpp-v02")
+		}
+	case "windows":
+		if data := os.Getenv("ProgramData"); data != "" {
+			return filepath.Join(data, "frpp-v02", "logs")
+		}
+	}
+	return filepath.Join(os.TempDir(), "frpp-v02", "logs")
 }
 
 // NewGeoIPResolver 加载 Master 的 GeoIP 库，并在应用停止时结束后台下载。
@@ -310,12 +338,6 @@ func NewWatcher() watcher.Client {
 
 func NewWSListener(ctx *app.Context, cfg conf.Config) *wsgrpc.WSListener {
 	return wsgrpc.NewWSListener("ws-listener", "wsgrpc", 100)
-}
-
-func NewWSUpgrader(ctx *app.Context, cfg conf.Config) *websocket.Upgrader {
-	return &websocket.Upgrader{
-		CheckOrigin: func(r *http.Request) bool { return true },
-	}
 }
 
 const splitter = "\n--------------------------------------------\n"

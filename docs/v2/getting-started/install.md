@@ -48,7 +48,7 @@ sudo frp-panel install master
 sudo frp-panel start master
 ```
 
-在工作节点上安装 Agent 服务时，可以复制控制台生成的 **安装为服务** 命令。该命令会将 `AGENT_ID` 和 `AGENT_SECRET` 写入 Agent 独立安装目录中的 `.env` 文件。
+在工作节点上安装 Agent 服务时，可以复制控制台生成的 **安装为服务** 命令。CLI 会校验连接配置，再把凭据和地址原子写入 Agent 的环境文件。Linux 和 macOS 默认使用 `/etc/frpp-v02/agent.env`，Windows 默认使用 `%ProgramData%\frpp-agent-v02\.env`。同名服务可以重新安装，服务定义只保存环境文件的绝对路径。
 
 在 Linux 上手动安装 systemd 服务时，给 `join` 和 `install agent` 传入相同的 `--state-file /etc/frpp/agent.json`。`join` 将凭据写入该文件，服务以 `root` 运行时从同一个文件读取凭据。
 
@@ -67,7 +67,9 @@ sudo frp-panel start agent
 
 ### 3. 默认文件位置与端口
 
-程序默认按「当前工作目录 `.env` → `/etc/frpp-v02/.env` → 进程环境变量 → 内置默认值」顺序加载配置：
+配置优先级从高到低为显式命令行参数、进程环境变量、当前工作目录 `.env`、`/etc/frpp-v02/.env`、内置默认值。传入 `--env-file <路径>` 时只加载指定文件，文件不存在或解析失败时命令报错。可以在 `install agent` 和 `install master` 中指定现成的环境文件，服务启动时会使用该文件的绝对路径。
+
+Agent 连接只配置 `--api-url` 或 `AGENT_API_URL` 时，会从该地址推导同域的 WebSocket RPC，例如 `https://panel.example.com/prefix` 对应 `wss://panel.example.com/prefix/api/v2/wsgrpc`。HTTP 地址对应 `ws://`，两个地址均未配置时仍使用本地 gRPC 默认值。面板对 HTTPS 默认选 WSS 并校验证书，对 HTTP 默认推荐原生 gRPC TLS 并允许自签证书。
 
 | 资源 | 默认位置或端口 | 对应环境变量 |
 | --- | --- | --- |
@@ -145,7 +147,8 @@ docker run -d \
   --state-file /data/agent/agent.json \
   --join-token <join-token> \
   --api-url http://<master-host>:9881 \
-  --rpc-url grpc://<master-host>:9882
+  --rpc-url grpc://<master-host>:9882 \
+  --tls-insecure-skip-verify
 ```
 
 > [!NOTE]

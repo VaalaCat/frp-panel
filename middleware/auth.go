@@ -59,9 +59,11 @@ func AuthCtx(appInstance app.Application) func(*gin.Context) {
 	}
 }
 
+// AuthAdmin 校验当前账户的管理员角色。
 func AuthAdmin(c *gin.Context) {
+	// 1. 仅允许管理员继续处理请求。
 	u := common.GetUserInfo(c)
-	if u != nil && u.GetRole() == defs.UserRole_Admin {
+	if u == nil || !u.IsAdmin() {
 		common.ErrUnAuthorized(c, "permission denied")
 		c.Abort()
 		return

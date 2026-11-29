@@ -1212,6 +1212,12 @@
       "passwordConfirmation": "兩次輸入的密碼必須一致。"
     }
   },
+  "reverseProxySettings": {
+    "title": "反向代理 / CDN 來源 IP",
+    "headers": "來源 IP 請求標頭",
+    "description": "每行一個，由上到下依序嘗試。只填寫回源代理會覆寫的標頭。留空時使用連線對端位址。",
+    "saved": "已儲存，於節點下次連線時生效。"
+  },
   "connectionSettings": {
     "title": "連線與下載",
     "description": "這些偏好儲存在目前瀏覽器，用於節點部署和下載。",

@@ -62,7 +62,7 @@ Flags: `--target`, `--net`, `--listen`, `--token` (defaults to `FRPP_TOKEN`), `-
 
 To install, remove, or control a system service, pass `master` or `agent` to `install`, `uninstall`, `start`, `stop`, or `restart`. The corresponding service names are `frpp-master-v02` and `frpp-agent-v02`.
 
-The console's **Install as a service** command writes `AGENT_ID` and `AGENT_SECRET` to an `.env` file in the Agent's own installation directory. For a manual systemd installation, run `join --state-file /etc/frpp/agent.json` to save credentials before running `install agent` as shown below.
+The console's **Install as a service** command writes `AGENT_ID` and `AGENT_SECRET` to `/etc/frpp-v02/agent.env` on Linux and macOS or `%ProgramData%\frpp-agent-v02\.env` on Windows. For a manual systemd installation, run `join --state-file /etc/frpp/agent.json` to save credentials before running `install agent` as shown below.
 
 ```bash
 # Extra flags after the role are baked into the service definition

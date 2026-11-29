@@ -3,8 +3,10 @@ package app
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 
 	"github.com/VaalaCat/frp-panel/conf"
+	"github.com/VaalaCat/frp-panel/models"
 	"github.com/VaalaCat/frp-panel/utils/logger"
 	"github.com/casbin/casbin/v2"
 	"github.com/sirupsen/logrus"
@@ -33,6 +35,7 @@ type application struct {
 	frpServerManager     FRPServerManager
 	rpcCred              credentials.TransportCredentials
 	conf                 conf.Config
+	runtimeConfig        atomic.Pointer[models.RuntimeConfig]
 	currentRole          string
 	permManager          PermissionManager
 	enforcer             *casbin.Enforcer
@@ -136,6 +139,22 @@ func (a *application) GetConfig() conf.Config {
 // SetConfig implements Application.
 func (a *application) SetConfig(c conf.Config) {
 	a.conf = c
+}
+
+// GetRuntimeConfig 返回当前运行时配置的副本。
+func (a *application) GetRuntimeConfig() models.RuntimeConfig {
+	// 1. 读取已发布的配置，未加载时使用零值。
+	if cfg := a.runtimeConfig.Load(); cfg != nil {
+		return cfg.Clone()
+	}
+	return models.RuntimeConfig{}
+}
+
+// SetRuntimeConfig 保存并发布一份调用方独立的副本。
+func (a *application) SetRuntimeConfig(cfg models.RuntimeConfig) {
+	// 1. 深拷贝后发布配置。
+	cloned := cfg.Clone()
+	a.runtimeConfig.Store(&cloned)
 }
 
 // GetFRPServerManager 实现 Application 接口，返回 FRPS 实例管理器。

@@ -9,7 +9,7 @@ import { downloadBlob } from "@/lib/utils"
 import type { AgentInfo } from "@/lib/pb/types_agent"
 import {
   buildAgentDeployCommand,
-  getAgentWebSocketURL,
+  getAgentConnectionDefaults,
   resolveAgentRPCURL,
 } from "@/lib/agent-deploy"
 import type { AgentDeploySettings } from "@/lib/agent-deploy"
@@ -67,28 +67,24 @@ export function AgentConnection({
     Partial<Record<"grpc" | "websocket", string>>
   >({})
   const platform = useQuery({ ...platformOptions, enabled: active })
-  useStore($connectionPreferences)
+  const localPreferences = useStore($connectionPreferences)
   const preference = resolveConnectionPreferences(platform.data)
   const apiUrl = draft.apiUrl ?? preference.apiUrl
-  const webSocketURL = getAgentWebSocketURL(apiUrl)
-  const platformRPCURL = preference.rpcUrl
-  const preferredWebSocket = /^wss?:\/\//.test(platformRPCURL)
-  const transport =
-    transportDraft ?? (preferredWebSocket ? "websocket" : "grpc")
+  const defaults = getAgentConnectionDefaults(apiUrl, {
+    preferredRPCURL: localPreferences.rpcUrl,
+    transport: transportDraft,
+    advertisedRPCURL: platform.data?.agentRpcUrl,
+    masterRPCHost: platform.data?.masterRpcHost,
+    masterRPCPort: platform.data?.masterRpcPort,
+    apiOverridden: draft.apiUrl !== undefined || !!localPreferences.apiUrl,
+  })
+  const { transport, rpcURLs } = defaults
   const settings: AgentDeploySettings = {
     method: "run",
     system: "linux",
     architecture: "amd64",
     apiUrl,
-    rpcUrl:
-      rpcDrafts[transport] ??
-      (transport === "websocket"
-        ? preferredWebSocket
-          ? platformRPCURL
-          : (webSocketURL ?? "")
-        : preferredWebSocket
-          ? ""
-          : platformRPCURL),
+    rpcUrl: rpcDrafts[transport] ?? defaults.rpcUrl,
     dockerImage: "",
     binaryUrl: agentReleaseURL(
       draft.system ?? "linux",
@@ -97,8 +93,8 @@ export function AgentConnection({
       preference.githubProxyUrl
     ),
     binaryPath: draft.system === "windows" ? ".\\frp-panel.exe" : "./frp-panel",
-    tlsRPC: true,
-    tlsSkipVerify: false,
+    tlsRPC: defaults.tlsRPC,
+    tlsSkipVerify: defaults.tlsSkipVerify,
     ...draft,
   }
   function change<K extends keyof Omit<AgentDeploySettings, "rpcUrl">>(
@@ -255,9 +251,7 @@ export function AgentConnection({
               <ToggleGroupItem
                 value="grpc"
                 disabled={
-                  transport !== "grpc" &&
-                  !rpcDrafts.grpc &&
-                  !platformRPCURL.startsWith("grpc://")
+                  transport !== "grpc" && !rpcDrafts.grpc && !rpcURLs.grpc
                 }
               >
                 gRPC
@@ -267,7 +261,7 @@ export function AgentConnection({
                 disabled={
                   transport !== "websocket" &&
                   !rpcDrafts.websocket &&
-                  !webSocketURL
+                  !rpcURLs.websocket
                 }
               >
                 WebSocket

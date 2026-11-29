@@ -61,7 +61,8 @@ frp-panel master
 frp-panel join \
   -j <你的-join-token> \
   --api-url http://203.0.113.10:9881 \
-  --rpc-url grpc://203.0.113.10:9882
+  --rpc-url grpc://203.0.113.10:9882 \
+  --tls-insecure-skip-verify
 
 # 2. 启动节点（后续再次前台运行只需执行这一行，不需要再传 join token）
 frp-panel agent
@@ -69,7 +70,7 @@ frp-panel agent
 
 ### 方式 B：作为系统服务后台运行（推荐生产使用）
 
-控制台 **节点 → 接入与凭据 → 安装为服务** 生成的命令会将 `AGENT_ID` 和 `AGENT_SECRET` 写入 Agent 独立安装目录中的 `.env` 文件。
+控制台 **节点 → 接入与凭据 → 安装为服务** 生成的命令会将 `AGENT_ID` 和 `AGENT_SECRET` 写入 Agent 环境文件，Linux 和 macOS 使用 `/etc/frpp-v02/agent.env`，Windows 使用 `%ProgramData%\frpp-agent-v02\.env`。
 
 > [!IMPORTANT]
 > 手动安装 systemd 服务时，给 `join` 和 `install agent` 传入相同的 `--state-file /etc/frpp/agent.json`。省略 `--state-file` 时，普通用户执行 `join` 会写入自己的 `~/.config/frpp/agent.json`，以 `root` 运行的服务默认读取 `/root/.config/frpp/agent.json`。
@@ -80,7 +81,8 @@ sudo frp-panel join \
   --state-file /etc/frpp/agent.json \
   -j <你的-join-token> \
   --api-url http://203.0.113.10:9881 \
-  --rpc-url grpc://203.0.113.10:9882
+  --rpc-url grpc://203.0.113.10:9882 \
+  --tls-insecure-skip-verify
 
 sudo frp-panel install agent --state-file /etc/frpp/agent.json
 sudo frp-panel start agent

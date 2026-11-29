@@ -48,7 +48,7 @@ sudo frp-panel install master
 sudo frp-panel start master
 ```
 
-To set up a managed node as a system service, you can copy the console's **Install as a service** command. It writes `AGENT_ID` and `AGENT_SECRET` to an `.env` file in the Agent's own installation directory.
+To set up a managed node as a system service, you can copy the console's **Install as a service** command. The CLI validates the connection settings and writes them atomically to `/etc/frpp-v02/agent.env` on Linux and macOS, or `%ProgramData%\frpp-agent-v02\.env` on Windows. The service definition stores the absolute path to this file.
 
 For a manual systemd installation on Linux, pass the same `--state-file /etc/frpp/agent.json` to `join` and `install agent`. The `join` command writes the credentials there, and the service reads them from that file when it runs as `root`.
 
@@ -67,7 +67,9 @@ sudo frp-panel start agent
 
 ### 3. Default paths and ports
 
-Configuration loads in order: `./.env` in the working directory → `/etc/frpp-v02/.env` → process environment variables → built-in defaults.
+From highest to lowest priority, configuration comes from explicit CLI flags, process environment variables, `./.env` in the working directory, `/etc/frpp-v02/.env`, and built-in defaults. With `--env-file <path>`, the command reads only the specified environment file and reports an error if it is missing or invalid. Both `install agent` and `install master` can register an existing environment file by its absolute path.
+
+When only `--api-url` or `AGENT_API_URL` is configured, the Agent derives a WebSocket RPC address on the same host. For example, `https://panel.example.com/prefix` maps to `wss://panel.example.com/prefix/api/v2/wsgrpc`. HTTP maps to `ws://`. When both addresses are omitted, the Agent uses the local gRPC default. The console defaults to WSS with certificate verification for HTTPS and recommends native gRPC with TLS and self-signed certificates for HTTP.
 
 | Resource | Default path or port | Environment variable |
 | --- | --- | --- |
@@ -145,7 +147,8 @@ docker run -d \
   --state-file /data/agent/agent.json \
   --join-token <join-token> \
   --api-url http://<master-host>:9881 \
-  --rpc-url grpc://<master-host>:9882
+  --rpc-url grpc://<master-host>:9882 \
+  --tls-insecure-skip-verify
 ```
 
 > [!NOTE]

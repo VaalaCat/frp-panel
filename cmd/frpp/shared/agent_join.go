@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/VaalaCat/frp-panel/conf"
 	"github.com/VaalaCat/frp-panel/services/rpc"
@@ -22,18 +23,21 @@ type agentState struct {
 	TLSInsecureSkipVerify *bool  `json:"tls_insecure_skip_verify"`
 }
 
-func agentStatePath(args CommonArgs) (string, error) {
+func agentStatePath(args CommonArgs, lookup func(string) (string, bool)) (string, error) {
 	if args.StateFile != nil {
 		if *args.StateFile == "" {
 			return "", errors.New("agent state file path is empty")
 		}
 		return *args.StateFile, nil
 	}
-	if path := os.Getenv("AGENT_STATE_FILE"); path != "" {
+	if path, _ := lookup("AGENT_STATE_FILE"); path != "" {
 		return path, nil
 	}
 	dir, err := os.UserConfigDir()
 	if err != nil {
+		if runtime.GOOS == "linux" && os.Geteuid() == 0 {
+			return "/etc/frpp-v02/agent.json", nil
+		}
 		return "", fmt.Errorf("locate agent config directory: %w", err)
 	}
 	return filepath.Join(dir, "frpp", "agent.json"), nil

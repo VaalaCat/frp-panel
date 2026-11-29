@@ -5,13 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
+	"strconv"
 	"strings"
 
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/utils"
 	"github.com/VaalaCat/frp-panel/utils/logger"
 	"github.com/gin-gonic/gin"
-	"github.com/ilyakaznacheev/cleanenv"
 	"github.com/joho/godotenv"
 	"github.com/tidwall/pretty"
 )
@@ -23,7 +24,7 @@ type AgentConfig struct {
 	RPCURL                string            `env:"RPC_URL" env-description:"master RPC URL, support grpc/ws/wss"`
 	APIURL                string            `env:"API_URL" env-description:"master API URL, support http/https"`
 	TLSRPC                bool              `env:"TLS_RPC" env-default:"true" env-description:"use tls for rpc connection"`
-	TLSInsecureSkipVerify bool              `env:"TLS_INSECURE_SKIP_VERIFY" env-default:"true" env-description:"skip tls verify"`
+	TLSInsecureSkipVerify bool              `env:"TLS_INSECURE_SKIP_VERIFY" env-default:"false" env-description:"skip tls verify"`
 	Features              AgentFeatures     `env-prefix:"FEATURES_"`
 	Worker                AgentWorkerConfig `env-prefix:"WORKER_" env-description:"worker's config"`
 }
@@ -90,40 +91,96 @@ type Config struct {
 }
 
 func NewConfig() Config {
-	var (
-		err        error
-		useEnvFile bool
-		ctx        = context.Background()
-	)
-
-	// 越前面优先级越高，后面的不会覆盖前面的
-	envFiles := []string{
-		defs.CurEnvPath,
-		defs.SysEnvPath,
+	cfg, err := LoadConfig("")
+	if err != nil {
+		logger.Logger(context.Background()).Panic(err)
 	}
+	return cfg
+}
 
-	for _, envFile := range envFiles {
-		if err = godotenv.Load(envFile); err == nil {
-			logger.Logger(ctx).Infof("load env file success: %s", envFile)
-			useEnvFile = true
+// LoadConfig 加载指定的环境文件，未指定时沿用默认搜索顺序。
+func LoadConfig(envFile string) (Config, error) {
+	// 1. 进程环境保有最高优先级，显式文件替代两份默认文件。
+	ctx := context.Background()
+	envFiles := []string{defs.CurEnvPath, defs.SysEnvPath}
+	if envFile != "" {
+		envFiles = []string{envFile}
+	}
+	loaded := false
+	for _, path := range envFiles {
+		if err := godotenv.Load(path); err != nil {
+			if envFile != "" {
+				return Config{}, fmt.Errorf("cannot read or parse env file %q", path)
+			}
+			continue
 		}
+		logger.Logger(ctx).Infof("load env file success: %s", path)
+		loaded = true
 	}
-
-	if !useEnvFile {
+	if !loaded {
 		logger.Logger(ctx).Info("use runtime env variables")
 	}
 
-	cfg := Config{}
-	if err = cleanenv.ReadEnv(&cfg); err != nil {
-		logger.Logger(ctx).Panic(err)
-	}
-	cfg.Complete()
+	// 2. 解码环境变量并补齐默认值。
+	return ReadProcessConfig()
+}
 
-	if !cfg.IsDebug {
+// ReadProcessConfig 解码当前进程的配置并更新运行模式。
+func ReadProcessConfig() (Config, error) {
+	cfg, err := DecodeConfig(os.LookupEnv)
+	if err == nil && !cfg.IsDebug {
 		gin.SetMode(gin.ReleaseMode)
 	}
+	return cfg, err
+}
 
-	return cfg
+// DecodeConfig 从指定来源读取配置，使用与进程启动相同的配置字段和默认值。
+func DecodeConfig(lookup func(string) (string, bool)) (Config, error) {
+	cfg := Config{}
+	if err := decodeConfigFields(reflect.ValueOf(&cfg).Elem(), "", lookup); err != nil {
+		return Config{}, err
+	}
+	cfg.Complete()
+	return cfg, nil
+}
+
+func decodeConfigFields(fields reflect.Value, prefix string, lookup func(string) (string, bool)) error {
+	for i := range fields.NumField() {
+		field, tags := fields.Field(i), fields.Type().Field(i).Tag
+		if field.Kind() == reflect.Struct {
+			if err := decodeConfigFields(field, prefix+tags.Get("env-prefix"), lookup); err != nil {
+				return err
+			}
+			continue
+		}
+		key := prefix + tags.Get("env")
+		raw, ok := lookup(key)
+		if !ok {
+			raw, ok = tags.Lookup("env-default")
+			if !ok {
+				continue
+			}
+		}
+		switch field.Kind() {
+		case reflect.String:
+			field.SetString(raw)
+		case reflect.Bool:
+			value, err := strconv.ParseBool(raw)
+			if err != nil {
+				return fmt.Errorf("invalid boolean for %s", key)
+			}
+			field.SetBool(value)
+		case reflect.Int, reflect.Int64:
+			value, err := strconv.ParseInt(raw, 0, field.Type().Bits())
+			if err != nil {
+				return fmt.Errorf("invalid integer for %s", key)
+			}
+			field.SetInt(value)
+		default:
+			return fmt.Errorf("unsupported configuration type for %s", key)
+		}
+	}
+	return nil
 }
 
 func (cfg *Config) Complete() {

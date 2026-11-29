@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/UserExistsError/conpty v0.1.4
-	github.com/VaalaCat/wsgrpc v0.0.0-20250416170207-7da63bece6fd
+	github.com/VaalaCat/wsgrpc v0.0.0-20261129030543-3399b1d19a54
 	github.com/casbin/casbin/v2 v2.105.0
 	github.com/casbin/gorm-adapter/v3 v3.29.0
 	github.com/coocood/freecache v1.2.4
@@ -82,6 +82,7 @@ require (
 	github.com/cloudflare/circl v1.6.1 // indirect
 	github.com/cloudwego/base64x v0.1.4 // indirect
 	github.com/cloudwego/iasm v0.2.0 // indirect
+	github.com/coder/websocket v1.8.15 // indirect
 	github.com/coreos/go-oidc/v3 v3.14.1 // indirect
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect

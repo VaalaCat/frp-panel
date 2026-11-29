@@ -7,7 +7,7 @@ Every managed machine—whether it acts as a public gateway, an internal tunnel 
 
 ## Identity and transport
 
-The console's **Install as a service** command writes `AGENT_ID` and `AGENT_SECRET` to an `.env` file in the Agent's own installation directory. For a manual systemd installation, pass the same `--state-file /etc/frpp/agent.json` to `join` and `install agent`.
+The console's **Install as a service** command writes `AGENT_ID` and `AGENT_SECRET` to the Agent environment file at `/etc/frpp-v02/agent.env` on Linux and macOS, or `%ProgramData%\frpp-agent-v02\.env` on Windows. For a manual systemd installation, pass the same `--state-file /etc/frpp/agent.json` to `join` and `install agent`.
 
 | Variable / CLI Flag | Default | Description |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ The console's **Install as a service** command writes `AGENT_ID` and `AGENT_SECR
 | `AGENT_API_URL` / `--api-url` | empty | Master HTTP/HTTPS URL |
 | `AGENT_RPC_URL` / `--rpc-url` | empty | Master RPC URL (`grpc://`, `ws://`, or `wss://`) |
 | `AGENT_TLS_RPC` | `true` | Enable TLS for the gRPC control connection |
-| `AGENT_TLS_INSECURE_SKIP_VERIFY` | `true` | Skip TLS certificate verification on RPC |
+| `AGENT_TLS_INSECURE_SKIP_VERIFY` | `false` | Skip TLS certificate verification on RPC |
 | `AGENT_EPHEMERAL` / `--ephemeral` | `false` | Hide temporary Agents automatically after 5 minutes offline |
 | `--join-token` (`-j`) | empty | Token created in the console to auto-enroll on startup |
 | `AGENT_STATE_FILE` / `--state-file` | `frpp/agent.json` under the user's config directory (`~/.config/frpp/agent.json` on most Linux systems) | Persisted identity JSON path. Use `/etc/frpp/agent.json` for manual system service installations |

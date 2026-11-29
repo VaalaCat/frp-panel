@@ -117,6 +117,10 @@ func (s *agentLifecycleServer) ListWorkerVersions(context.Context, *pb.ListWorke
 }
 
 func TestAgentFxLifecycleConnectsAndStops(t *testing.T) {
+	t.Setenv("HOME", "")
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("XDG_STATE_HOME", "")
+	t.Setenv("TMPDIR", t.TempDir())
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	server := grpc.NewServer()

@@ -101,7 +101,7 @@ export function isNotFoundError(error: unknown): boolean {
 
 export async function request<I extends object, O extends { status?: Status }>(
   path: string,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PUT",
   inputCodec: IMessageType<I> | undefined,
   outputCodec: IMessageType<O>,
   input: I | undefined,
@@ -123,7 +123,7 @@ export async function request<I extends object, O extends { status?: Status }>(
       credentials: "include",
       signal: options?.signal,
       body:
-        method === "POST" && inputCodec && input
+        method !== "GET" && inputCodec && input
           ? Uint8Array.from(inputCodec.toBinary(input)).buffer
           : undefined,
     })

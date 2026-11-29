@@ -2,6 +2,7 @@ package conf
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/ilyakaznacheev/cleanenv"
@@ -24,7 +25,7 @@ func TestAgentConnectionEnvironment(t *testing.T) {
 	require.Equal(t, "wss://agent-master", cfg.Agent.RPCURL)
 	require.Equal(t, "https://agent-master", cfg.Agent.APIURL)
 	require.True(t, cfg.Agent.TLSRPC)
-	require.True(t, cfg.Agent.TLSInsecureSkipVerify)
+	require.False(t, cfg.Agent.TLSInsecureSkipVerify)
 	t.Setenv("AGENT_TLS_RPC", "false")
 	t.Setenv("AGENT_TLS_INSECURE_SKIP_VERIFY", "false")
 	require.NoError(t, cleanenv.ReadEnv(&cfg))
@@ -151,4 +152,25 @@ func TestV02DefaultsAndOverrides(t *testing.T) {
 	require.Equal(t, "sqlite3", cfg.DB.LogDBType)
 	require.Equal(t, "custom-log.db", cfg.DB.LogDBDSN)
 	require.Equal(t, "/custom/worker", cfg.Agent.Worker.WorkerdWorkDir)
+}
+
+func TestLoadExplicitEnvFile(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	for _, key := range []string{"AGENT_ID", "AGENT_SECRET"} {
+		t.Setenv(key, "")
+		require.NoError(t, os.Unsetenv(key))
+	}
+	require.NoError(t, os.WriteFile(".env", []byte("AGENT_SECRET=other\n"), 0600))
+	path := filepath.Join(dir, "agent.env")
+	require.NoError(t, os.WriteFile(path, []byte("AGENT_ID=explicit\n"), 0600))
+	cfg, err := LoadConfig(path)
+	require.NoError(t, err)
+	require.Equal(t, "explicit", cfg.Agent.ID)
+	require.Empty(t, cfg.Agent.Secret)
+	_, err = LoadConfig(filepath.Join(dir, "missing.env"))
+	require.Error(t, err)
+	require.NoError(t, os.WriteFile(path, []byte("AGENT_SECRET=\"unterminated\n"), 0600))
+	_, err = LoadConfig(path)
+	require.Error(t, err)
 }

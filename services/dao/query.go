@@ -19,6 +19,7 @@ type Query interface {
 	LinkQuery
 	NetworkQuery
 	RouteEventQuery
+	SystemSettingQuery
 	UserQuery
 	WireGuardQuery
 	WorkerQuery
@@ -33,6 +34,7 @@ type Mutation interface {
 	EndpointMutation
 	LinkMutation
 	NetworkMutation
+	SystemSettingMutation
 	UserMutation
 	WireGuardMutation
 	WorkerMutation
@@ -65,6 +67,7 @@ type compositeQuery struct {
 	LinkQuery
 	NetworkQuery
 	RouteEventQuery
+	SystemSettingQuery
 	UserQuery
 	WireGuardQuery
 	WorkerQuery
@@ -79,6 +82,7 @@ type compositeMutation struct {
 	EndpointMutation
 	LinkMutation
 	NetworkMutation
+	SystemSettingMutation
 	UserMutation
 	WireGuardMutation
 	WorkerMutation
@@ -88,19 +92,20 @@ type compositeMutation struct {
 func NewQuery(ctx *app.Context) Query {
 	base := &queryImpl{ctx: ctx}
 	query := &compositeQuery{
-		FRPClientQuery:  newFRPClientQuery(base),
-		FRPServerQuery:  newFRPServerQuery(base),
-		AgentQuery:      newAgentQuery(base),
-		PlatformQuery:   &platformQuery{base},
-		FRPTrafficQuery: &frpTrafficQuery{base},
-		CertQuery:       newCertQuery(base),
-		EndpointQuery:   newEndpointQuery(base),
-		LinkQuery:       newLinkQuery(base),
-		NetworkQuery:    newNetworkQuery(base),
-		RouteEventQuery: newRouteEventQuery(base),
-		UserQuery:       newUserQuery(base),
-		WireGuardQuery:  newWireGuardQuery(base),
-		WorkerQuery:     newWorkerQuery(base),
+		FRPClientQuery:     newFRPClientQuery(base),
+		FRPServerQuery:     newFRPServerQuery(base),
+		AgentQuery:         newAgentQuery(base),
+		PlatformQuery:      &platformQuery{base},
+		FRPTrafficQuery:    &frpTrafficQuery{base},
+		CertQuery:          newCertQuery(base),
+		EndpointQuery:      newEndpointQuery(base),
+		LinkQuery:          newLinkQuery(base),
+		NetworkQuery:       newNetworkQuery(base),
+		RouteEventQuery:    newRouteEventQuery(base),
+		SystemSettingQuery: &systemSettingQuery{base},
+		UserQuery:          newUserQuery(base),
+		WireGuardQuery:     newWireGuardQuery(base),
+		WorkerQuery:        newWorkerQuery(base),
 	}
 	return query
 }
@@ -108,18 +113,19 @@ func NewQuery(ctx *app.Context) Query {
 func NewMutation(ctx *app.Context) Mutation {
 	base := &mutationImpl{ctx: ctx}
 	return &compositeMutation{
-		FRPClientMutation:  newFRPClientMutation(base),
-		FRPServerMutation:  newFRPServerMutation(base),
-		AgentMutation:      newAgentMutation(base),
-		FRPTrafficMutation: &frpTrafficMutation{base},
-		CertMutation:       newCertMutation(base),
-		EndpointMutation:   newEndpointMutation(base),
-		LinkMutation:       newLinkMutation(base),
-		NetworkMutation:    newNetworkMutation(base),
-		UserMutation:       newUserMutation(base),
-		WireGuardMutation:  newWireGuardMutation(base),
-		WorkerMutation:     newWorkerMutation(base),
-		UserGroupMutation:  newUserGroupMutation(base),
+		FRPClientMutation:     newFRPClientMutation(base),
+		FRPServerMutation:     newFRPServerMutation(base),
+		AgentMutation:         newAgentMutation(base),
+		FRPTrafficMutation:    &frpTrafficMutation{base},
+		CertMutation:          newCertMutation(base),
+		EndpointMutation:      newEndpointMutation(base),
+		LinkMutation:          newLinkMutation(base),
+		NetworkMutation:       newNetworkMutation(base),
+		SystemSettingMutation: &systemSettingMutation{base},
+		UserMutation:          newUserMutation(base),
+		WireGuardMutation:     newWireGuardMutation(base),
+		WorkerMutation:        newWorkerMutation(base),
+		UserGroupMutation:     newUserGroupMutation(base),
 	}
 }
 

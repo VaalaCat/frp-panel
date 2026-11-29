@@ -28,7 +28,6 @@ var (
 		NewDBManager,
 		NewWSListener,
 		NewMasterTLSConfig,
-		NewWSUpgrader,
 		streamlog.NewAgentLogManager,
 		fx.Annotate(bizmaster.NewRouter, fx.ResultTags(`name:"masterRouter"`)),
 		fx.Annotate(NewHTTPMasterService, fx.ResultTags(`name:"httpMasterService"`)),
@@ -36,7 +35,6 @@ var (
 		fx.Annotate(NewTLSMasterService, fx.ResultTags(`name:"tlsMasterService"`)),
 		fx.Annotate(NewMux, fx.ResultTags(`name:"tlsMux"`)),
 		fx.Annotate(NewHTTPMux, fx.ResultTags(`name:"httpMux"`)),
-		fx.Annotate(NewWSGrpcHandler, fx.ResultTags(`name:"wsGrpcHandler"`)),
 	))
 
 	applicationMod = fx.Module("application", fx.Provide(

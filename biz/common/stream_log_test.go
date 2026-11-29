@@ -199,3 +199,52 @@ func TestAgentLogHookCancellationAndSendFailure(t *testing.T) {
 		})
 	}
 }
+
+func TestAgentLogWithoutHistoryUsesProtocolFrames(t *testing.T) {
+	log := logrus.New()
+	log.SetOutput(io.Discard)
+	manager := NewHookMgrWithHistory(log, filepath.Join(t.TempDir(), "missing"), -1)
+	t.Cleanup(manager.Close)
+	require.Error(t, manager.OpenHistory())
+	live := make(chan string, 2)
+	old := make(chan string, 2)
+	require.NoError(t, manager.Start(context.Background(), "live", nil, func(line string) error { live <- line; return nil }, func() {}))
+	require.NoError(t, manager.Start(context.Background(), "history", &logger.LogQuery{HistoryOnly: true}, func(line string) error { old <- line; return nil }, func() {}))
+	log.WithField("pkg", "agent").Warn("first live log")
+	log.WithField("pkg", "agent").Warn("second live log")
+	receive := func(ch <-chan string) logger.LogFrame {
+		t.Helper()
+		select {
+		case raw := <-ch:
+			var frame logger.LogFrame
+			require.NoError(t, json.Unmarshal([]byte(raw), &frame))
+			require.NotNil(t, frame.Entries)
+			return frame
+		case <-time.After(time.Second):
+			t.Fatal("log frame missing")
+			return logger.LogFrame{}
+		}
+	}
+	first, second := receive(live), receive(live)
+	require.Equal(t, "log", first.Type)
+	require.Equal(t, "log", second.Type)
+	require.Len(t, first.Entries, 1)
+	require.Len(t, second.Entries, 1)
+	record := first.Entries[0]
+	require.Regexp(t, `^0{20}:\d{20}$`, record.ID)
+	require.Less(t, record.ID, second.Entries[0].ID)
+	require.Contains(t, record.Raw, "first live log")
+	require.Equal(t, "agent", record.Package)
+	require.Equal(t, "warning", record.Level)
+	require.Positive(t, record.Timestamp)
+	page := receive(old)
+	require.Equal(t, "history", page.Type)
+	require.Empty(t, page.Entries)
+	require.False(t, page.HasMore)
+	require.Regexp(t, `^\d{20}:\d{20}$`, page.Before)
+	select {
+	case line := <-old:
+		t.Fatalf("history-only subscriber received a live frame: %q", line)
+	default:
+	}
+}

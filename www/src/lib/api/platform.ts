@@ -3,6 +3,10 @@ import {
   GetPlatformInfoResponse,
   GetPlatformOverviewResponse,
 } from "../pb/api_user"
+import {
+  RuntimeConfigResponse,
+  UpdateRuntimeConfigRequest,
+} from "../pb/api_runtime_config"
 import type { OverviewRange } from "../platform-overview"
 import { request } from "./request"
 import type { RequestOptions } from "./request"
@@ -17,6 +21,31 @@ export function getPlatformInfo(
     GetPlatformInfoResponse,
     undefined,
     options
+  )
+}
+
+// getRuntimeConfig 读取 Master 当前运行时配置。
+export function getRuntimeConfig(options?: RequestOptions) {
+  // 1. 获取已应用的来源 IP 请求头。
+  return request(
+    "/api/v2/platform/runtime-config",
+    "GET",
+    undefined,
+    RuntimeConfigResponse,
+    undefined,
+    options
+  )
+}
+
+// updateRuntimeConfig 保存并应用 Master 运行时配置。
+export function updateRuntimeConfig(clientIpHeaders: string[]) {
+  // 1. 保留请求头优先级提交设置。
+  return request(
+    "/api/v2/platform/runtime-config",
+    "PUT",
+    UpdateRuntimeConfigRequest,
+    RuntimeConfigResponse,
+    { clientIpHeaders }
   )
 }
 

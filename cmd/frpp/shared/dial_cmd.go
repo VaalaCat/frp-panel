@@ -65,7 +65,7 @@ func NewDialCmd(cfg conf.Config) *cobra.Command {
 }
 
 func newDialCmd(cfg conf.Config, runtime dialCommandRuntime) *cobra.Command {
-	completeAgentConnectionConfig(&cfg)
+	completeAgentAPIConfig(&cfg)
 	options := dialCommandOptions{
 		network: "tcp",
 		apiURL:  cfg.Agent.APIURL,
@@ -78,6 +78,11 @@ func newDialCmd(cfg conf.Config, runtime dialCommandRuntime) *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			runOptions := options
+			if !cmd.Flags().Changed("api") {
+				cfg := commandConfig(cmd, cfg)
+				completeAgentAPIConfig(&cfg)
+				runOptions.apiURL = cfg.Agent.APIURL
+			}
 			if !cmd.Flags().Changed("token") {
 				runOptions.token = os.Getenv("FRPP_TOKEN")
 			}

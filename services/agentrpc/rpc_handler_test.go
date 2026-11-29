@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
@@ -969,4 +970,22 @@ func TestAgentControlDisconnectCancelsHandler(t *testing.T) {
 	stream.recv <- agentControlRecvResult{err: io.EOF}
 	receiveAgentControlEvent(t, exited, "handler cancellation")
 	require.Error(t, receiveAgentControlError(t, result))
+}
+
+func TestRegistrationContinuesWhenHistoryCannotOpen(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "not-a-directory")
+	require.NoError(t, os.WriteFile(path, nil, 0600))
+	instance := app.NewApp()
+	controller := &registrationSyncController{}
+	instance.SetAgentController(controller)
+	hook := bizcommon.NewHookMgrWithHistory(logrus.New(), path, 64<<20)
+	t.Cleanup(hook.Close)
+	instance.SetStreamLogHookMgr(hook)
+	stream := newAgentControlTestStream()
+	stream.recv <- agentControlRecvResult{message: registrationAck("agent")}
+	stream.recv <- agentControlRecvResult{err: io.EOF}
+	err := runAgentRPCAttempt(context.Background(), new(atomic.Pointer[agentSession]), instance,
+		&agentControlPBClient{stream: stream}, "agent", "secret", nil)
+	require.ErrorIs(t, err, io.EOF)
+	require.Equal(t, 1, controller.calls)
 }

@@ -7,7 +7,7 @@
 
 ## 连接与身份凭据
 
-控制台 **安装为服务** 命令将 `AGENT_ID` 和 `AGENT_SECRET` 写入 Agent 独立安装目录中的 `.env` 文件。手动安装 systemd 服务时，给 `join` 和 `install agent` 传入相同的 `--state-file /etc/frpp/agent.json`。
+控制台 **安装为服务** 命令将 `AGENT_ID` 和 `AGENT_SECRET` 写入 Agent 环境文件。Linux 和 macOS 使用 `/etc/frpp-v02/agent.env`，Windows 使用 `%ProgramData%\frpp-agent-v02\.env`。手动安装 systemd 服务时，给 `join` 和 `install agent` 传入相同的 `--state-file /etc/frpp/agent.json`。
 
 | 环境变量 / 命令行参数 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -16,7 +16,7 @@
 | `AGENT_API_URL` / `--api-url` | 空 | Master API 地址（支持 `http://`、`https://`） |
 | `AGENT_RPC_URL` / `--rpc-url` | 空 | Master RPC 地址（支持 `grpc://`、`ws://`、`wss://`） |
 | `AGENT_TLS_RPC` | `true` | RPC 连接是否启用 TLS |
-| `AGENT_TLS_INSECURE_SKIP_VERIFY` | `true` | RPC TLS 是否跳过自签证书校验 |
+| `AGENT_TLS_INSECURE_SKIP_VERIFY` | `false` | RPC TLS 是否跳过自签证书校验 |
 | `AGENT_EPHEMERAL` / `--ephemeral` | `false` | 设为 `true` 时，临时节点在离线 5 分钟后自动隐藏 |
 | `--join-token` (`-j`) | 空 | 配合控制台生成的 Join Token 首次自动创建并绑定节点 |
 | `AGENT_STATE_FILE` / `--state-file` | 用户配置目录下 `frpp/agent.json`（Linux 上通常为 `~/.config/frpp/agent.json`） | 节点持久化凭据路径。手动安装系统服务时可指定 `/etc/frpp/agent.json` |

@@ -1,0 +1,14 @@
+syntax = "proto3";
+package api_runtime_config;
+
+import "common.proto";
+option go_package="../pb";
+
+message UpdateRuntimeConfigRequest {
+  repeated string client_ip_headers = 1;
+}
+
+message RuntimeConfigResponse {
+  common.Status status = 1;
+  repeated string client_ip_headers = 2;
+}

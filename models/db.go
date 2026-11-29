@@ -44,7 +44,7 @@ func migrateCore(db *gorm.DB) error {
 	// 1. 按依赖顺序迁移资源表。
 	for _, model := range []interface{ TableName() string }{
 		&Agent{}, &FRPClient{}, &FRPClientProxy{}, &FRPClientVisitor{}, &FRPServer{},
-		&User{}, &Cert{}, &Worker{}, &UserGroup{}, &WireGuard{}, &Network{}, &Endpoint{},
+		&User{}, &Cert{}, &Worker{}, &UserGroup{}, &WireGuard{}, &Network{}, &Endpoint{}, &SystemSetting{},
 	} {
 		if err := db.AutoMigrate(model); err != nil {
 			return fmt.Errorf("migrate %s: %w", model.TableName(), err)

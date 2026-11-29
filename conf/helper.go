@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/VaalaCat/frp-panel/defs"
@@ -164,4 +165,36 @@ func ParseRPCConnInfo(rawURL string) (ConnInfo, error) {
 		Scheme: Scheme(parsedURL.Scheme),
 		Path:   path,
 	}, nil
+}
+
+// WebSocketRPCURL 从 API 地址推导同域的控制端地址。
+func WebSocketRPCURL(apiURL string) (string, error) {
+	// 1. 校验 API 地址并选择同等加密级别的 WebSocket 协议。
+	api, err := ParseAgentAPIURL(apiURL)
+	if err != nil {
+		return "", err
+	}
+	scheme := "ws"
+	if api.Scheme == "https" {
+		scheme = "wss"
+	}
+
+	// 2. 保留代理路径和转义，去掉路径尾部多余的斜杠。
+	return scheme + "://" + api.Host + strings.TrimRight(api.EscapedPath(), "/") + defs.DefaultRPCWSPath, nil
+}
+
+// ParseAgentAPIURL 校验 Agent 发起 HTTP 请求使用的基础地址。
+func ParseAgentAPIURL(rawURL string) (*url.URL, error) {
+	api, err := url.Parse(rawURL)
+	if err != nil || api.Hostname() == "" || api.User != nil || api.RawQuery != "" ||
+		api.ForceQuery || api.Fragment != "" || (api.Scheme != "http" && api.Scheme != "https") {
+		return nil, fmt.Errorf("invalid agent API URL")
+	}
+	if port := api.Port(); port != "" {
+		n, err := strconv.Atoi(port)
+		if err != nil || n < 1 || n > 65535 {
+			return nil, fmt.Errorf("invalid agent API URL port")
+		}
+	}
+	return api, nil
 }

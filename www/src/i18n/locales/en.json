@@ -1217,6 +1217,12 @@
       "passwordConfirmation": "The passwords must match."
     }
   },
+  "reverseProxySettings": {
+    "title": "Reverse proxy / CDN source IP",
+    "headers": "Source IP headers",
+    "description": "Enter one header per line, in priority order. Use only headers that your proxy overwrites. Leave blank to use the connection peer address.",
+    "saved": "Saved. Applies when nodes next connect."
+  },
   "connectionSettings": {
     "title": "Connection and downloads",
     "description": "These preferences are saved in this browser for node deployment and downloads.",

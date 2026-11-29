@@ -50,7 +50,7 @@ export function getAgentWebSocketURL(apiUrl: string): string | undefined {
   return (
     (url.protocol === "https:" ? "wss://" : "ws://") +
     url.host +
-    url.pathname.replace(/\/$/, "") +
+    url.pathname.replace(/\/+$/, "") +
     "/api/v2/wsgrpc"
   )
 }
@@ -64,6 +64,97 @@ export function resolveAgentRPCURL(rawURL: string): string {
         ? url.pathname
         : "/api/v2/wsgrpc"
   return url.protocol + "//" + url.host + path
+}
+
+type AgentConnectionDefaultsOptions = {
+  preferredRPCURL?: string
+  transport?: "grpc" | "websocket"
+  advertisedRPCURL?: string
+  masterRPCHost?: string
+  masterRPCPort?: number
+  apiOverridden?: boolean
+}
+
+// getAgentConnectionDefaults 选择控制通道并推导默认 RPC 地址。
+export function getAgentConnectionDefaults(
+  apiUrl: string,
+  {
+    preferredRPCURL = "",
+    transport: selectedTransport,
+    advertisedRPCURL = "",
+    masterRPCHost = "",
+    masterRPCPort,
+    apiOverridden = false,
+  }: AgentConnectionDefaultsOptions = {}
+) {
+  const https = apiUrl.startsWith("https://")
+  const grpcPreference = preferredRPCURL.startsWith("grpc://")
+  const websocketPreference = /^wss?:\/\//.test(preferredRPCURL)
+  const transport =
+    selectedTransport ??
+    (websocketPreference
+      ? "websocket"
+      : grpcPreference || !https
+        ? "grpc"
+        : "websocket")
+
+  const nativeHost =
+    masterRPCHost.includes(":") && !masterRPCHost.startsWith("[")
+      ? `[${masterRPCHost}]`
+      : masterRPCHost
+  const grpcUrl = grpcPreference
+    ? preferredRPCURL
+    : advertisedRPCURL.startsWith("grpc://")
+      ? advertisedRPCURL
+      : nativeHost && masterRPCPort
+        ? `grpc://${nativeHost}:${masterRPCPort}`
+        : ""
+  const websocketUrl = websocketPreference
+    ? preferredRPCURL
+    : !apiOverridden &&
+        /^wss?:\/\//.test(advertisedRPCURL) &&
+        (!https || advertisedRPCURL.startsWith("wss://"))
+      ? advertisedRPCURL
+      : (getAgentWebSocketURL(apiUrl) ?? "")
+
+  return {
+    transport,
+    rpcUrl: transport === "websocket" ? websocketUrl : grpcUrl,
+    rpcURLs: { grpc: grpcUrl, websocket: websocketUrl },
+    tlsRPC: true,
+    tlsSkipVerify: transport === "grpc" && apiUrl.startsWith("http://"),
+  } as const
+}
+
+export function quoteAgentShellArg(value: string, powerShell: boolean) {
+  if (powerShell) return "'" + value.replaceAll("'", "''") + "'"
+  return (
+    "'" +
+    value.replace(/['\\]/g, (character) =>
+      character === "'" ? "'\"'\"'" : "'\"\\\\\"'"
+    ) +
+    "'"
+  )
+}
+
+// agentConnectionArgs 省略可由 Agent 推导的地址和默认 TLS 选项。
+export function agentConnectionArgs(
+  settings: AgentDeploySettings,
+  quote: (value: string) => string
+) {
+  const apiUrl = new URL(settings.apiUrl).href.replace(/\/+$/, "")
+  const rpcUrl = resolveAgentRPCURL(settings.rpcUrl)
+  return [
+    "--api-url",
+    quote(apiUrl),
+    ...(rpcUrl === getAgentWebSocketURL(apiUrl)
+      ? []
+      : ["--rpc-url", quote(rpcUrl)]),
+    ...(rpcUrl.startsWith("grpc://")
+      ? [settings.tlsRPC ? "--tls-rpc" : "--tls-rpc=false"]
+      : []),
+    ...(settings.tlsSkipVerify ? ["--tls-insecure-skip-verify"] : []),
+  ]
 }
 
 export function buildAgentDeployCommand({
@@ -116,39 +207,27 @@ export function buildAgentDeployCommand({
     return { kind: "invalid", issues }
   const powerShell =
     settings.method !== "docker" && settings.system === "windows"
-  const quote = (value: string) =>
-    powerShell
-      ? "'" + value.replaceAll("'", "''") + "'"
-      : "'" + value.replaceAll("'", "'\"'\"'") + "'"
-  const rpcUrl = resolveAgentRPCURL(settings.rpcUrl)
-  const apiUrl = api.href.replace(/\/$/, "")
-  const tls = String(settings.tlsRPC)
-  const skip = String(settings.tlsSkipVerify)
+  const quote = (value: string) => quoteAgentShellArg(value, powerShell)
   function commandWithSecret(credential: string) {
     const args = [
       "agent",
       ...(joinToken !== undefined
         ? ["--join-token", quote(credential)]
         : ["--id", quote(agentId!), "--secret", quote(credential)]),
-      "--api-url",
-      quote(apiUrl),
-      "--rpc-url",
-      quote(rpcUrl),
+      ...agentConnectionArgs(settings, quote),
     ].join(" ")
     if (settings.method === "docker") {
       const containerName =
         "frpp-agent-v02-" +
         (agentId ?? "joined").replace(/[^a-zA-Z0-9_.-]/g, "-")
-      return `docker run --detach --name ${quote(containerName)} --restart unless-stopped --network host \\\n  -e AGENT_TLS_RPC=${tls} -e AGENT_TLS_INSECURE_SKIP_VERIFY=${skip} \\\n  ${quote(settings.dockerImage)} ${args}`
+      return `docker run --detach --name ${quote(containerName)} --restart unless-stopped --network host \\\n  ${quote(settings.dockerImage)} ${args}`
     }
     const filename = `frp-panel-${settings.system}-${settings.architecture}${powerShell ? ".exe" : ""}`
     const executable =
       settings.method === "run"
         ? settings.binaryPath
         : (powerShell ? ".\\" : "./") + filename
-    const execution = powerShell
-      ? `$env:AGENT_TLS_RPC = '${tls}'\n$env:AGENT_TLS_INSECURE_SKIP_VERIFY = '${skip}'\n& ${quote(executable)} ${args}`
-      : `AGENT_TLS_RPC=${tls} AGENT_TLS_INSECURE_SKIP_VERIFY=${skip} \\\n${quote(executable)} ${args}`
+    const execution = `${powerShell ? "& " : ""}${quote(executable)} ${args}`
     if (settings.method === "run") return execution
     if (powerShell) {
       return `Invoke-WebRequest -Uri ${quote(settings.binaryUrl)} -OutFile ${quote(filename)} -ErrorAction Stop\n${execution}`

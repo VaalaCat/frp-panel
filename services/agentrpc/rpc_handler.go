@@ -104,7 +104,7 @@ func runAgentRPCAttempt(
 	}
 	if logManager := appInstance.GetStreamLogHookMgr(); logManager != nil {
 		if err := logManager.OpenHistory(); err != nil {
-			return err
+			logger.Logger(attemptCtx).WithError(err).Warn("cannot open node log history; using live logs only")
 		}
 	}
 	handshakeTimer.Stop()

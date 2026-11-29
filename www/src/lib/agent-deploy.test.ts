@@ -10,7 +10,11 @@ import {
 import { tmpdir } from "node:os"
 import { join, delimiter } from "node:path"
 import { execFileSync } from "node:child_process"
-import { buildAgentDeployCommand, getAgentWebSocketURL } from "./agent-deploy"
+import {
+  buildAgentDeployCommand,
+  getAgentConnectionDefaults,
+  getAgentWebSocketURL,
+} from "./agent-deploy"
 import {
   buildAgentInstallCommand,
   buildAgentEnvFile,
@@ -73,21 +77,16 @@ test("copied Linux and Docker commands preserve credentials as literal arguments
         observed.args[observed.args.indexOf("--api-url") + 1],
         settings.apiUrl
       )
-      assert.equal(
-        observed.args[observed.args.indexOf("--rpc-url") + 1],
-        settings.rpcUrl
-      )
+      assert.ok(!observed.args.includes("--rpc-url"))
       if (method === "binary") {
         assert.equal(observed.args[0], "agent")
-        assert.equal(observed.tls, "true")
-        assert.equal(observed.skip, "false")
+        assert.ok(!observed.args.includes("--tls-rpc"))
+        assert.ok(!observed.args.includes("--tls-insecure-skip-verify"))
       } else {
         assert.ok(observed.args.includes("host"))
         assert.ok(observed.args.includes("unless-stopped"))
         assert.ok(observed.args.includes("frpp-agent-v02-node-a"))
-        assert.ok(
-          observed.args.includes("AGENT_TLS_INSECURE_SKIP_VERIFY=false")
-        )
+        assert.ok(!observed.args.some((arg) => arg.startsWith("AGENT_TLS_")))
         assert.equal(
           observed.args[observed.args.indexOf(settings.dockerImage) + 1],
           "agent"
@@ -140,11 +139,8 @@ test("an existing binary runs directly with a literal path and no download setti
         secret,
         "--api-url",
         settings.apiUrl,
-        "--rpc-url",
-        settings.rpcUrl,
+        "--tls-insecure-skip-verify",
       ],
-      tls: "false",
-      skip: "true",
     })
     assert.equal(existsSync(join(dir, "injected")), false)
     assert.ok(!command.maskedCommand.includes(secret))
@@ -164,7 +160,7 @@ test("an existing binary runs directly with a literal path and no download setti
   })
   assert.equal(windows.kind, "ready")
   if (windows.kind !== "ready") throw Error("invalid fixture")
-  assert.ok(windows.command.startsWith("$env:AGENT_TLS_RPC = 'true'"))
+  assert.ok(!windows.command.includes("AGENT_TLS_RPC"))
   assert.ok(
     windows.command.includes("& 'C:\\Agent''s folder\\frp-panel.exe' agent")
   )
@@ -202,13 +198,13 @@ test("PowerShell and macOS commands use the selected artifact and explicit TLS s
     )
     if (system === "windows") {
       assert.ok(command.command.includes("'quoted'' $secret'"))
-      assert.ok(command.command.includes("$env:AGENT_TLS_RPC = 'false'"))
+      assert.ok(command.command.includes("--tls-insecure-skip-verify"))
       assert.ok(
         command.command.includes("& '.\\frp-panel-windows-arm64.exe' agent")
       )
     } else {
-      assert.ok(command.command.includes("AGENT_TLS_RPC=false"))
-      assert.ok(command.command.includes("AGENT_TLS_INSECURE_SKIP_VERIFY=true"))
+      assert.ok(command.command.includes("--tls-insecure-skip-verify"))
+      assert.ok(!command.command.includes("--tls-rpc"))
     }
     assert.ok(!command.maskedCommand.includes("quoted"))
   }
@@ -331,8 +327,6 @@ test("joining a node runs with the restricted token instead of a pre-created ide
       token,
       "--api-url",
       settings.apiUrl,
-      "--rpc-url",
-      settings.rpcUrl,
     ])
     assert.ok(!result.maskedCommand.includes(token))
     assert.equal(existsSync(join(dir, "injected")), false)
@@ -341,63 +335,168 @@ test("joining a node runs with the restricted token instead of a pre-created ide
   }
 })
 
-test("service installation uses the chosen binary, persists TLS and passes literal Agent arguments", () => {
+test("service install passes literal arguments and parses in sh and fish", () => {
   const dir = mkdtempSync(join(tmpdir(), "frpp-install-"))
   try {
     const capture = join(dir, "capture.jsonl")
-    const recorder = join(dir, "binary")
     writeFileSync(
-      recorder,
-      `#!/usr/bin/env node\nrequire('fs').appendFileSync(process.env.CAPTURE,JSON.stringify({args:process.argv.slice(2),cwd:process.cwd()})+'\\n');\n`,
+      join(dir, "sudo"),
+      `#!/usr/bin/env node
+require('fs').appendFileSync(process.env.CAPTURE,JSON.stringify(process.argv.slice(2))+'\\n');
+`,
       { mode: 0o700 }
     )
-    writeFileSync(
-      join(dir, "curl"),
-      `#!/usr/bin/env node\nconst a=process.argv.slice(2);require('fs').copyFileSync(process.env.STUB_BINARY,a[a.indexOf('--output')+1]);\n`,
-      { mode: 0o700 }
-    )
-    writeFileSync(join(dir, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o700 })
+    const secret = "literal' $secret \\path"
     const result = buildAgentInstallCommand({
       agentId: "node-a",
-      secret: "literal' $secret",
-      settings: { ...settings, tlsRPC: false, tlsSkipVerify: true },
+      secret,
+      settings: { ...settings, tlsSkipVerify: true },
     })
     assert.equal(result.kind, "ready")
     if (result.kind !== "ready") throw Error("invalid fixture")
-    execFileSync("sh", ["-c", result.command], {
-      cwd: dir,
-      env: {
-        ...process.env,
-        PATH: dir + delimiter + process.env.PATH,
-        CAPTURE: capture,
-        STUB_BINARY: recorder,
-      },
-    })
-    const calls = readFileSync(capture, "utf8")
-      .trim()
-      .split("\n")
-      .map((line) => JSON.parse(line))
-    assert.deepEqual(calls[0].args, [
-      "install",
-      "agent",
-      "--id",
-      "node-a",
-      "--secret",
-      "literal' $secret",
-      "--api-url",
-      settings.apiUrl,
-      "--rpc-url",
-      settings.rpcUrl,
-    ])
-    assert.deepEqual(calls[1].args, ["start", "agent"])
-    const env = readFileSync(join(calls[0].cwd, ".env"), "utf8")
-    assert.match(env, /AGENT_TLS_RPC=false/)
-    assert.match(env, /AGENT_TLS_INSECURE_SKIP_VERIFY=true/)
+    execFileSync("sh", ["-n"], { input: result.command })
+    for (const shell of ["sh", "fish"] as const) {
+      if (shell === "fish") {
+        // CI 未预装 fish 时继续执行 POSIX 验证。
+        try {
+          execFileSync(shell, ["--version"])
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "ENOENT") continue
+          throw error
+        }
+        execFileSync(shell, [
+          "--no-config",
+          "--no-execute",
+          "-c",
+          result.command,
+        ])
+      }
+      rmSync(capture, { force: true })
+      execFileSync(shell, ["-c", result.command], {
+        cwd: dir,
+        env: {
+          ...process.env,
+          PATH: dir + delimiter + process.env.PATH,
+          CAPTURE: capture,
+        },
+      })
+      const calls = readFileSync(capture, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line))
+      assert.deepEqual(calls, [
+        ["mkdir", "-p", "/usr/local/bin"],
+        [
+          "curl",
+          "-fSL",
+          settings.binaryUrl,
+          "-o",
+          "/usr/local/bin/frp-panel.new",
+        ],
+        ["chmod", "755", "/usr/local/bin/frp-panel.new"],
+        [
+          "mv",
+          "-f",
+          "/usr/local/bin/frp-panel.new",
+          "/usr/local/bin/frp-panel",
+        ],
+        [
+          "/usr/local/bin/frp-panel",
+          "install",
+          "agent",
+          "--id",
+          "node-a",
+          "--secret",
+          secret,
+          "--api-url",
+          settings.apiUrl,
+          "--tls-insecure-skip-verify",
+        ],
+        ["/usr/local/bin/frp-panel", "start", "agent"],
+      ])
+    }
+    assert.doesNotMatch(result.command, /printf|\btee\b|chmod 600|\(cd/)
     assert.ok(!result.maskedCommand.includes("literal"))
-    assert.equal(existsSync(join(dir, "injected")), false)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("HTTP defaults select native TLS and overrides retain their value", () => {
+  const apiUrl = "http://panel.example.com:9881"
+  const rpcUrl = "grpc://panel.example.com:9882"
+  const defaults = getAgentConnectionDefaults(apiUrl, {
+    advertisedRPCURL: rpcUrl,
+  })
+  assert.equal(defaults.transport, "grpc")
+  assert.equal(defaults.rpcUrl, rpcUrl)
+  assert.equal(defaults.tlsRPC, true)
+  assert.equal(defaults.tlsSkipVerify, true)
+  const https = getAgentConnectionDefaults(settings.apiUrl)
+  assert.equal(https.transport, "websocket")
+  assert.equal(https.rpcUrl, settings.rpcUrl)
+  assert.equal(https.tlsSkipVerify, false)
+  assert.equal(
+    getAgentConnectionDefaults(settings.apiUrl, {
+      preferredRPCURL: rpcUrl,
+    }).rpcUrl,
+    rpcUrl
+  )
+  assert.equal(
+    getAgentConnectionDefaults(apiUrl, {
+      preferredRPCURL: settings.rpcUrl,
+    }).rpcUrl,
+    settings.rpcUrl
+  )
+  const result = buildAgentInstallCommand({
+    agentId: "node-a",
+    secret: "secret",
+    settings: { ...settings, ...defaults, apiUrl, rpcUrl },
+  })
+  assert.equal(result.kind, "ready")
+  if (result.kind !== "ready") return
+  assert.match(
+    result.command,
+    /--rpc-url 'grpc:\/\/panel.example.com:9882' --tls-rpc --tls-insecure-skip-verify/
+  )
+
+  const customRPC = "wss://custom.example.com/control"
+  for (const overrides of [
+    { rpcUrl: customRPC, tlsRPC: true, tlsSkipVerify: false },
+    { rpcUrl, tlsRPC: false, tlsSkipVerify: false },
+  ]) {
+    const changed = buildAgentInstallCommand({
+      agentId: "node-a",
+      secret: "secret",
+      settings: { ...settings, apiUrl, ...overrides },
+    })
+    assert.equal(changed.kind, "ready")
+    if (changed.kind !== "ready") return
+    assert.ok(changed.command.includes(`--rpc-url '${overrides.rpcUrl}'`))
+    assert.equal(changed.command.includes("--tls-rpc=false"), !overrides.tlsRPC)
+    assert.ok(!changed.command.includes("--tls-insecure-skip-verify"))
+  }
+})
+
+test("Windows service install stops old process and stages the executable", () => {
+  const result = buildAgentInstallCommand({
+    agentId: "node-a",
+    secret: "quoted' secret",
+    settings: { ...settings, system: "windows" },
+  })
+  assert.equal(result.kind, "ready")
+  if (result.kind !== "ready") return
+  assert.match(result.command, /Join-Path \$env:ProgramData 'frpp-agent-v02'/)
+  assert.match(
+    result.command,
+    /Invoke-WebRequest[\s\S]*stop agent[\s\S]*Move-Item[\s\S]*install agent[\s\S]*start agent/
+  )
+  assert.match(result.command, /-OutFile "\$frppBinary.new"/)
+  assert.match(result.command, /--secret 'quoted'' secret'/)
+  assert.doesNotMatch(
+    result.command,
+    /WriteAllText|\.env|frpp-agent-v02-node-a|--rpc-url|--tls-/
+  )
 })
 
 test("release downloads and environment export use current Agent identity", () => {
@@ -421,4 +520,50 @@ test("release downloads and environment export use current Agent identity", () =
     /AGENT_RPC_URL="wss:\/\/panel.example.com\/panel\/api\/v2\/wsgrpc"/
   )
   assert.ok(!env.includes("CLIENT_ID"))
+})
+
+test("same-origin WSS service installation uses only identity and API flags", () => {
+  const result = buildAgentInstallCommand({
+    agentId: "node-a",
+    secret: "secret",
+    settings,
+  })
+  assert.equal(result.kind, "ready")
+  if (result.kind !== "ready") return
+  assert.match(
+    result.command,
+    /install agent --id 'node-a' --secret 'secret' --api-url 'https:\/\/panel.example.com\/panel' &&/
+  )
+  assert.doesNotMatch(result.command, /--rpc-url|--tls-|printf|\(cd/)
+})
+
+test("RPC defaults share IPv6, advertised WS and API override rules", () => {
+  const advertisedRPCURL = "wss://proxy.example/custom"
+  const settings = {
+    advertisedRPCURL,
+    masterRPCHost: "::1",
+    masterRPCPort: 9882,
+  }
+  assert.equal(
+    getAgentConnectionDefaults("http://panel.example", settings).rpcUrl,
+    "grpc://[::1]:9882"
+  )
+  assert.equal(
+    getAgentConnectionDefaults("https://panel.example", settings).rpcUrl,
+    advertisedRPCURL
+  )
+  assert.equal(
+    getAgentConnectionDefaults("https://new.example/prefix", {
+      ...settings,
+      apiOverridden: true,
+    }).rpcUrl,
+    "wss://new.example/prefix/api/v2/wsgrpc"
+  )
+  assert.equal(
+    getAgentConnectionDefaults("https://panel.example", {
+      ...settings,
+      advertisedRPCURL: "ws://proxy.example/custom",
+    }).rpcUrl,
+    "wss://panel.example/api/v2/wsgrpc"
+  )
 })

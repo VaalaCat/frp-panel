@@ -16,7 +16,6 @@ import (
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/wsgrpc"
 	"github.com/gin-gonic/gin"
-	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -32,7 +31,7 @@ func TestWebSocketRPCThroughVersionedReverseProxy(t *testing.T) {
 	defer server.Stop()
 	defer listener.Close()
 	router := gin.New()
-	router.GET("/api/v2/wsgrpc", wsgrpc.GinWSHandler(listener, &websocket.Upgrader{}))
+	router.GET("/api/v2/wsgrpc", wsgrpc.GinWSHandler(listener, nil))
 	upstream := httptest.NewServer(router)
 	defer upstream.Close()
 	target, err := url.Parse(upstream.URL)

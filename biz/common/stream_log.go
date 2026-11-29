@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/utils/logger"
@@ -18,6 +19,7 @@ type HookMgr struct {
 	history         *logger.LogHistory
 	historyDir      string
 	historyMaxBytes int64
+	liveOffset      int64
 }
 
 type logStream struct {
@@ -57,12 +59,7 @@ func (h *HookMgr) OpenHistory() error {
 func (h *HookMgr) Fire(entry *logrus.Entry) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.history == nil {
-		for _, stream := range h.streams {
-			if err := stream.hook.Fire(entry); err != nil {
-				return err
-			}
-		}
+	if h.history == nil && len(h.streams) == 0 {
 		return nil
 	}
 	raw, err := entry.String()
@@ -70,13 +67,20 @@ func (h *HookMgr) Fire(entry *logrus.Entry) error {
 		return err
 	}
 	pkg, _ := entry.Data["pkg"].(string)
-	record, err := h.history.Append(logger.LogRecord{Raw: raw, Package: pkg, Level: entry.Level.String(), Timestamp: entry.Time.UnixMilli()})
-	if err != nil {
-		frame, _ := json.Marshal(map[string]string{"type": "error", "message": "Save node log history: " + err.Error()})
-		for _, stream := range h.streams {
-			stream.hook.Enqueue(string(frame))
+	record := logger.LogRecord{Raw: raw, Package: pkg, Level: entry.Level.String(), Timestamp: entry.Time.UnixMilli()}
+	if h.history == nil {
+		// 磁盘段号从 1 开始，内存记录排在恢复后的磁盘日志之前。
+		h.liveOffset = max(time.Now().UnixNano(), h.liveOffset+1)
+		record.ID = fmt.Sprintf("%020d:%020d", 0, h.liveOffset)
+	} else {
+		record, err = h.history.Append(record)
+		if err != nil {
+			frame, _ := json.Marshal(map[string]string{"type": "error", "message": "Save node log history: " + err.Error()})
+			for _, stream := range h.streams {
+				stream.hook.Enqueue(string(frame))
+			}
+			return err
 		}
-		return err
 	}
 	frame, err := json.Marshal(logger.LogFrame{Type: "log", Entries: []logger.LogRecord{record}})
 	if err != nil {
@@ -148,6 +152,11 @@ func (h *HookMgr) Start(ctx context.Context, sessionID string, query *logger.Log
 			return err
 		}
 		initial = string(encoded)
+	} else if historyQuery.HistoryOnly {
+		frame, _ := json.Marshal(logger.LogFrame{
+			Type: "history", Entries: []logger.LogRecord{}, Before: "00000000000000000001:00000000000000000000",
+		})
+		initial = string(frame)
 	}
 	go func() {
 		// 取消先中断 RPC Send，随后才能等待发送循环结束。

@@ -59,7 +59,8 @@ Choose **either** foreground testing (Option A) **or** a system service (Option 
 frp-panel join \
   -j <your-join-token> \
   --api-url http://203.0.113.10:9881 \
-  --rpc-url grpc://203.0.113.10:9882
+  --rpc-url grpc://203.0.113.10:9882 \
+  --tls-insecure-skip-verify
 
 # 2. Start the node daemon (subsequent foreground runs only need this line)
 frp-panel agent
@@ -67,7 +68,7 @@ frp-panel agent
 
 ### Option B: Run as a background system service (recommended for servers)
 
-The command generated under **Nodes → Connection & credentials → Install as a service** writes `AGENT_ID` and `AGENT_SECRET` to an `.env` file in the Agent's own installation directory.
+The command generated under **Nodes → Connection & credentials → Install as a service** writes `AGENT_ID` and `AGENT_SECRET` to `/etc/frpp-v02/agent.env` on Linux and macOS or `%ProgramData%\frpp-agent-v02\.env` on Windows.
 
 > [!IMPORTANT]
 > For a manual systemd installation, pass the same `--state-file /etc/frpp/agent.json` to `join` and `install agent`. If you omit `--state-file`, `join` writes to `~/.config/frpp/agent.json` for the user running it, and the service running as `root` reads `/root/.config/frpp/agent.json` by default.
@@ -78,7 +79,8 @@ sudo frp-panel join \
   --state-file /etc/frpp/agent.json \
   -j <your-join-token> \
   --api-url http://203.0.113.10:9881 \
-  --rpc-url grpc://203.0.113.10:9882
+  --rpc-url grpc://203.0.113.10:9882 \
+  --tls-insecure-skip-verify
 
 sudo frp-panel install agent --state-file /etc/frpp/agent.json
 sudo frp-panel start agent

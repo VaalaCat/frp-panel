@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/VaalaCat/frp-panel/conf"
+	"github.com/VaalaCat/frp-panel/models"
 	"github.com/casbin/casbin/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
@@ -48,6 +49,10 @@ type Application interface {
 	SetFRPServerManager(FRPServerManager)
 	GetConfig() conf.Config
 	SetConfig(conf.Config)
+	// GetRuntimeConfig 返回当前运行时配置的副本。
+	GetRuntimeConfig() models.RuntimeConfig
+	// SetRuntimeConfig 发布传入配置的副本。
+	SetRuntimeConfig(cfg models.RuntimeConfig)
 	GetRPCCred() credentials.TransportCredentials
 	SetRPCCred(credentials.TransportCredentials)
 	GetCurrentRole() string
