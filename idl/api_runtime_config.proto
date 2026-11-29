@@ -4,9 +4,17 @@ package api_runtime_config;
 import "common.proto";
 option go_package="../pb";
 
+enum GeoIPDBStatus {
+  GEO_IP_DB_STATUS_UNSPECIFIED = 0;
+  GEO_IP_DB_STATUS_DOWNLOADING = 1;
+  GEO_IP_DB_STATUS_APPLIED = 2;
+  GEO_IP_DB_STATUS_FAILED = 3;
+}
+
 message UpdateRuntimeConfigRequest {
   repeated string client_ip_headers = 1;
   string agent_release_tag = 2;
+  optional string geoip_db_url = 3;
 }
 
 message RuntimeConfigResponse {
@@ -14,4 +22,6 @@ message RuntimeConfigResponse {
   repeated string client_ip_headers = 2;
   string agent_release_tag = 3;
   string default_agent_release_tag = 4;
+  string geoip_db_url = 5;
+  GeoIPDBStatus geoip_db_status = 6;
 }

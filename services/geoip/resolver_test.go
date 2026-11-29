@@ -9,7 +9,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -227,22 +229,188 @@ func TestConcurrentLookupAndClose(t *testing.T) {
 	}
 }
 
+func TestPanelDatabaseApplyRetryAndClear(t *testing.T) {
+	// 1. 使用本地库定位，面板下载成功后热切到新库。
+	t.Chdir(t.TempDir())
+	raw, compressed := testDatabase(t)
+	localDBPath := filepath.Join("data", "geoip.mmdb")
+	cachePath := filepath.Join("data", "geoip-panel.mmdb")
+	require.NoError(t, os.MkdirAll(filepath.Dir(localDBPath), 0o755))
+	localRaw := bytes.Replace(raw, []byte("JP"), []byte("FR"), 1)
+	require.NoError(t, os.WriteFile(localDBPath, localRaw, 0o600))
+	var retryAttempts atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.URL.Path == "/country" {
+			_, _ = w.Write(embeddedCountryDB)
+			return
+		}
+		if req.URL.Path == "/retry" && retryAttempts.Add(1) == 1 {
+			_, _ = w.Write([]byte("not an MMDB"))
+			return
+		}
+		_, _ = w.Write(compressed)
+	}))
+	defer server.Close()
+	r := NewResolver(localDBPath, "", "")
+	defer r.Close()
+	r.panelClient = server.Client()
+	downloadURL := strings.Replace(server.URL, "127.0.0.1", "localhost", 1)
+	require.Equal(t, "FR", r.Lookup("8.8.8.8").GetCountry())
+
+	steps := []struct {
+		name    string
+		url     string
+		status  pb.GeoIPDBStatus
+		country string
+	}{
+		{
+			name:    "apply",
+			url:     downloadURL,
+			status:  pb.GeoIPDBStatus_GEO_IP_DB_STATUS_APPLIED,
+			country: "JP",
+		},
+		{
+			name:    "failure keeps the applied database",
+			url:     downloadURL + "/retry",
+			status:  pb.GeoIPDBStatus_GEO_IP_DB_STATUS_FAILED,
+			country: "JP",
+		},
+		{
+			name:    "retry the same URL",
+			url:     downloadURL + "/retry",
+			status:  pb.GeoIPDBStatus_GEO_IP_DB_STATUS_APPLIED,
+			country: "JP",
+		},
+		{
+			name:    "reject a valid country database",
+			url:     downloadURL + "/country",
+			status:  pb.GeoIPDBStatus_GEO_IP_DB_STATUS_FAILED,
+			country: "JP",
+		},
+	}
+	for _, step := range steps {
+		t.Run(step.name, func(t *testing.T) {
+			r.SetPanelDBURL(step.url)
+			r.download.Wait()
+			require.Equal(t, step.status, r.GetPanelDBStatus(step.url))
+			require.Equal(t, step.country, r.Lookup("8.8.8.8").GetCountry())
+			saved, err := os.ReadFile(cachePath)
+			require.NoError(t, err)
+			require.Equal(t, raw, saved)
+			saved, err = os.ReadFile(localDBPath)
+			require.NoError(t, err)
+			require.Equal(t, localRaw, saved)
+		})
+	}
+
+	// 2. 启动时仅在配置面板地址后加载上次保存的面板库。
+	restarted := NewResolver(localDBPath, "", "")
+	require.Equal(t, "FR", restarted.Lookup("8.8.8.8").GetCountry())
+	failedURL := "https://127.0.0.1/city.mmdb"
+	restarted.RestorePanelDB(failedURL)
+	restarted.download.Wait()
+	require.Equal(t, pb.GeoIPDBStatus_GEO_IP_DB_STATUS_FAILED, restarted.GetPanelDBStatus(failedURL))
+	require.Equal(t, "JP", restarted.Lookup("8.8.8.8").GetCountry())
+	require.NoError(t, restarted.Close())
+
+	// 3. 清空后删除缓存；重新配置失败及重启时都使用本地库。
+	r.SetPanelDBURL("")
+	require.Equal(t, pb.GeoIPDBStatus_GEO_IP_DB_STATUS_UNSPECIFIED, r.GetPanelDBStatus(""))
+	require.NoFileExists(t, cachePath)
+	require.Equal(t, "FR", r.Lookup("8.8.8.8").GetCountry())
+	r.SetPanelDBURL(failedURL)
+	r.download.Wait()
+	require.Equal(t, pb.GeoIPDBStatus_GEO_IP_DB_STATUS_FAILED, r.GetPanelDBStatus(failedURL))
+	require.Equal(t, "FR", r.Lookup("8.8.8.8").GetCountry())
+
+	restarted = NewResolver(localDBPath, "", "")
+	defer restarted.Close()
+	restarted.RestorePanelDB(failedURL)
+	restarted.download.Wait()
+	require.Equal(t, pb.GeoIPDBStatus_GEO_IP_DB_STATUS_FAILED, restarted.GetPanelDBStatus(failedURL))
+	require.Equal(t, "FR", restarted.Lookup("8.8.8.8").GetCountry())
+}
+
+func TestClearCancelsPanelDatabaseDownload(t *testing.T) {
+	// 1. 启动一个仍在等待上游响应的下载。
+	t.Chdir(t.TempDir())
+	started := make(chan struct{})
+	cancelled := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		close(started)
+		<-req.Context().Done()
+		close(cancelled)
+	}))
+	defer server.Close()
+	r := NewResolver("", "", "")
+	defer r.Close()
+	r.panelClient = server.Client()
+	downloadURL := strings.Replace(server.URL, "127.0.0.1", "localhost", 1)
+	r.SetPanelDBURL(downloadURL)
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("panel download did not start")
+	}
+	require.Equal(t, pb.GeoIPDBStatus_GEO_IP_DB_STATUS_DOWNLOADING, r.GetPanelDBStatus(downloadURL))
+
+	// 2. 清空配置后取消旧请求，且不生成面板缓存。
+	r.SetPanelDBURL("")
+	select {
+	case <-cancelled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("clear did not cancel the panel download")
+	}
+	r.download.Wait()
+	require.Equal(t, pb.GeoIPDBStatus_GEO_IP_DB_STATUS_UNSPECIFIED, r.GetPanelDBStatus(""))
+	require.Equal(t, "US", r.Lookup("8.8.8.8").GetCountry())
+	require.NoFileExists(t, panelDBPath)
+}
+
+func TestPanelDatabaseStoresInWritableFallback(t *testing.T) {
+	// 1. 将配置目录设为不可写的路径并提供可下载的城市库。
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.WriteFile("blocked", nil, 0o600))
+	raw, _ := testDatabase(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		_, _ = w.Write(raw)
+	}))
+	defer server.Close()
+	r := NewResolver("blocked/geoip.mmdb", "", "")
+	defer r.Close()
+	r.panelClient = server.Client()
+	downloadURL := strings.Replace(server.URL, "127.0.0.1", "localhost", 1)
+
+	// 2. 当前目录保存独立的面板库，清除时同时删除回退缓存。
+	r.SetPanelDBURL(downloadURL)
+	r.download.Wait()
+	require.Equal(t, pb.GeoIPDBStatus_GEO_IP_DB_STATUS_APPLIED, r.GetPanelDBStatus(downloadURL))
+	saved, err := os.ReadFile("geoip-panel.mmdb")
+	require.NoError(t, err)
+	require.Equal(t, raw, saved)
+	r.SetPanelDBURL("")
+	require.NoFileExists(t, "geoip-panel.mmdb")
+	assertLocalDB, err := os.ReadFile("blocked")
+	require.NoError(t, err)
+	require.Empty(t, assertLocalDB)
+}
+
 // testDatabase 返回小型 MMDB 样本及其 gzip 版本。
 func testDatabase(t *testing.T) ([]byte, []byte) {
 	t.Helper()
 	// 8.8.8.8 含双语城市和零坐标，1.1.1.1 含扁平国家码及单个坐标，9.9.9.9 仅有英文城市。
 	compressed, err := base64.StdEncoding.DecodeString(`
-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
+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
 `)
 	require.NoError(t, err)
 	z, err := gzip.NewReader(bytes.NewReader(compressed))

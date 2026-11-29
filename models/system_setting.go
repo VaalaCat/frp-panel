@@ -22,6 +22,7 @@ func (*SystemSetting) TableName() string {
 type RuntimeConfig struct {
 	ClientIPHeaders []string `json:"client_ip_headers"`
 	AgentReleaseTag string   `json:"agent_release_tag"`
+	GeoIPDBURL      string   `json:"geoip_db_url"`
 }
 
 // Clone 返回运行时配置的独立副本。

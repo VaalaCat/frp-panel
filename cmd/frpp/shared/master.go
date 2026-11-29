@@ -12,6 +12,7 @@ import (
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/services/cache"
 	"github.com/VaalaCat/frp-panel/services/dao"
+	"github.com/VaalaCat/frp-panel/services/geoip"
 	"github.com/VaalaCat/frp-panel/services/master"
 	"github.com/VaalaCat/frp-panel/services/mux"
 	"github.com/VaalaCat/frp-panel/utils/logger"
@@ -46,6 +47,9 @@ func runMaster(param runMasterParam) {
 		logger.Logger(param.Ctx).WithError(err).Warn("cannot load runtime config")
 	} else {
 		param.AppInstance.SetRuntimeConfig(cfg)
+		if resolver, ok := param.AppInstance.GetGeoIPResolver().(*geoip.Resolver); ok {
+			resolver.RestorePanelDB(cfg.GeoIPDBURL)
+		}
 	}
 
 	// 2. 注册 WS 路由并初始化认证。

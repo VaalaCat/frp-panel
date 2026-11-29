@@ -201,7 +201,7 @@
     "reset": "Réinitialiser la disposition",
     "candidates": "Liens candidats",
     "countryOnlyTitle": "Localisation par pays",
-    "countryOnly": "Localisation par pays. Configurez MASTER_GEOIP_DB_PATH ou MASTER_GEOIP_DB_URL pour obtenir les villes.",
+    "countryOnly": "Localisation par pays. Un administrateur peut configurer une base GeoIP des villes dans les paramètres système.",
     "located": "Localisés",
     "lan": "Réseau local",
     "unlocated": "Non localisés",
@@ -1233,7 +1233,12 @@
     "saved": "Enregistré.",
     "releaseTag": "Version de téléchargement par défaut de l’Agent",
     "releaseTagHint": "Laissez vide pour utiliser la version intégrée au Master.",
-    "followMaster": "Suivre le Master"
+    "followMaster": "Suivre le Master",
+    "geoipDBURL": "URL de la base GeoIP des villes",
+    "geoipDBURLHint": "Saisissez l’URL publique de téléchargement direct d’un fichier .mmdb ou .mmdb.gz. Laissez vide pour utiliser la configuration du déploiement.",
+    "geoipDownloading": "Téléchargement et vérification de la base des villes…",
+    "geoipApplied": "La base des villes est active.",
+    "geoipFailed": "Impossible de mettre à jour la base des villes. Les données précédentes restent utilisées. Vérifiez l’URL et cliquez sur Appliquer pour réessayer."
   },
   "connectionSettings": {
     "description": "Ces préférences s’appliquent uniquement à ce navigateur.",

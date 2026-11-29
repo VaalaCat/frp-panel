@@ -201,7 +201,7 @@
     "reset": "重設版面",
     "candidates": "候選連線",
     "countryOnlyTitle": "國家級定位",
-    "countryOnly": "目前為國家級定位。設定 MASTER_GEOIP_DB_PATH 或 MASTER_GEOIP_DB_URL 即可使用城市資料。",
+    "countryOnly": "目前為國家級定位。管理員可在「系統設定」中設定 GeoIP 城市資料庫。",
     "located": "已定位",
     "lan": "內網",
     "unlocated": "未定位",
@@ -1223,7 +1223,12 @@
     "saved": "已儲存。",
     "releaseTag": "預設 Agent 下載版本",
     "releaseTagHint": "留白時使用 Master 建置內建的版本。",
-    "followMaster": "跟隨 Master"
+    "followMaster": "跟隨 Master",
+    "geoipDBURL": "GeoIP 城市資料庫下載網址",
+    "geoipDBURLHint": "填寫可從網際網路直接下載的 .mmdb 或 .mmdb.gz 網址。留白時使用部署設定。",
+    "geoipDownloading": "正在下載並驗證城市資料庫…",
+    "geoipApplied": "城市資料庫已生效。",
+    "geoipFailed": "無法更新城市資料庫，仍使用原本的定位資料。請檢查網址後按「套用」重試。"
   },
   "connectionSettings": {
     "description": "僅在目前的瀏覽器生效。",

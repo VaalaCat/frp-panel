@@ -201,7 +201,7 @@
     "reset": "重置布局",
     "candidates": "候选边",
     "countryOnlyTitle": "国家级定位",
-    "countryOnly": "当前为国家级定位。配置 MASTER_GEOIP_DB_PATH 或 MASTER_GEOIP_DB_URL 可使用城市数据。",
+    "countryOnly": "当前为国家级定位。管理员可在「系统设置」中配置 GeoIP 城市库。",
     "located": "已定位",
     "lan": "内网",
     "unlocated": "未定位",
@@ -1223,7 +1223,12 @@
     "saved": "已保存。",
     "releaseTag": "默认 Agent 下载版本",
     "releaseTagHint": "留空时使用 Master 构建内置的版本。",
-    "followMaster": "跟随 Master"
+    "followMaster": "跟随 Master",
+    "geoipDBURL": "GeoIP 城市库下载地址",
+    "geoipDBURLHint": "填写可从公网直接下载的 .mmdb 或 .mmdb.gz 地址。留空时使用部署配置。",
+    "geoipDownloading": "正在下载并校验城市库…",
+    "geoipApplied": "城市库已生效。",
+    "geoipFailed": "没能更新城市库，仍使用原来的定位数据。请检查地址后点击「应用」重试。"
   },
   "connectionSettings": {
     "description": "仅对当前浏览器生效。",

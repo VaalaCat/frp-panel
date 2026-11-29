@@ -24,6 +24,10 @@ export interface UpdateRuntimeConfigRequest {
      * @generated from protobuf field: string agent_release_tag = 2
      */
     agentReleaseTag: string;
+    /**
+     * @generated from protobuf field: optional string geoip_db_url = 3
+     */
+    geoipDbUrl?: string;
 }
 /**
  * @generated from protobuf message api_runtime_config.RuntimeConfigResponse
@@ -45,13 +49,43 @@ export interface RuntimeConfigResponse {
      * @generated from protobuf field: string default_agent_release_tag = 4
      */
     defaultAgentReleaseTag: string;
+    /**
+     * @generated from protobuf field: string geoip_db_url = 5
+     */
+    geoipDbUrl: string;
+    /**
+     * @generated from protobuf field: api_runtime_config.GeoIPDBStatus geoip_db_status = 6
+     */
+    geoipDbStatus: GeoIPDBStatus;
+}
+/**
+ * @generated from protobuf enum api_runtime_config.GeoIPDBStatus
+ */
+export enum GeoIPDBStatus {
+    /**
+     * @generated from protobuf enum value: GEO_IP_DB_STATUS_UNSPECIFIED = 0;
+     */
+    GEO_IP_DB_STATUS_UNSPECIFIED = 0,
+    /**
+     * @generated from protobuf enum value: GEO_IP_DB_STATUS_DOWNLOADING = 1;
+     */
+    GEO_IP_DB_STATUS_DOWNLOADING = 1,
+    /**
+     * @generated from protobuf enum value: GEO_IP_DB_STATUS_APPLIED = 2;
+     */
+    GEO_IP_DB_STATUS_APPLIED = 2,
+    /**
+     * @generated from protobuf enum value: GEO_IP_DB_STATUS_FAILED = 3;
+     */
+    GEO_IP_DB_STATUS_FAILED = 3
 }
 // @generated message type with reflection information, may provide speed optimized methods
 class UpdateRuntimeConfigRequest$Type extends MessageType<UpdateRuntimeConfigRequest> {
     constructor() {
         super("api_runtime_config.UpdateRuntimeConfigRequest", [
             { no: 1, name: "client_ip_headers", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
-            { no: 2, name: "agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 2, name: "agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "geoip_db_url", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
         ]);
     }
     create(value?: PartialMessage<UpdateRuntimeConfigRequest>): UpdateRuntimeConfigRequest {
@@ -73,6 +107,9 @@ class UpdateRuntimeConfigRequest$Type extends MessageType<UpdateRuntimeConfigReq
                 case /* string agent_release_tag */ 2:
                     message.agentReleaseTag = reader.string();
                     break;
+                case /* optional string geoip_db_url */ 3:
+                    message.geoipDbUrl = reader.string();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -91,6 +128,9 @@ class UpdateRuntimeConfigRequest$Type extends MessageType<UpdateRuntimeConfigReq
         /* string agent_release_tag = 2; */
         if (message.agentReleaseTag !== "")
             writer.tag(2, WireType.LengthDelimited).string(message.agentReleaseTag);
+        /* optional string geoip_db_url = 3; */
+        if (message.geoipDbUrl !== undefined)
+            writer.tag(3, WireType.LengthDelimited).string(message.geoipDbUrl);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -108,7 +148,9 @@ class RuntimeConfigResponse$Type extends MessageType<RuntimeConfigResponse> {
             { no: 1, name: "status", kind: "message", T: () => Status },
             { no: 2, name: "client_ip_headers", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
             { no: 3, name: "agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 4, name: "default_agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 4, name: "default_agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 5, name: "geoip_db_url", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 6, name: "geoip_db_status", kind: "enum", T: () => ["api_runtime_config.GeoIPDBStatus", GeoIPDBStatus] }
         ]);
     }
     create(value?: PartialMessage<RuntimeConfigResponse>): RuntimeConfigResponse {
@@ -116,6 +158,8 @@ class RuntimeConfigResponse$Type extends MessageType<RuntimeConfigResponse> {
         message.clientIpHeaders = [];
         message.agentReleaseTag = "";
         message.defaultAgentReleaseTag = "";
+        message.geoipDbUrl = "";
+        message.geoipDbStatus = 0;
         if (value !== undefined)
             reflectionMergePartial<RuntimeConfigResponse>(this, message, value);
         return message;
@@ -136,6 +180,12 @@ class RuntimeConfigResponse$Type extends MessageType<RuntimeConfigResponse> {
                     break;
                 case /* string default_agent_release_tag */ 4:
                     message.defaultAgentReleaseTag = reader.string();
+                    break;
+                case /* string geoip_db_url */ 5:
+                    message.geoipDbUrl = reader.string();
+                    break;
+                case /* api_runtime_config.GeoIPDBStatus geoip_db_status */ 6:
+                    message.geoipDbStatus = reader.int32();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -161,6 +211,12 @@ class RuntimeConfigResponse$Type extends MessageType<RuntimeConfigResponse> {
         /* string default_agent_release_tag = 4; */
         if (message.defaultAgentReleaseTag !== "")
             writer.tag(4, WireType.LengthDelimited).string(message.defaultAgentReleaseTag);
+        /* string geoip_db_url = 5; */
+        if (message.geoipDbUrl !== "")
+            writer.tag(5, WireType.LengthDelimited).string(message.geoipDbUrl);
+        /* api_runtime_config.GeoIPDBStatus geoip_db_status = 6; */
+        if (message.geoipDbStatus !== 0)
+            writer.tag(6, WireType.Varint).int32(message.geoipDbStatus);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);

@@ -16,7 +16,11 @@ func TestRuntimeConfigRoundTrip(t *testing.T) {
 	cfg, err := query.GetRuntimeConfig(ctx)
 	require.NoError(t, err)
 	require.Zero(t, cfg)
-	initial := models.RuntimeConfig{ClientIPHeaders: []string{"EO-Connecting-IP", "X-Real-IP"}, AgentReleaseTag: "alpha"}
+	initial := models.RuntimeConfig{
+		ClientIPHeaders: []string{"EO-Connecting-IP", "X-Real-IP"},
+		AgentReleaseTag: "alpha",
+		GeoIPDBURL:      "https://example.com/city.mmdb.gz",
+	}
 	require.NoError(t, mutation.SaveRuntimeConfig(ctx, initial))
 	cfg, err = query.GetRuntimeConfig(ctx)
 	require.NoError(t, err)

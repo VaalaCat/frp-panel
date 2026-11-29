@@ -1,16 +1,12 @@
 package geoip
 
 import (
-	"bytes"
-	"compress/gzip"
 	"context"
 	"errors"
-	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -22,13 +18,23 @@ import (
 
 const (
 	fallbackDBPath = "./geoip.mmdb"
+	panelDBPath    = "geoip-panel.mmdb"
 	refreshAfter   = 7 * 24 * time.Hour
 )
 
 type Resolver struct {
-	reader   atomic.Pointer[maxminddb.Reader]
-	cancel   context.CancelFunc
-	download sync.WaitGroup
+	fallbackReader atomic.Pointer[maxminddb.Reader]
+	panelReader    atomic.Pointer[maxminddb.Reader]
+	ctx            context.Context
+	cancel         context.CancelFunc
+	download       sync.WaitGroup
+
+	panelMu         sync.Mutex
+	panelURL        string
+	panelStatus     pb.GeoIPDBStatus
+	panelCancel     context.CancelFunc
+	panelClient     *http.Client
+	panelCachePaths []string
 }
 
 type cityRecord struct {
@@ -50,10 +56,16 @@ type cityRecord struct {
 
 // NewResolver 加载首个可用的 GeoIP 库，并在需要时启动后台下载。
 func NewResolver(dbPath, downloadURL, githubProxy string) *Resolver {
+	// 1. 创建下载环境并为面板库选择独立的缓存文件。
 	ctx, cancel := context.WithCancel(context.Background())
-	r := &Resolver{cancel: cancel}
+	r := &Resolver{
+		ctx:             ctx,
+		cancel:          cancel,
+		panelClient:     newPanelDBClient(),
+		panelCachePaths: panelDBCachePaths(dbPath),
+	}
 
-	// 1. 按配置路径、当前目录的顺序加载本地库。
+	// 2. 按配置路径、当前目录的顺序加载本地库。
 	var modified time.Time
 	for _, path := range []string{dbPath, fallbackDBPath} {
 		raw, err := os.ReadFile(path)
@@ -64,21 +76,21 @@ func NewResolver(dbPath, downloadURL, githubProxy string) *Resolver {
 		if err != nil {
 			continue
 		}
-		r.reader.Store(reader)
+		r.fallbackReader.Store(reader)
 		if info, err := os.Stat(path); err == nil {
 			modified = info.ModTime()
 		}
 		break
 	}
 
-	// 2. 本地库不可用时加载内嵌国家库。
-	if r.reader.Load() == nil {
+	// 3. 本地库不可用时加载内嵌国家库。
+	if r.fallbackReader.Load() == nil {
 		raw, err := readGzip(embeddedCountryDB)
 		if err == nil {
 			var reader *maxminddb.Reader
 			reader, err = maxminddb.FromBytes(raw)
 			if err == nil {
-				r.reader.Store(reader)
+				r.fallbackReader.Store(reader)
 			}
 		}
 		if err != nil {
@@ -86,7 +98,7 @@ func NewResolver(dbPath, downloadURL, githubProxy string) *Resolver {
 		}
 	}
 
-	// 3. 缺少本地库或选中的本地库过期时，后台下载一次。
+	// 4. 缺少本地库或选中的本地库过期时，后台下载一次。
 	if downloadURL != "" && time.Since(modified) > refreshAfter {
 		r.download.Add(1)
 		go func() {
@@ -99,6 +111,73 @@ func NewResolver(dbPath, downloadURL, githubProxy string) *Resolver {
 	return r
 }
 
+// RestorePanelDB 加载面板缓存并刷新系统设置中的数据库。
+func (r *Resolver) RestorePanelDB(downloadURL string) {
+	// 1. 读取上次成功保存的面板库。
+	if downloadURL == "" {
+		return
+	}
+	var latest time.Time
+	for _, path := range r.panelCachePaths {
+		if info, err := os.Stat(path); err == nil && info.ModTime().After(latest) && info.Size() <= maxPanelDBBytes {
+			if raw, err := os.ReadFile(path); err == nil {
+				if reader, err := openPanelDB(raw); err == nil {
+					latest = info.ModTime()
+					r.panelReader.Store(reader)
+				}
+			}
+		}
+	}
+
+	// 2. 后台下载当前配置的数据库。
+	r.SetPanelDBURL(downloadURL)
+}
+
+// SetPanelDBURL 切换面板下载地址或重新尝试失败的下载。
+func (r *Resolver) SetPanelDBURL(downloadURL string) {
+	// 1. 保留同一地址的正在下载或已应用状态。
+	r.panelMu.Lock()
+	defer r.panelMu.Unlock()
+	if r.ctx.Err() != nil || (downloadURL != "" && downloadURL == r.panelURL && r.panelStatus != pb.GeoIPDBStatus_GEO_IP_DB_STATUS_FAILED) {
+		return
+	}
+
+	// 2. 取消旧下载；地址清空时停用并删除面板缓存。
+	if r.panelCancel != nil {
+		r.panelCancel()
+		r.panelCancel = nil
+	}
+	r.panelURL = downloadURL
+	if downloadURL == "" {
+		r.panelReader.Store(nil)
+		r.panelStatus = pb.GeoIPDBStatus_GEO_IP_DB_STATUS_UNSPECIFIED
+		for _, path := range r.panelCachePaths {
+			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+				logger.Instance().WithError(err).Warn("cannot remove panel GeoIP database cache")
+			}
+		}
+		return
+	}
+
+	// 3. 启动新任务并发布下载状态。
+	ctx, cancel := context.WithCancel(r.ctx)
+	r.panelCancel = cancel
+	r.panelStatus = pb.GeoIPDBStatus_GEO_IP_DB_STATUS_DOWNLOADING
+	r.download.Add(1)
+	go r.refreshPanelDB(ctx, downloadURL)
+}
+
+// GetPanelDBStatus 返回指定地址当前的面板下载状态。
+func (r *Resolver) GetPanelDBStatus(downloadURL string) pb.GeoIPDBStatus {
+	// 1. 仅返回同一下载地址的状态。
+	r.panelMu.Lock()
+	defer r.panelMu.Unlock()
+	if downloadURL != r.panelURL {
+		return pb.GeoIPDBStatus_GEO_IP_DB_STATUS_UNSPECIFIED
+	}
+	return r.panelStatus
+}
+
 // Lookup 判断地址来源并查询公网位置，缺少精确坐标时返回国家中心。
 func (r *Resolver) Lookup(ipStr string) *pb.GeoLocation {
 	// 1. 区分内网、保留地址和可查询的公网地址。
@@ -106,7 +185,10 @@ func (r *Resolver) Lookup(ipStr string) *pb.GeoLocation {
 	if isLANOrNonPublicIP(ip) {
 		return &pb.GeoLocation{Source: pb.GeoSource_GEO_SOURCE_LAN}
 	}
-	reader := r.reader.Load()
+	reader := r.panelReader.Load()
+	if reader == nil {
+		reader = r.fallbackReader.Load()
+	}
 	if reader == nil || !isPublicIP(ip) {
 		return &pb.GeoLocation{}
 	}
@@ -149,46 +231,24 @@ func (r *Resolver) Lookup(ipStr string) *pb.GeoLocation {
 
 // Close 取消后台下载并等待结束。
 func (r *Resolver) Close() error {
-	// 1. 通知后台下载退出并等待结束。
+	// 1. 在下载锁内停止创建任务并取消现有任务。
+	r.panelMu.Lock()
 	r.cancel()
+	r.panelMu.Unlock()
+
+	// 2. 等待后台退出并关闭空闲下载连接。
 	r.download.Wait()
+	r.panelClient.CloseIdleConnections()
 	return nil
 }
 
 // refresh 下载并验证新库，保存后切换当前查询使用的库。
 func (r *Resolver) refresh(ctx context.Context, dbPath, downloadURL, githubProxy string) error {
-	// 1. 下载数据库，识别并解压 gzip。
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	// 1. 使用环境变量设定的地址和 GitHub 代理下载数据库。
+	client := &http.Client{Timeout: 30 * time.Second}
+	raw, err := downloadDB(ctx, client, downloadURL, githubProxy, 0)
 	if err != nil {
 		return err
-	}
-	host := strings.ToLower(req.URL.Hostname())
-	if githubProxy != "" && (host == "github.com" || strings.HasSuffix(host, ".github.com") || strings.HasSuffix(host, ".githubusercontent.com")) {
-		req, err = http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(githubProxy, "/")+"/"+downloadURL, nil)
-		if err != nil {
-			return err
-		}
-	}
-	req.Header.Set("Accept-Encoding", "identity")
-	client := http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("download returned HTTP %d", resp.StatusCode)
-	}
-
-	raw, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	if strings.HasSuffix(strings.ToLower(req.URL.Path), ".gz") || bytes.HasPrefix(raw, []byte{0x1f, 0x8b}) {
-		raw, err = readGzip(raw)
-		if err != nil {
-			return err
-		}
 	}
 
 	// 2. 优先写入配置目录，失败时改用当前目录。
@@ -213,8 +273,80 @@ func (r *Resolver) refresh(ctx context.Context, dbPath, downloadURL, githubProxy
 	if err := os.Rename(temp, dbPath); err != nil {
 		return err
 	}
-	r.reader.Store(reader)
+	r.fallbackReader.Store(reader)
 	return nil
+}
+
+// refreshPanelDB 下载并校验面板库，当前任务仍有效时保存并切换查询库。
+func (r *Resolver) refreshPanelDB(ctx context.Context, downloadURL string) {
+	defer r.download.Done()
+
+	// 1. 下载、校验并写入临时文件。
+	var reader *maxminddb.Reader
+	var temp, dbPath string
+	var raw []byte
+	var err error
+	if IsPanelDBURLValid(downloadURL) {
+		raw, err = downloadDB(ctx, r.panelClient, downloadURL, "", maxPanelDBBytes)
+	} else {
+		err = errors.New("invalid GeoIP database URL")
+	}
+	if err == nil && ctx.Err() == nil {
+		reader, err = openPanelDB(raw)
+		if err == nil && ctx.Err() == nil {
+			for _, dbPath = range r.panelCachePaths {
+				if temp, err = writeTempDB(dbPath, raw); err == nil {
+					defer os.Remove(temp)
+					break
+				}
+			}
+		}
+	}
+
+	// 2. 只提交尚未被取消的任务；失败时保留当前查询库。
+	r.panelMu.Lock()
+	defer r.panelMu.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
+	r.panelCancel()
+	r.panelCancel = nil
+	if err == nil {
+		err = os.Rename(temp, dbPath)
+	}
+	if err != nil {
+		r.panelStatus = pb.GeoIPDBStatus_GEO_IP_DB_STATUS_FAILED
+		return
+	}
+	r.panelReader.Store(reader)
+	r.panelStatus = pb.GeoIPDBStatus_GEO_IP_DB_STATUS_APPLIED
+}
+
+// panelDBCachePaths 返回各个与本地库分开的面板缓存路径。
+func panelDBCachePaths(dbPath string) []string {
+	// 1. 优先使用本地配置目录，再使用当前目录。
+	var cachePaths []string
+	localPath, _ := filepath.Abs(dbPath)
+	localInfo, _ := os.Stat(localPath)
+	fallbackInfo, _ := os.Stat(fallbackDBPath)
+	for _, dir := range []string{filepath.Dir(dbPath), "."} {
+		for _, name := range []string{panelDBPath, "geoip-panel-cache.mmdb"} {
+			path, err := filepath.Abs(filepath.Join(dir, name))
+			if err != nil || path == localPath {
+				continue
+			}
+			cacheInfo, _ := os.Stat(path)
+			if cacheInfo != nil && ((localInfo != nil && os.SameFile(cacheInfo, localInfo)) ||
+				(fallbackInfo != nil && os.SameFile(cacheInfo, fallbackInfo))) {
+				continue
+			}
+			if !slices.Contains(cachePaths, path) {
+				cachePaths = append(cachePaths, path)
+			}
+			break
+		}
+	}
+	return cachePaths
 }
 
 // writeTempDB 在目标库的同一目录写入临时文件。
@@ -236,15 +368,4 @@ func writeTempDB(path string, raw []byte) (string, error) {
 		return "", err
 	}
 	return temp.Name(), nil
-}
-
-// readGzip 解压 gzip 数据并返回数据库字节。
-func readGzip(raw []byte) ([]byte, error) {
-	// 1. 读取 gzip 流中的数据库字节。
-	z, err := gzip.NewReader(bytes.NewReader(raw))
-	if err != nil {
-		return nil, err
-	}
-	defer z.Close()
-	return io.ReadAll(z)
 }

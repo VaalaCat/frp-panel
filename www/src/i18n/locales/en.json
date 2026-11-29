@@ -201,7 +201,7 @@
     "reset": "Reset layout",
     "candidates": "Candidate links",
     "countryOnlyTitle": "Country-level locations",
-    "countryOnly": "Country-level locations. Configure MASTER_GEOIP_DB_PATH or MASTER_GEOIP_DB_URL for city data.",
+    "countryOnly": "Country-level locations. An administrator can configure a GeoIP city database in System settings.",
     "located": "Located",
     "lan": "LAN",
     "unlocated": "Unlocated",
@@ -1228,7 +1228,12 @@
     "saved": "Saved.",
     "releaseTag": "Default Agent download version",
     "releaseTagHint": "Leave blank to use the version built into the Master.",
-    "followMaster": "Follow Master"
+    "followMaster": "Follow Master",
+    "geoipDBURL": "GeoIP city database URL",
+    "geoipDBURLHint": "Enter a public direct download URL for an .mmdb or .mmdb.gz file. Leave blank to use the deployment settings.",
+    "geoipDownloading": "Downloading and checking the city database…",
+    "geoipApplied": "The city database is active.",
+    "geoipFailed": "Couldn't update the city database. The previous location data is still in use. Check the URL and click Apply to retry."
   },
   "connectionSettings": {
     "description": "Applies to this browser only.",

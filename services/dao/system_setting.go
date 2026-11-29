@@ -12,6 +12,7 @@ import (
 const (
 	clientIPHeadersSettingKey = "client_ip_headers"
 	agentReleaseTagSettingKey = "agent_release_tag"
+	geoIPDBURLSettingKey      = "geoip_db_url"
 )
 
 // SystemSettingQuery 读取系统设置。
@@ -31,11 +32,11 @@ type systemSettingMutation struct{ *mutationImpl }
 
 // GetRuntimeConfig 读取并解码运行时设置。
 func (q *systemSettingQuery) GetRuntimeConfig(ctx context.Context) (models.RuntimeConfig, error) {
-	// 1. 一次查询读取两个已知设置。
+	// 1. 一次查询读取已知设置。
 	var rows []models.SystemSetting
 	if err := q.db().WithContext(ctx).Where(clause.IN{
 		Column: clause.Column{Name: "key"},
-		Values: []any{clientIPHeadersSettingKey, agentReleaseTagSettingKey},
+		Values: []any{clientIPHeadersSettingKey, agentReleaseTagSettingKey, geoIPDBURLSettingKey},
 	}).Find(&rows).Error; err != nil {
 		return models.RuntimeConfig{}, err
 	}
@@ -52,6 +53,8 @@ func (q *systemSettingQuery) GetRuntimeConfig(ctx context.Context) (models.Runti
 			}
 		case agentReleaseTagSettingKey:
 			err = json.Unmarshal([]byte(row.Value), &cfg.AgentReleaseTag)
+		case geoIPDBURLSettingKey:
+			err = json.Unmarshal([]byte(row.Value), &cfg.GeoIPDBURL)
 		}
 		if err != nil {
 			q.ctx.Logger().WithError(err).WithField("key", row.Key).Warn("cannot decode system setting")
@@ -62,7 +65,7 @@ func (q *systemSettingQuery) GetRuntimeConfig(ctx context.Context) (models.Runti
 
 // SaveRuntimeConfig 编码并保存运行时设置。
 func (m *systemSettingMutation) SaveRuntimeConfig(ctx context.Context, cfg models.RuntimeConfig) error {
-	// 1. 将两个设置分别编码为 JSON。
+	// 1. 将各项设置分别编码为 JSON。
 	headers, err := json.Marshal(cfg.ClientIPHeaders)
 	if err != nil {
 		return err
@@ -71,11 +74,16 @@ func (m *systemSettingMutation) SaveRuntimeConfig(ctx context.Context, cfg model
 	if err != nil {
 		return err
 	}
+	geoIPDBURL, err := json.Marshal(cfg.GeoIPDBURL)
+	if err != nil {
+		return err
+	}
 
-	// 2. 在同一个事务中插入或更新两个设置。
+	// 2. 在同一个事务中插入或更新设置。
 	rows := []models.SystemSetting{
 		{Key: clientIPHeadersSettingKey, Value: string(headers)},
 		{Key: agentReleaseTagSettingKey, Value: string(tag)},
+		{Key: geoIPDBURLSettingKey, Value: string(geoIPDBURL)},
 	}
 	return m.ctx.GetApp().GetDBManager().GetDefaultDB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return tx.Clauses(clause.OnConflict{

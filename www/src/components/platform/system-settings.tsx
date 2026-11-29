@@ -10,9 +10,10 @@ import { Input } from "@/components/ui/input"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
 import { getRuntimeConfig, updateRuntimeConfig } from "@/lib/api/platform"
+import { GeoIPDBStatus } from "@/lib/pb/api_runtime_config"
 import { platformOptions } from "@/lib/query/platform"
 
-// SystemSettings 编辑 Agent 来源 IP 请求头和下载版本。
+// SystemSettings 编辑 Master 的来源 IP 请求头、Agent 下载版本和城市库地址。
 export function SystemSettings({ userId }: { userId: string }) {
   // 1. 读取当前配置，编辑时使用独立草稿。
   const { t } = useTranslation()
@@ -21,14 +22,26 @@ export function SystemSettings({ userId }: { userId: string }) {
   const config = useQuery({
     queryKey,
     queryFn: ({ signal }) => getRuntimeConfig({ signal }),
+    refetchInterval: ({ state }) =>
+      state.data?.geoipDbStatus === GeoIPDBStatus.GEO_IP_DB_STATUS_DOWNLOADING
+        ? 1000
+        : false,
   })
   const saved = config.data?.clientIpHeaders.join("\n") ?? ""
   const [draft, setDraft] = useState<string>()
   const [tagDraft, setTagDraft] = useState<string>()
+  const [geoipDBURLDraft, setGeoipDBURLDraft] = useState<string>()
   const value = draft ?? saved
   const savedTag = config.data?.agentReleaseTag ?? ""
   const releaseTag = tagDraft ?? savedTag
-  const dirty = value !== saved || releaseTag !== savedTag
+  const savedGeoipDBURL = config.data?.geoipDbUrl ?? ""
+  const geoipDBURL = geoipDBURLDraft ?? savedGeoipDBURL
+  const geoipDBURLChanged = geoipDBURL !== savedGeoipDBURL
+  const geoipDBStatus = geoipDBURLChanged ? undefined : config.data?.geoipDbStatus
+  const geoipDownloadFailed =
+    geoipDBStatus === GeoIPDBStatus.GEO_IP_DB_STATUS_FAILED
+  const dirty = value !== saved || releaseTag !== savedTag || geoipDBURLChanged
+  const canApply = dirty || geoipDownloadFailed
   const update = useMutation({
     mutationFn: updateRuntimeConfig,
     onSuccess: async (response) => {
@@ -36,6 +49,7 @@ export function SystemSettings({ userId }: { userId: string }) {
       client.setQueryData(queryKey, response)
       setDraft(undefined)
       setTagDraft(undefined)
+      setGeoipDBURLDraft(undefined)
       await client.invalidateQueries({
         queryKey: platformOptions.queryKey,
         exact: true,
@@ -61,6 +75,7 @@ export function SystemSettings({ userId }: { userId: string }) {
           onClick={() => {
             setDraft(undefined)
             setTagDraft(undefined)
+            setGeoipDBURLDraft(undefined)
             update.reset()
           }}
         >
@@ -69,7 +84,7 @@ export function SystemSettings({ userId }: { userId: string }) {
         <Button
           type="submit"
           form="system-settings"
-          disabled={disabled || !dirty}
+          disabled={disabled || !canApply}
         >
           {t("ingress.apply")}
         </Button>
@@ -85,10 +100,14 @@ export function SystemSettings({ userId }: { userId: string }) {
           className="flex min-w-0 flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (config.isSuccess && dirty && !update.isPending)
+            if (config.isSuccess && canApply && !update.isPending)
               update.mutate({
                 clientIpHeaders: value.split("\n"),
                 agentReleaseTag: releaseTag,
+                geoipDbUrl:
+                  geoipDBURLChanged || geoipDownloadFailed
+                    ? geoipDBURL
+                    : undefined,
               })
           }}
         >
@@ -146,6 +165,42 @@ export function SystemSettings({ userId }: { userId: string }) {
                   </Button>
                 ))}
               </div>
+            </Field>
+          </ConfigurationLayout>
+          <ConfigurationLayout title={t("systemSettings.geoipDBURL")}>
+            <Field>
+              <FieldLabel htmlFor="geoip-db-url" className="sr-only text-ui">
+                {t("systemSettings.geoipDBURL")}
+              </FieldLabel>
+              <Input
+                id="geoip-db-url"
+                type="url"
+                value={geoipDBURL}
+                disabled={disabled}
+                aria-describedby="geoip-db-url-description"
+                onChange={(event) => {
+                  setGeoipDBURLDraft(event.target.value)
+                  update.reset()
+                }}
+              />
+              <FieldDescription id="geoip-db-url-description" className="text-ui">
+                {t("systemSettings.geoipDBURLHint")}
+              </FieldDescription>
+              {geoipDBStatus === GeoIPDBStatus.GEO_IP_DB_STATUS_DOWNLOADING && (
+                <p role="status" className="text-ui color-muted">
+                  {t("systemSettings.geoipDownloading")}
+                </p>
+              )}
+              {geoipDBStatus === GeoIPDBStatus.GEO_IP_DB_STATUS_APPLIED && (
+                <p role="status" className="text-ui color-success">
+                  {t("systemSettings.geoipApplied")}
+                </p>
+              )}
+              {geoipDownloadFailed && (
+                <p role="status" className="text-ui color-warning">
+                  {t("systemSettings.geoipFailed")}
+                </p>
+              )}
             </Field>
           </ConfigurationLayout>
           {update.isSuccess && (
