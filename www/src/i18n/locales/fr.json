@@ -92,7 +92,6 @@
   },
   "navigation": {
     "overview": "Vue d’ensemble",
-    "appearance": "Apparence",
     "home": "Accueil FRP Panel",
     "toggleSidebar": "Afficher ou masquer la barre latérale",
     "position": "Emplacement actuel",
@@ -119,6 +118,12 @@
       "overview": "Retour à la vue d’ensemble",
       "previous": "Retour"
     }
+  },
+  "settings": {
+    "account": "Compte",
+    "appearance": "Apparence",
+    "connection": "Préférences de connexion",
+    "system": "Paramètres système"
   },
   "auth": {
     "username": "Nom d’utilisateur",
@@ -206,7 +211,6 @@
     "selectSource": "Sélectionnez une interface source sur la carte."
   },
   "appearance": {
-    "title": "Apparence",
     "preferences": "Préférences de l’interface",
     "description": "Adaptez l’interface à vos préférences de lecture. Les réglages sont enregistrés dans ce navigateur.",
     "mode": {
@@ -1222,15 +1226,17 @@
       "passwordConfirmation": "Les mots de passe doivent être identiques."
     }
   },
-  "reverseProxySettings": {
-    "title": "IP source du proxy inverse / CDN",
+  "systemSettings": {
+    "scope": "Ces paramètres s’appliquent à tous les nœuds de ce Master.",
     "headers": "En-têtes d’IP source",
     "description": "Saisissez un en-tête par ligne, par ordre de priorité. Utilisez uniquement les en-têtes que votre proxy remplace. Laissez vide pour utiliser l’adresse du pair.",
-    "saved": "Enregistré. S’applique à la prochaine connexion des nœuds."
+    "saved": "Enregistré.",
+    "releaseTag": "Version de téléchargement par défaut de l’Agent",
+    "releaseTagHint": "Laissez vide pour utiliser la version intégrée au Master.",
+    "followMaster": "Suivre le Master"
   },
   "connectionSettings": {
-    "title": "Connexion et téléchargements",
-    "description": "Ces préférences sont enregistrées dans ce navigateur pour le déploiement des nœuds et les téléchargements.",
+    "description": "Ces préférences s’appliquent uniquement à ce navigateur.",
     "connection": "Adresses de connexion des nœuds",
     "apiUrl": "Adresse API personnalisée",
     "rpcUrl": "Adresse RPC personnalisée",

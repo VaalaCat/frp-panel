@@ -16,7 +16,7 @@ func TestRuntimeConfigRoundTrip(t *testing.T) {
 	cfg, err := query.GetRuntimeConfig(ctx)
 	require.NoError(t, err)
 	require.Zero(t, cfg)
-	initial := models.RuntimeConfig{ClientIPHeaders: []string{"EO-Connecting-IP", "X-Real-IP"}}
+	initial := models.RuntimeConfig{ClientIPHeaders: []string{"EO-Connecting-IP", "X-Real-IP"}, AgentReleaseTag: "alpha"}
 	require.NoError(t, mutation.SaveRuntimeConfig(ctx, initial))
 	cfg, err = query.GetRuntimeConfig(ctx)
 	require.NoError(t, err)
@@ -24,7 +24,7 @@ func TestRuntimeConfigRoundTrip(t *testing.T) {
 
 	// 2. 更新同一行并保留应用不认识的设置。
 	require.NoError(t, db.Create(&models.SystemSetting{Key: "unknown", Value: "invalid"}).Error)
-	updated := models.RuntimeConfig{ClientIPHeaders: []string{"CF-Connecting-IP"}}
+	updated := models.RuntimeConfig{ClientIPHeaders: []string{"CF-Connecting-IP"}, AgentReleaseTag: "v0.2.0"}
 	require.NoError(t, mutation.SaveRuntimeConfig(ctx, updated))
 	cfg, err = query.GetRuntimeConfig(ctx)
 	require.NoError(t, err)
@@ -38,5 +38,8 @@ func TestRuntimeConfigRoundTrip(t *testing.T) {
 	require.NoError(t, db.Model(&row).Update("value", `["X-Real-IP",42]`).Error)
 	cfg, err = query.GetRuntimeConfig(ctx)
 	require.NoError(t, err)
-	require.Zero(t, cfg)
+	require.Equal(t, models.RuntimeConfig{AgentReleaseTag: "v0.2.0"}, cfg)
+	var tagRow models.SystemSetting
+	require.NoError(t, db.Where(&models.SystemSetting{Key: "agent_release_tag"}).First(&tagRow).Error)
+	require.JSONEq(t, `"v0.2.0"`, tagRow.Value)
 }

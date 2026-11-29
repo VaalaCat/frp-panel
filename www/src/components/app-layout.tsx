@@ -102,7 +102,12 @@ export function AppLayout() {
                 路由跳转包在 transition 里，已挂载的 Suspense 会一直显示旧页面；按路径换 key，
                 每个页面一个新的边界，新边界直接显示占位。只看 pathname，页签和查询参数变化不重挂页面。 */}
             <Suspense
-              key={location.pathname}
+              key={
+                location.pathname === "/settings" ||
+                location.pathname.startsWith("/settings/")
+                  ? "/settings"
+                  : location.pathname
+              }
               fallback={<Skeleton className="h-64 w-full" />}
             >
               <Outlet context={setNavigation} />

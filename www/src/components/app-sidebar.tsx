@@ -3,10 +3,9 @@ import { useStore } from "@nanostores/react"
 import { Link, NavLink, useLocation, useNavigate } from "react-router"
 import {
   ChevronsUpDownIcon,
-  DownloadIcon,
   LayoutDashboardIcon,
   LogOutIcon,
-  PaletteIcon,
+  SettingsIcon,
 } from "lucide-react"
 import { BrandLogo } from "@/components/brand-logo"
 import { entityIcons } from "@/lib/entity-icons"
@@ -120,38 +119,30 @@ export function AppSidebar() {
                 label: t("wg.title"),
                 icon: entityIcons.network,
               },
-              { path: "/agents", label: t("agent.title"), icon: entityIcons.node },
+              {
+                path: "/agents",
+                label: t("agent.title"),
+                icon: entityIcons.node,
+              },
             ],
           },
           {
             label: t("worker.applicationGroup"),
             items: [
-              { path: "/workers", label: t("worker.title"), icon: entityIcons.worker },
+              {
+                path: "/workers",
+                label: t("worker.title"),
+                icon: entityIcons.worker,
+              },
             ],
           },
           {
             label: t("debug.operations"),
             items: [
-              { path: "/debug", label: t("debug.title"), icon: entityIcons.debug },
-            ],
-          },
-          {
-            label: t("navigation.settings"),
-            items: [
               {
-                path: "/settings/account",
-                label: t("accountSettings.title"),
-                icon: entityIcons.user,
-              },
-              {
-                path: "/settings/connection",
-                label: t("connectionSettings.title"),
-                icon: DownloadIcon,
-              },
-              {
-                path: "/settings/appearance",
-                label: t("navigation.appearance"),
-                icon: PaletteIcon,
+                path: "/debug",
+                label: t("debug.title"),
+                icon: entityIcons.debug,
               },
             ],
           },
@@ -186,6 +177,19 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              isActive={
+                pathname === "/settings" || pathname.startsWith("/settings/")
+              }
+              tooltip={t("navigation.settings")}
+              render={<NavLink to="/settings" />}
+              onClick={() => setOpenMobile(false)}
+            >
+              <SettingsIcon />
+              <span>{t("navigation.settings")}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger

@@ -38,14 +38,14 @@ export function getRuntimeConfig(options?: RequestOptions) {
 }
 
 // updateRuntimeConfig 保存并应用 Master 运行时配置。
-export function updateRuntimeConfig(clientIpHeaders: string[]) {
-  // 1. 保留请求头优先级提交设置。
+export function updateRuntimeConfig(config: UpdateRuntimeConfigRequest) {
+  // 1. 提交请求头优先级和下载标签。
   return request(
     "/api/v2/platform/runtime-config",
     "PUT",
     UpdateRuntimeConfigRequest,
     RuntimeConfigResponse,
-    { clientIpHeaders }
+    config
   )
 }
 

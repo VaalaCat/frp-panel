@@ -92,7 +92,6 @@
   },
   "navigation": {
     "overview": "概览",
-    "appearance": "外观",
     "home": "FRP Panel 首页",
     "toggleSidebar": "切换侧栏",
     "position": "当前位置",
@@ -119,6 +118,12 @@
       "overview": "返回概览",
       "previous": "返回上一页"
     }
+  },
+  "settings": {
+    "account": "账号",
+    "appearance": "外观",
+    "connection": "连接偏好",
+    "system": "系统设置"
   },
   "auth": {
     "username": "用户名",
@@ -206,7 +211,6 @@
     "selectSource": "在地图上选择源接口。"
   },
   "appearance": {
-    "title": "外观",
     "preferences": "界面偏好",
     "description": "按你的阅读习惯调整界面，设置会保存在当前浏览器。",
     "mode": {
@@ -1212,15 +1216,17 @@
       "passwordConfirmation": "两次输入的密码必须一致。"
     }
   },
-  "reverseProxySettings": {
-    "title": "反代 / CDN 来源 IP 头",
+  "systemSettings": {
+    "scope": "这些设置对当前 Master 的所有节点生效。",
     "headers": "来源 IP 请求头",
     "description": "每行一个，由上到下尝试。只填写回源代理会覆盖写入的请求头。留空时使用连接对端地址。",
-    "saved": "已保存，下次节点连接时生效。"
+    "saved": "已保存。",
+    "releaseTag": "默认 Agent 下载版本",
+    "releaseTagHint": "留空时使用 Master 构建内置的版本。",
+    "followMaster": "跟随 Master"
   },
   "connectionSettings": {
-    "title": "连接与下载",
-    "description": "这些偏好保存在当前浏览器，用于节点部署和下载。",
+    "description": "仅对当前浏览器生效。",
     "connection": "节点连接地址",
     "apiUrl": "API 地址覆盖",
     "rpcUrl": "RPC 地址覆盖",

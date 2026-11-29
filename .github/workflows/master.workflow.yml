@@ -9,6 +9,8 @@ on:
 jobs:
   build-static:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: alpha
     steps:
       - uses: actions/checkout@v7
         with:

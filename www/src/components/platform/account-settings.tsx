@@ -6,7 +6,7 @@ import { getUserInfo, updateUserInfo } from "@/lib/api/user"
 import { ApiError } from "@/lib/api/request"
 import { UpdateUserInfoRequest } from "@/lib/pb/api_user"
 import type { User } from "@/lib/pb/common"
-import { PageActions, PageLayout } from "@/components/base/page-layout"
+import { PageActions } from "@/components/base/page-layout"
 import { ConfigurationLayout } from "@/components/base/configuration-layout"
 import {
   InformationField,
@@ -46,10 +46,7 @@ export function AccountSettings() {
   if (identity.user !== session.user)
     setIdentity({ user: session.user, revision: identity.revision + 1 })
   return (
-    <PageLayout
-      title={t("accountSettings.title")}
-      parent={{ label: t("navigation.settings") }}
-    >
+    <>
       {session.user && (
         <AccountSettingsForm
           key={identity.revision}
@@ -62,7 +59,7 @@ export function AccountSettings() {
           {t("accountSettings.saved")}
         </p>
       )}
-    </PageLayout>
+    </>
   )
 }
 

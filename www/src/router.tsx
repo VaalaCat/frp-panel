@@ -104,6 +104,11 @@ const ConnectionPage = lazyPage(
   () => import("@/app/settings/connection"),
   "ConnectionPage"
 )
+const SettingsLayout = lazyPage(
+  () => import("@/components/platform/settings-layout"),
+  "SettingsLayout"
+)
+const SystemPage = lazyPage(() => import("@/app/settings/system"), "SystemPage")
 
 function RequireUser({ signedIn }: { signedIn: boolean }) {
   const location = useLocation()
@@ -164,9 +169,25 @@ export function AppRouter() {
           <Route path="/debug" element={<DebugPage />} />
           <Route path="/agents" element={<AgentsPage />} />
           <Route path="/agents/detail" element={<AgentDetailPage />} />
-          <Route path="/settings/appearance" element={<AppearancePage />} />
-          <Route path="/settings/account" element={<AccountPage />} />
-          <Route path="/settings/connection" element={<ConnectionPage />} />
+          <Route path="/settings" element={<SettingsLayout />}>
+            <Route
+              index
+              element={<Navigate to="/settings/account" replace />}
+            />
+            <Route path="account" element={<AccountPage />} />
+            <Route path="appearance" element={<AppearancePage />} />
+            <Route path="connection" element={<ConnectionPage />} />
+            <Route
+              path="system"
+              element={
+                user?.role === "admin" ? (
+                  <SystemPage />
+                ) : (
+                  <Navigate to="/settings/account" replace />
+                )
+              }
+            />
+          </Route>
         </Route>
       </Route>
       <Route

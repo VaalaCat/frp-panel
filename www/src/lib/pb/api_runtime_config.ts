@@ -20,6 +20,10 @@ export interface UpdateRuntimeConfigRequest {
      * @generated from protobuf field: repeated string client_ip_headers = 1
      */
     clientIpHeaders: string[];
+    /**
+     * @generated from protobuf field: string agent_release_tag = 2
+     */
+    agentReleaseTag: string;
 }
 /**
  * @generated from protobuf message api_runtime_config.RuntimeConfigResponse
@@ -33,17 +37,27 @@ export interface RuntimeConfigResponse {
      * @generated from protobuf field: repeated string client_ip_headers = 2
      */
     clientIpHeaders: string[];
+    /**
+     * @generated from protobuf field: string agent_release_tag = 3
+     */
+    agentReleaseTag: string;
+    /**
+     * @generated from protobuf field: string default_agent_release_tag = 4
+     */
+    defaultAgentReleaseTag: string;
 }
 // @generated message type with reflection information, may provide speed optimized methods
 class UpdateRuntimeConfigRequest$Type extends MessageType<UpdateRuntimeConfigRequest> {
     constructor() {
         super("api_runtime_config.UpdateRuntimeConfigRequest", [
-            { no: 1, name: "client_ip_headers", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ }
+            { no: 1, name: "client_ip_headers", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
         ]);
     }
     create(value?: PartialMessage<UpdateRuntimeConfigRequest>): UpdateRuntimeConfigRequest {
         const message = globalThis.Object.create((this.messagePrototype!));
         message.clientIpHeaders = [];
+        message.agentReleaseTag = "";
         if (value !== undefined)
             reflectionMergePartial<UpdateRuntimeConfigRequest>(this, message, value);
         return message;
@@ -55,6 +69,9 @@ class UpdateRuntimeConfigRequest$Type extends MessageType<UpdateRuntimeConfigReq
             switch (fieldNo) {
                 case /* repeated string client_ip_headers */ 1:
                     message.clientIpHeaders.push(reader.string());
+                    break;
+                case /* string agent_release_tag */ 2:
+                    message.agentReleaseTag = reader.string();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -71,6 +88,9 @@ class UpdateRuntimeConfigRequest$Type extends MessageType<UpdateRuntimeConfigReq
         /* repeated string client_ip_headers = 1; */
         for (let i = 0; i < message.clientIpHeaders.length; i++)
             writer.tag(1, WireType.LengthDelimited).string(message.clientIpHeaders[i]);
+        /* string agent_release_tag = 2; */
+        if (message.agentReleaseTag !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.agentReleaseTag);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -86,12 +106,16 @@ class RuntimeConfigResponse$Type extends MessageType<RuntimeConfigResponse> {
     constructor() {
         super("api_runtime_config.RuntimeConfigResponse", [
             { no: 1, name: "status", kind: "message", T: () => Status },
-            { no: 2, name: "client_ip_headers", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ }
+            { no: 2, name: "client_ip_headers", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 4, name: "default_agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
         ]);
     }
     create(value?: PartialMessage<RuntimeConfigResponse>): RuntimeConfigResponse {
         const message = globalThis.Object.create((this.messagePrototype!));
         message.clientIpHeaders = [];
+        message.agentReleaseTag = "";
+        message.defaultAgentReleaseTag = "";
         if (value !== undefined)
             reflectionMergePartial<RuntimeConfigResponse>(this, message, value);
         return message;
@@ -106,6 +130,12 @@ class RuntimeConfigResponse$Type extends MessageType<RuntimeConfigResponse> {
                     break;
                 case /* repeated string client_ip_headers */ 2:
                     message.clientIpHeaders.push(reader.string());
+                    break;
+                case /* string agent_release_tag */ 3:
+                    message.agentReleaseTag = reader.string();
+                    break;
+                case /* string default_agent_release_tag */ 4:
+                    message.defaultAgentReleaseTag = reader.string();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -125,6 +155,12 @@ class RuntimeConfigResponse$Type extends MessageType<RuntimeConfigResponse> {
         /* repeated string client_ip_headers = 2; */
         for (let i = 0; i < message.clientIpHeaders.length; i++)
             writer.tag(2, WireType.LengthDelimited).string(message.clientIpHeaders[i]);
+        /* string agent_release_tag = 3; */
+        if (message.agentReleaseTag !== "")
+            writer.tag(3, WireType.LengthDelimited).string(message.agentReleaseTag);
+        /* string default_agent_release_tag = 4; */
+        if (message.defaultAgentReleaseTag !== "")
+            writer.tag(4, WireType.LengthDelimited).string(message.defaultAgentReleaseTag);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);

@@ -92,7 +92,6 @@
   },
   "navigation": {
     "overview": "Overview",
-    "appearance": "Appearance",
     "home": "FRP Panel home",
     "toggleSidebar": "Toggle sidebar",
     "position": "Current location",
@@ -119,6 +118,12 @@
       "overview": "Back to overview",
       "previous": "Back"
     }
+  },
+  "settings": {
+    "account": "Account",
+    "appearance": "Appearance",
+    "connection": "Connection preferences",
+    "system": "System settings"
   },
   "auth": {
     "username": "Username",
@@ -206,7 +211,6 @@
     "selectSource": "Select a source interface on the map."
   },
   "appearance": {
-    "title": "Appearance",
     "preferences": "Interface preferences",
     "description": "Adjust the interface to your reading preferences. Settings are saved in this browser.",
     "mode": {
@@ -1217,15 +1221,17 @@
       "passwordConfirmation": "The passwords must match."
     }
   },
-  "reverseProxySettings": {
-    "title": "Reverse proxy / CDN source IP",
+  "systemSettings": {
+    "scope": "These settings apply to all nodes on this Master.",
     "headers": "Source IP headers",
     "description": "Enter one header per line, in priority order. Use only headers that your proxy overwrites. Leave blank to use the connection peer address.",
-    "saved": "Saved. Applies when nodes next connect."
+    "saved": "Saved.",
+    "releaseTag": "Default Agent download version",
+    "releaseTagHint": "Leave blank to use the version built into the Master.",
+    "followMaster": "Follow Master"
   },
   "connectionSettings": {
-    "title": "Connection and downloads",
-    "description": "These preferences are saved in this browser for node deployment and downloads.",
+    "description": "Applies to this browser only.",
     "connection": "Node connection addresses",
     "apiUrl": "API address override",
     "rpcUrl": "RPC address override",

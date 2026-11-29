@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html/template"
 	"runtime"
+	"strings"
 
 	"github.com/VaalaCat/frp-panel/pb"
 )
@@ -14,7 +15,18 @@ var (
 	gitCommit  = ""
 	gitBranch  = ""
 	buildDate  = "1970-01-01T00:00:00Z"
+	// ReleaseTag 是发布构建对应的下载标签。
+	ReleaseTag = "alpha"
 )
+
+// GetReleaseTag 返回构建的下载标签。
+func GetReleaseTag() string {
+	// 1. 清理构建值，未指定时使用 alpha。
+	if tag := strings.TrimSpace(ReleaseTag); tag != "" {
+		return tag
+	}
+	return "alpha"
+}
 
 type VersionInfo struct {
 	GitVersion string `json:"gitVersion" yaml:"gitVersion"`

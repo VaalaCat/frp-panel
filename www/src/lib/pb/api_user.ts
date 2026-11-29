@@ -120,6 +120,10 @@ export interface GetPlatformInfoResponse {
      * @generated from protobuf field: string agent_api_url = 21
      */
     agentApiUrl: string;
+    /**
+     * @generated from protobuf field: string agent_release_tag = 22
+     */
+    agentReleaseTag: string;
 }
 /**
  * @generated from protobuf message api_user.OverviewTrafficBucket
@@ -651,7 +655,8 @@ class GetPlatformInfoResponse$Type extends MessageType<GetPlatformInfoResponse> 
             { no: 18, name: "bound_frp_client_count", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
             { no: 19, name: "bound_frp_server_count", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
             { no: 20, name: "agent_rpc_url", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 21, name: "agent_api_url", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 21, name: "agent_api_url", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 22, name: "agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
         ]);
     }
     create(value?: PartialMessage<GetPlatformInfoResponse>): GetPlatformInfoResponse {
@@ -668,6 +673,7 @@ class GetPlatformInfoResponse$Type extends MessageType<GetPlatformInfoResponse> 
         message.boundFrpServerCount = 0n;
         message.agentRpcUrl = "";
         message.agentApiUrl = "";
+        message.agentReleaseTag = "";
         if (value !== undefined)
             reflectionMergePartial<GetPlatformInfoResponse>(this, message, value);
         return message;
@@ -715,6 +721,9 @@ class GetPlatformInfoResponse$Type extends MessageType<GetPlatformInfoResponse> 
                     break;
                 case /* string agent_api_url */ 21:
                     message.agentApiUrl = reader.string();
+                    break;
+                case /* string agent_release_tag */ 22:
+                    message.agentReleaseTag = reader.string();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -767,6 +776,9 @@ class GetPlatformInfoResponse$Type extends MessageType<GetPlatformInfoResponse> 
         /* string agent_api_url = 21; */
         if (message.agentApiUrl !== "")
             writer.tag(21, WireType.LengthDelimited).string(message.agentApiUrl);
+        /* string agent_release_tag = 22; */
+        if (message.agentReleaseTag !== "")
+            writer.tag(22, WireType.LengthDelimited).string(message.agentReleaseTag);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);

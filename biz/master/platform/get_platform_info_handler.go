@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/VaalaCat/frp-panel/common"
+	"github.com/VaalaCat/frp-panel/conf"
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/services/dao"
@@ -42,6 +43,10 @@ func getPlatformInfo(appInstance app.Application, c *gin.Context) (*pb.GetPlatfo
 	response.MasterApiScheme = cfg.Master.APIScheme
 	response.GithubProxyUrl = cfg.App.GithubProxyUrl
 	response.AgentRpcUrl, response.AgentApiUrl = cfg.Agent.RPCURL, cfg.Agent.APIURL
+	response.AgentReleaseTag = appInstance.GetRuntimeConfig().AgentReleaseTag
+	if response.AgentReleaseTag == "" {
+		response.AgentReleaseTag = conf.GetReleaseTag()
+	}
 	if response.AgentRpcUrl == "" {
 		response.AgentRpcUrl = "grpc://" + net.JoinHostPort(cfg.Master.RPCHost, strconv.Itoa(cfg.Master.RPCPort))
 	}

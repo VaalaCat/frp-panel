@@ -17,6 +17,7 @@ import {
   agentReleaseURL,
   buildAgentInstallCommand,
   buildAgentEnvFile,
+  resolveAgentReleaseTag,
 } from "@/lib/agent-install"
 import {
   $connectionPreferences,
@@ -61,12 +62,13 @@ export function AgentConnection({
   >({})
   const [revealed, setRevealed] = useState(false)
   const [installService, setInstallService] = useState(false)
-  const [releaseVersion, setReleaseVersion] = useState("latest")
+  const [releaseDraft, setReleaseDraft] = useState<string>()
   const [transportDraft, setTransportDraft] = useState<"grpc" | "websocket">()
   const [rpcDrafts, setRPCDrafts] = useState<
     Partial<Record<"grpc" | "websocket", string>>
   >({})
   const platform = useQuery({ ...platformOptions, enabled: active })
+  const defaultReleaseTag = platform.data?.agentReleaseTag || "alpha"
   const localPreferences = useStore($connectionPreferences)
   const preference = resolveConnectionPreferences(platform.data)
   const apiUrl = draft.apiUrl ?? preference.apiUrl
@@ -89,7 +91,7 @@ export function AgentConnection({
     binaryUrl: agentReleaseURL(
       draft.system ?? "linux",
       draft.architecture ?? "amd64",
-      releaseVersion,
+      resolveAgentReleaseTag(defaultReleaseTag, releaseDraft),
       preference.githubProxyUrl
     ),
     binaryPath: draft.system === "windows" ? ".\\frp-panel.exe" : "./frp-panel",
@@ -378,16 +380,16 @@ export function AgentConnection({
               </FieldLabel>
               <Input
                 id="deploy-release"
-                value={releaseVersion}
+                value={releaseDraft ?? defaultReleaseTag}
                 onChange={(event) => {
-                  setReleaseVersion(event.target.value)
+                  setReleaseDraft(event.target.value)
                   setDraft((previous) => {
                     const next = { ...previous }
                     delete next.binaryUrl
                     return next
                   })
                 }}
-                placeholder="latest"
+                placeholder={defaultReleaseTag}
               />
               <FieldDescription className="text-ui">
                 {t("agentAccess.releaseHint")}

@@ -21,6 +21,7 @@ func (*SystemSetting) TableName() string {
 // RuntimeConfig 保存 Master 可以即时应用的设置。
 type RuntimeConfig struct {
 	ClientIPHeaders []string `json:"client_ip_headers"`
+	AgentReleaseTag string   `json:"agent_release_tag"`
 }
 
 // Clone 返回运行时配置的独立副本。

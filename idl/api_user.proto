@@ -42,6 +42,7 @@ message GetPlatformInfoResponse {
   int64 bound_frp_server_count = 19;
   string agent_rpc_url = 20;
   string agent_api_url = 21;
+  string agent_release_tag = 22;
 }
 
 message OverviewTrafficBucket {

@@ -45,18 +45,34 @@ func TestRuntimeConfigAPI(t *testing.T) {
 		req.Header.Set(defs.AuthorizationKey, token)
 		result := httptest.NewRecorder()
 		router.ServeHTTP(result, req)
-		require.Equal(t, http.StatusOK, result.Code)
 		var envelope struct {
 			Code int             `json:"code"`
 			Body json.RawMessage `json:"body"`
 		}
 		require.NoError(t, json.Unmarshal(result.Body.Bytes(), &envelope))
+		if result.Code != http.StatusOK {
+			require.Equal(t, envelope.Code, result.Code)
+		}
 		var cfg models.RuntimeConfig
 		if envelope.Code == 200 {
 			require.NoError(t, json.Unmarshal(envelope.Body, &cfg))
 		}
 		return envelope.Code, cfg
 	}
+
+	baseinfoTag := func() string {
+		req := httptest.NewRequest(http.MethodGet, "/api/v2/platform/baseinfo", nil)
+		req.Header.Set("Content-Type", "application/x-protobuf")
+		req.Header.Set(defs.AuthorizationKey, member)
+		result := httptest.NewRecorder()
+		router.ServeHTTP(result, req)
+		require.Equal(t, http.StatusOK, result.Code)
+		var response pb.GetPlatformInfoResponse
+		require.NoError(t, proto.Unmarshal(result.Body.Bytes(), &response))
+		require.Equal(t, pb.RespCode_RESP_CODE_SUCCESS, response.GetStatus().GetCode())
+		return response.GetAgentReleaseTag()
+	}
+	require.Equal(t, conf.GetReleaseTag(), baseinfoTag())
 
 	// 2. GET 和 PUT 都要求管理员身份。
 	for _, token := range []string{"", member} {
@@ -69,9 +85,10 @@ func TestRuntimeConfigAPI(t *testing.T) {
 	require.Equal(t, 200, code)
 
 	// 3. 请求头去空白、去空项并按大小写无关的名称去重。
-	code, saved := request(http.MethodPut, admin, `{"client_ip_headers":["  EO-Connecting-IP ","","eo-connecting-ip","X-Real-IP"]}`)
+	code, saved := request(http.MethodPut, admin, `{"client_ip_headers":["  EO-Connecting-IP ","","eo-connecting-ip","X-Real-IP"],"agent_release_tag":"  v0.2.0  "}`)
 	require.Equal(t, 200, code)
-	want := models.RuntimeConfig{ClientIPHeaders: []string{"EO-Connecting-IP", "X-Real-IP"}}
+	want := models.RuntimeConfig{ClientIPHeaders: []string{"EO-Connecting-IP", "X-Real-IP"}, AgentReleaseTag: "v0.2.0"}
+	require.Equal(t, "v0.2.0", baseinfoTag())
 	require.Equal(t, want, saved)
 	code, read := request(http.MethodGet, admin, "")
 	require.Equal(t, 200, code)
@@ -81,8 +98,12 @@ func TestRuntimeConfigAPI(t *testing.T) {
 	require.Equal(t, want, persisted)
 
 	// 4. 浏览器使用的 protobuf 接口也能清空配置并重新保存。
-	for _, headers := range [][]string{{}, want.ClientIPHeaders} {
-		body, err := proto.Marshal(&pb.UpdateRuntimeConfigRequest{ClientIpHeaders: headers})
+	for _, tag := range []string{"", want.AgentReleaseTag} {
+		headers := []string{}
+		if tag != "" {
+			headers = want.ClientIPHeaders
+		}
+		body, err := proto.Marshal(&pb.UpdateRuntimeConfigRequest{ClientIpHeaders: headers, AgentReleaseTag: tag})
 		require.NoError(t, err)
 		req := httptest.NewRequest(http.MethodPut, "/api/v2/platform/runtime-config", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/x-protobuf")
@@ -95,12 +116,24 @@ func TestRuntimeConfigAPI(t *testing.T) {
 		require.Equal(t, pb.RespCode_RESP_CODE_SUCCESS, response.GetStatus().GetCode())
 		require.ElementsMatch(t, headers, response.GetClientIpHeaders())
 		require.Equal(t, headers, instance.GetRuntimeConfig().ClientIPHeaders)
+		require.Equal(t, tag, response.GetAgentReleaseTag())
+		require.Equal(t, conf.GetReleaseTag(), response.GetDefaultAgentReleaseTag())
+		if tag == "" {
+			require.Equal(t, conf.GetReleaseTag(), baseinfoTag())
+		}
 	}
 
 	// 5. 无效名称和写库失败都保留已经发布的配置。
 	code, _ = request(http.MethodPut, admin, `{"client_ip_headers":["Bad: Header"]}`)
 	require.NotEqual(t, 200, code)
 	require.Equal(t, want, instance.GetRuntimeConfig())
+	for _, tag := range []string{"v1 2", "release/v1", "release\\v1", "v1..2", ".", "v1\x00", "v1\u00a02", "v1:rc", "-v1", ".v1", "版本"} {
+		body, err := json.Marshal(map[string]string{"agent_release_tag": tag})
+		require.NoError(t, err)
+		code, _ = request(http.MethodPut, admin, string(body))
+		require.Equal(t, http.StatusBadRequest, code, "unexpected response for %q", tag)
+		require.Equal(t, want, instance.GetRuntimeConfig())
+	}
 	require.NoError(t, db.Migrator().DropTable(&models.SystemSetting{}))
 	code, _ = request(http.MethodPut, admin, `{"client_ip_headers":["CF-Connecting-IP"]}`)
 	require.NotEqual(t, 200, code)

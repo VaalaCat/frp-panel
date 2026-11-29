@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { useStore } from "@nanostores/react"
 import { useTranslation } from "react-i18next"
-import { PageLayout } from "@/components/base/page-layout"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -112,10 +111,7 @@ export function AppearanceSettings() {
     label: font.value === "system" ? t("appearance.font.system") : font.label,
   }))
   return (
-    <PageLayout
-      title={t("appearance.title")}
-      parent={{ label: t("navigation.settings") }}
-    >
+    <>
       <Card>
         <CardHeader>
           <CardTitle className="text-section">
@@ -327,6 +323,6 @@ export function AppearanceSettings() {
           </Button>
         </CardFooter>
       </Card>
-    </PageLayout>
+    </>
   )
 }

@@ -2,8 +2,7 @@ import { useState } from "react"
 import { useStore } from "@nanostores/react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { ReverseProxySettings } from "@/components/platform/reverse-proxy-settings"
-import { PageActions, PageLayout } from "@/components/base/page-layout"
+import { PageActions } from "@/components/base/page-layout"
 import { ConfigurationLayout } from "@/components/base/configuration-layout"
 import { CopyButton } from "@/components/base/copy-button"
 import { FormInput } from "@/components/base/form-input"
@@ -18,7 +17,6 @@ import {
   FieldError,
 } from "@/components/ui/field"
 import { platformOptions } from "@/lib/query/platform"
-import { $session } from "@/lib/api/session"
 import {
   $connectionPreferences,
   getConnectionPreferenceIssues,
@@ -35,7 +33,6 @@ const addressFieldLabels = {
 export function ConnectionSettings() {
   // 1. 读取 Master 默认地址和本地草稿。
   const { t } = useTranslation()
-  const { user } = useStore($session)
   const preferences = useStore($connectionPreferences)
   const platform = useQuery(platformOptions)
   const [draft, setDraft] = useState(preferences)
@@ -121,11 +118,10 @@ export function ConnectionSettings() {
 
   // 3. 应用或撤销本机的连接和下载设置。
   return (
-    <PageLayout
-      title={t("connectionSettings.title")}
-      parent={{ label: t("navigation.settings") }}
-      description={t("connectionSettings.description")}
-    >
+    <>
+      <p className="text-ui color-muted">
+        {t("connectionSettings.description")}
+      </p>
       <UnsavedChangesGuard dirty={dirty} enabled />
       <PageActions>
         <Button
@@ -204,12 +200,6 @@ export function ConnectionSettings() {
           </p>
         )}
       </form>
-      {user?.role === "admin" && (
-        <ReverseProxySettings
-          key={user.userID?.toString()}
-          userId={user.userID?.toString() ?? ""}
-        />
-      )}
-    </PageLayout>
+    </>
   )
 }

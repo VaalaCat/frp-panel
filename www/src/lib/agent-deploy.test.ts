@@ -19,8 +19,18 @@ import {
   buildAgentInstallCommand,
   buildAgentEnvFile,
   agentReleaseURL,
+  resolveAgentReleaseTag,
 } from "./agent-install"
 import type { AgentDeploySettings } from "./agent-deploy"
+
+test("release downloads follow platform defaults until the user chooses a tag", () => {
+  assert.equal(resolveAgentReleaseTag(undefined), "alpha")
+  assert.equal(resolveAgentReleaseTag("v0.2.0"), "v0.2.0")
+  assert.equal(resolveAgentReleaseTag("v0.2.0", "latest"), "latest")
+  assert.equal(resolveAgentReleaseTag("v0.3.0", "v0.2.0"), "v0.2.0")
+  assert.equal(resolveAgentReleaseTag("v0.3.0", ""), "v0.3.0")
+  assert.match(agentReleaseURL("linux", "amd64"), /\/download\/alpha\//)
+})
 
 const settings: AgentDeploySettings = {
   method: "binary",

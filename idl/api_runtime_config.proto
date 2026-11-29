@@ -6,9 +6,12 @@ option go_package="../pb";
 
 message UpdateRuntimeConfigRequest {
   repeated string client_ip_headers = 1;
+  string agent_release_tag = 2;
 }
 
 message RuntimeConfigResponse {
   common.Status status = 1;
   repeated string client_ip_headers = 2;
+  string agent_release_tag = 3;
+  string default_agent_release_tag = 4;
 }

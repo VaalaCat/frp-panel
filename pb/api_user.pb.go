@@ -256,6 +256,7 @@ type GetPlatformInfoResponse struct {
 	BoundFrpServerCount int64                  `protobuf:"varint,19,opt,name=bound_frp_server_count,json=boundFrpServerCount,proto3" json:"bound_frp_server_count,omitempty"`
 	AgentRpcUrl         string                 `protobuf:"bytes,20,opt,name=agent_rpc_url,json=agentRpcUrl,proto3" json:"agent_rpc_url,omitempty"`
 	AgentApiUrl         string                 `protobuf:"bytes,21,opt,name=agent_api_url,json=agentApiUrl,proto3" json:"agent_api_url,omitempty"`
+	AgentReleaseTag     string                 `protobuf:"bytes,22,opt,name=agent_release_tag,json=agentReleaseTag,proto3" json:"agent_release_tag,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -377,6 +378,13 @@ func (x *GetPlatformInfoResponse) GetAgentRpcUrl() string {
 func (x *GetPlatformInfoResponse) GetAgentApiUrl() string {
 	if x != nil {
 		return x.AgentApiUrl
+	}
+	return ""
+}
+
+func (x *GetPlatformInfoResponse) GetAgentReleaseTag() string {
+	if x != nil {
+		return x.AgentReleaseTag
 	}
 	return ""
 }
@@ -1234,7 +1242,7 @@ const file_api_user_proto_rawDesc = "" +
 	"\x16UpdateUserInfoResponse\x12+\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01B\t\n" +
 	"\a_status\"\x18\n" +
-	"\x16GetPlatformInfoRequest\"\xa9\x06\n" +
+	"\x16GetPlatformInfoRequest\"\xd5\x06\n" +
 	"\x17GetPlatformInfoResponse\x12+\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01\x12&\n" +
 	"\x0fmaster_rpc_host\x18\b \x01(\tR\rmasterRpcHost\x12&\n" +
@@ -1249,7 +1257,8 @@ const file_api_user_proto_rawDesc = "" +
 	"\x16bound_frp_client_count\x18\x12 \x01(\x03R\x13boundFrpClientCount\x123\n" +
 	"\x16bound_frp_server_count\x18\x13 \x01(\x03R\x13boundFrpServerCount\x12\"\n" +
 	"\ragent_rpc_url\x18\x14 \x01(\tR\vagentRpcUrl\x12\"\n" +
-	"\ragent_api_url\x18\x15 \x01(\tR\vagentApiUrlB\t\n" +
+	"\ragent_api_url\x18\x15 \x01(\tR\vagentApiUrl\x12*\n" +
+	"\x11agent_release_tag\x18\x16 \x01(\tR\x0fagentReleaseTagB\t\n" +
 	"\a_statusJ\x04\b\x02\x10\bJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eR\x12total_client_countR\x12total_server_countR\x19unconfigured_client_countR\x19unconfigured_server_countR\x17configured_client_countR\x17configured_server_countR\x0eclient_rpc_urlR\x0eclient_api_url\"\x88\x01\n" +
 	"\x15OverviewTrafficBucket\x12\x10\n" +
 	"\x03day\x18\x01 \x01(\tR\x03day\x12\x1d\n" +

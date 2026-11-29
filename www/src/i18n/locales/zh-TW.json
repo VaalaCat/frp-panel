@@ -92,7 +92,6 @@
   },
   "navigation": {
     "overview": "概覽",
-    "appearance": "外觀",
     "home": "FRP Panel 首頁",
     "toggleSidebar": "切換側欄",
     "position": "目前位置",
@@ -119,6 +118,12 @@
       "overview": "返回概覽",
       "previous": "返回上一頁"
     }
+  },
+  "settings": {
+    "account": "帳號",
+    "appearance": "外觀",
+    "connection": "連線偏好",
+    "system": "系統設定"
   },
   "auth": {
     "username": "使用者名稱",
@@ -206,7 +211,6 @@
     "selectSource": "在地圖上選取來源介面。"
   },
   "appearance": {
-    "title": "外觀",
     "preferences": "介面偏好",
     "description": "依你的閱讀習慣調整介面，設定會儲存在目前瀏覽器。",
     "mode": {
@@ -1212,15 +1216,17 @@
       "passwordConfirmation": "兩次輸入的密碼必須一致。"
     }
   },
-  "reverseProxySettings": {
-    "title": "反向代理 / CDN 來源 IP",
+  "systemSettings": {
+    "scope": "這些設定會套用至目前 Master 的所有節點。",
     "headers": "來源 IP 請求標頭",
     "description": "每行一個，由上到下依序嘗試。只填寫回源代理會覆寫的標頭。留空時使用連線對端位址。",
-    "saved": "已儲存，於節點下次連線時生效。"
+    "saved": "已儲存。",
+    "releaseTag": "預設 Agent 下載版本",
+    "releaseTagHint": "留白時使用 Master 建置內建的版本。",
+    "followMaster": "跟隨 Master"
   },
   "connectionSettings": {
-    "title": "連線與下載",
-    "description": "這些偏好儲存在目前瀏覽器，用於節點部署和下載。",
+    "description": "僅在目前的瀏覽器生效。",
     "connection": "節點連線位址",
     "apiUrl": "API 位址覆寫",
     "rpcUrl": "RPC 位址覆寫",

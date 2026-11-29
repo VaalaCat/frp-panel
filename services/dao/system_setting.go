@@ -5,10 +5,14 @@ import (
 	"encoding/json"
 
 	"github.com/VaalaCat/frp-panel/models"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
-const clientIPHeadersSettingKey = "client_ip_headers"
+const (
+	clientIPHeadersSettingKey = "client_ip_headers"
+	agentReleaseTagSettingKey = "agent_release_tag"
+)
 
 // SystemSettingQuery 读取系统设置。
 type SystemSettingQuery interface {
@@ -25,36 +29,58 @@ type SystemSettingMutation interface {
 type systemSettingQuery struct{ *queryImpl }
 type systemSettingMutation struct{ *mutationImpl }
 
-// GetRuntimeConfig 读取并解码来源 IP 请求头设置。
+// GetRuntimeConfig 读取并解码运行时设置。
 func (q *systemSettingQuery) GetRuntimeConfig(ctx context.Context) (models.RuntimeConfig, error) {
-	// 1. 按设置键读取对应行，缺少设置时使用零值。
-	var row models.SystemSetting
-	result := q.db().WithContext(ctx).Where(&models.SystemSetting{Key: clientIPHeadersSettingKey}).Find(&row)
-	if result.Error != nil || result.RowsAffected == 0 {
-		return models.RuntimeConfig{}, result.Error
+	// 1. 一次查询读取两个已知设置。
+	var rows []models.SystemSetting
+	if err := q.db().WithContext(ctx).Where(clause.IN{
+		Column: clause.Column{Name: "key"},
+		Values: []any{clientIPHeadersSettingKey, agentReleaseTagSettingKey},
+	}).Find(&rows).Error; err != nil {
+		return models.RuntimeConfig{}, err
 	}
 
-	// 2. 解码请求头列表，失败时记录警告并使用零值。
-	var headers []string
-	if err := json.Unmarshal([]byte(row.Value), &headers); err != nil {
-		q.ctx.Logger().WithError(err).WithField("key", clientIPHeadersSettingKey).Warn("cannot decode system setting")
-		return models.RuntimeConfig{}, nil
+	// 2. 独立解码每个设置，损坏的值使用零值。
+	var cfg models.RuntimeConfig
+	for _, row := range rows {
+		var err error
+		switch row.Key {
+		case clientIPHeadersSettingKey:
+			var headers []string
+			if err = json.Unmarshal([]byte(row.Value), &headers); err == nil {
+				cfg.ClientIPHeaders = headers
+			}
+		case agentReleaseTagSettingKey:
+			err = json.Unmarshal([]byte(row.Value), &cfg.AgentReleaseTag)
+		}
+		if err != nil {
+			q.ctx.Logger().WithError(err).WithField("key", row.Key).Warn("cannot decode system setting")
+		}
 	}
-	return models.RuntimeConfig{ClientIPHeaders: headers}, nil
+	return cfg, nil
 }
 
-// SaveRuntimeConfig 编码并保存来源 IP 请求头设置。
+// SaveRuntimeConfig 编码并保存运行时设置。
 func (m *systemSettingMutation) SaveRuntimeConfig(ctx context.Context, cfg models.RuntimeConfig) error {
-	// 1. 将请求头列表编码为 JSON。
-	value, err := json.Marshal(cfg.ClientIPHeaders)
+	// 1. 将两个设置分别编码为 JSON。
+	headers, err := json.Marshal(cfg.ClientIPHeaders)
+	if err != nil {
+		return err
+	}
+	tag, err := json.Marshal(cfg.AgentReleaseTag)
 	if err != nil {
 		return err
 	}
 
-	// 2. 插入或更新这一条设置。
-	row := models.SystemSetting{Key: clientIPHeadersSettingKey, Value: string(value)}
-	return m.ctx.GetApp().GetDBManager().GetDefaultDB().WithContext(ctx).Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "key"}},
-		DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at"}),
-	}).Create(&row).Error
+	// 2. 在同一个事务中插入或更新两个设置。
+	rows := []models.SystemSetting{
+		{Key: clientIPHeadersSettingKey, Value: string(headers)},
+		{Key: agentReleaseTagSettingKey, Value: string(tag)},
+	}
+	return m.ctx.GetApp().GetDBManager().GetDefaultDB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "key"}},
+			DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at"}),
+		}).Create(&rows).Error
+	})
 }

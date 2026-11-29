@@ -15,13 +15,17 @@ type AgentInstallInput = {
   settings: AgentDeploySettings
 }
 
+export function resolveAgentReleaseTag(platformTag?: string, draft?: string) {
+  return draft?.trim() || platformTag || "alpha"
+}
+
 export function agentReleaseURL(
   system: AgentDeploySettings["system"],
   architecture: AgentDeploySettings["architecture"],
-  version = "latest",
+  version = "alpha",
   githubProxy = ""
 ) {
-  version = version.trim() || "latest"
+  version = version.trim() || "alpha"
   const release =
     version === "latest"
       ? "latest/download"

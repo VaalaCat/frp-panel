@@ -10,6 +10,7 @@ builds:
       - -X github.com/VaalaCat/frp-panel/conf.gitCommit={{.Git.FullCommit}}
       - -X github.com/VaalaCat/frp-panel/conf.gitVersion={{.Git.Tag}}
       - -X github.com/VaalaCat/frp-panel/conf.gitBranch={{.Git.Branch}}
+      - -X github.com/VaalaCat/frp-panel/conf.ReleaseTag={{index .Env "RELEASE_TAG"}}
 
 defaultPlatforms:
   - linux/arm64
