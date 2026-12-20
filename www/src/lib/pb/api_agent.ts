@@ -28,6 +28,10 @@ export interface CreateAgentRequest {
      * @generated from protobuf field: bool ephemeral = 2
      */
     ephemeral: boolean;
+    /**
+     * @generated from protobuf field: bool reuse_by_name = 3
+     */
+    reuseByName: boolean;
 }
 /**
  * @generated from protobuf message api_agent.CreateAgentResponse
@@ -396,13 +400,15 @@ class CreateAgentRequest$Type extends MessageType<CreateAgentRequest> {
     constructor() {
         super("api_agent.CreateAgentRequest", [
             { no: 1, name: "name", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 2, name: "ephemeral", kind: "scalar", T: 8 /*ScalarType.BOOL*/ }
+            { no: 2, name: "ephemeral", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
+            { no: 3, name: "reuse_by_name", kind: "scalar", T: 8 /*ScalarType.BOOL*/ }
         ]);
     }
     create(value?: PartialMessage<CreateAgentRequest>): CreateAgentRequest {
         const message = globalThis.Object.create((this.messagePrototype!));
         message.name = "";
         message.ephemeral = false;
+        message.reuseByName = false;
         if (value !== undefined)
             reflectionMergePartial<CreateAgentRequest>(this, message, value);
         return message;
@@ -417,6 +423,9 @@ class CreateAgentRequest$Type extends MessageType<CreateAgentRequest> {
                     break;
                 case /* bool ephemeral */ 2:
                     message.ephemeral = reader.bool();
+                    break;
+                case /* bool reuse_by_name */ 3:
+                    message.reuseByName = reader.bool();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -436,6 +445,9 @@ class CreateAgentRequest$Type extends MessageType<CreateAgentRequest> {
         /* bool ephemeral = 2; */
         if (message.ephemeral !== false)
             writer.tag(2, WireType.Varint).bool(message.ephemeral);
+        /* bool reuse_by_name = 3; */
+        if (message.reuseByName !== false)
+            writer.tag(3, WireType.Varint).bool(message.reuseByName);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);

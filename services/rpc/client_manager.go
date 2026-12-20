@@ -7,9 +7,7 @@ import (
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/utils"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/peer"
-	"google.golang.org/grpc/status"
 )
 
 type controlConnectionsImpl struct {
@@ -33,16 +31,15 @@ func (c *controlConnectionsImpl) Publish(connector *defs.Connector) {
 	}
 }
 
-// Register 保留已有有效连接；同一节点的注册确认完成后才发布控制连接。
+// Register 确认注册后发布新的控制连接。
 func (c *controlConnectionsImpl) Register(connector *defs.Connector, acknowledge func() error) error {
+	// 1. 按节点串行发送注册确认。
 	unlock := c.registrations.Lock(connector.AgentID)
 	defer unlock()
-	if current := c.Get(connector.AgentID); current != nil && current.TerminalError() == nil {
-		return status.Error(codes.AlreadyExists, "agent already connected")
-	}
 	if err := acknowledge(); err != nil {
 		return err
 	}
+	// 2. 发布新连接并终止旧连接。
 	c.Publish(connector)
 	return nil
 }

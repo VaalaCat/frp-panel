@@ -18,6 +18,7 @@ import (
 )
 
 type AgentConfig struct {
+	Name                  string            `env:"NAME" env-description:"reuse the agent identity with this name when joining"`
 	Ephemeral             bool              `env:"EPHEMERAL" env-default:"false" env-description:"hide a newly joined agent after five minutes offline"`
 	ID                    string            `env:"ID" env-description:"agent id"`
 	Secret                string            `env:"SECRET" env-description:"agent secret"`

@@ -322,7 +322,7 @@ type NetworkEntity struct {
 	TenantId uint32 `gorm:"index"`
 
 	CIDR string              `gorm:"type:varchar(255);index"`
-	ACL  JSON[*pb.AclConfig] `gorm:"type:text;index"`
+	ACL  JSON[*pb.AclConfig] `gorm:"type:text"`
 
 	// RoutingPolicyOverride 允许按 Network 覆盖默认选路参数（PinnedEdgeDiscount 等），
 	// 零值字段不生效，详见 services/wg.ApplyPolicyOverride。
@@ -348,7 +348,7 @@ type Endpoint struct {
 
 type EndpointEntity struct {
 	UUID string `gorm:"type:varchar(36);uniqueIndex"`
-	Host string `gorm:"uniqueIndex:idx_agent_id_host_port_type"`
+	Host string `gorm:"type:varchar(255);uniqueIndex:idx_agent_id_host_port_type"`
 	Port uint32 `gorm:"uniqueIndex:idx_agent_id_host_port_type"`
 	Uri  string
 	Type string `gorm:"type:varchar(255);index;uniqueIndex:idx_agent_id_host_port_type"`

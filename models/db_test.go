@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/VaalaCat/frp-panel/defs"
@@ -171,9 +172,20 @@ func TestSplitMigrationRoles(t *testing.T) {
 	require.Same(t, core, manager.GetDefaultDB())
 	require.Same(t, logDB, manager.GetLogDB())
 
-	// 2. 重复迁移并核对两库的表、关联和外键。
+	// 2. 迁移已有用户的核心库，核对两库的表、关联和外键。
+	require.NoError(t, core.AutoMigrate(&models.User{}))
+	user := &models.User{UserEntity: &models.UserEntity{
+		UserName: "existing-user",
+		Email:    "existing@example.com",
+		TenantID: 42,
+	}}
+	require.NoError(t, core.Create(user).Error)
 	require.NoError(t, manager.InitSplit())
 	require.NoError(t, manager.InitSplit())
+	var existing models.User
+	require.NoError(t, core.First(&existing, user.UserID).Error)
+	require.Equal(t, user.UserName, existing.UserName)
+	require.Equal(t, user.TenantID, existing.TenantID)
 	tables, err := logDB.Migrator().GetTables()
 	require.NoError(t, err)
 	require.ElementsMatch(t, []string{"frp_traffic", "wg_route_events", "sqlite_sequence"}, tables)
@@ -191,4 +203,26 @@ func TestSplitMigrationRoles(t *testing.T) {
 	var agent models.Agent
 	require.NoError(t, core.Where("agent_id = ?", "core-agent").First(&agent).Error)
 	require.ErrorContains(t, logDB.Where("agent_id = ?", "core-agent").First(&agent).Error, "no such table")
+
+	// 4. 保存和读取 API Token，拒绝重复哈希。
+	token := models.APIToken{
+		ID:          "a468a7f5-98a0-4037-9d97-61a2ecb61b2f",
+		Name:        "sidecar",
+		TenantID:    user.TenantID,
+		OwnerUserID: user.UserID,
+		TokenHash:   strings.Repeat("a", 64),
+		Permissions: []defs.APIPermission{{
+			Method: "POST",
+			Path:   "^/api/v2/agent/create$",
+		}},
+	}
+	require.NoError(t, core.Create(&token).Error)
+	var stored models.APIToken
+	require.NoError(t, core.First(&stored, "id = ?", token.ID).Error)
+	require.Equal(t, token.Permissions, stored.Permissions)
+	require.Nil(t, stored.ExpiresAt)
+	require.Nil(t, stored.RevokedAt)
+	require.Nil(t, stored.LastUsedAt)
+	token.ID = "d7219bda-1c4d-4710-9f2a-020e9c2c2871"
+	require.ErrorContains(t, core.Create(&token).Error, "api_tokens.token_hash")
 }

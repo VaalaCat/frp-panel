@@ -9,6 +9,7 @@ import (
 	"github.com/VaalaCat/frp-panel/conf"
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/services/app"
+	"github.com/VaalaCat/frp-panel/services/cache/apitoken"
 	"github.com/VaalaCat/frp-panel/utils"
 	"github.com/VaalaCat/frp-panel/utils/logger"
 	"github.com/gin-gonic/gin"
@@ -16,8 +17,10 @@ import (
 	"github.com/spf13/cast"
 )
 
-// JWTMAuth check if authed and set uid to context
-func JWTAuth(appInstance app.Application) func(c *gin.Context) {
+const apiTokenTenantIDKey = "frpp.api_token_tenant_id"
+
+// JWTAuth 按请求来源选择凭据并验证 JWT 或 API Token。
+func JWTAuth(appInstance app.Application, apiTokenCache *apitoken.APITokenCache) func(c *gin.Context) {
 	return func(c *gin.Context) {
 		defer func() {
 			logger.Logger(c).Debugf("finish jwt middleware")
@@ -25,7 +28,12 @@ func JWTAuth(appInstance app.Application) func(c *gin.Context) {
 
 		var tokenStr string
 
+		// 1. 检查 query 中的凭据。
 		if tokenStr = c.Copy().Query(defs.TokenKey); len(tokenStr) != 0 {
+			if strings.HasPrefix(tokenStr, apitoken.APITokenPrefix) {
+				authenticateAPIToken(c, appInstance, apiTokenCache, tokenStr)
+				return
+			}
 			if t, err := utils.ParseToken(conf.JWTSecret(appInstance.GetConfig()), tokenStr); err == nil {
 				for k, v := range t {
 					c.Set(k, v)
@@ -44,8 +52,13 @@ func JWTAuth(appInstance app.Application) func(c *gin.Context) {
 			logger.Logger(c).Debugf("query auth failed")
 		}
 
+		// 2. 检查 cookie 中的凭据。
 		cookieToken, err := c.Cookie(appInstance.GetConfig().App.CookieName)
 		if err == nil {
+			if strings.HasPrefix(cookieToken, apitoken.APITokenPrefix) {
+				authenticateAPIToken(c, appInstance, apiTokenCache, cookieToken)
+				return
+			}
 			if t, err := utils.ParseToken(conf.JWTSecret(appInstance.GetConfig()), cookieToken); err == nil {
 				for k, v := range t {
 					c.Set(k, v)
@@ -67,8 +80,13 @@ func JWTAuth(appInstance app.Application) func(c *gin.Context) {
 			}
 		}
 
+		// 3. 检查 Authorization header 中的凭据。
 		tokenStr = c.Request.Header.Get(defs.AuthorizationKey)
 		tokenStr = strings.TrimPrefix(tokenStr, "Bearer ")
+		if strings.HasPrefix(tokenStr, apitoken.APITokenPrefix) {
+			authenticateAPIToken(c, appInstance, apiTokenCache, tokenStr)
+			return
+		}
 		if tokenStr == "" || tokenStr == "null" {
 			logger.Logger(c).WithError(errors.New("authorization is empty")).Infof("authorization is empty")
 			common.ErrUnAuthorized(c, "invalid authorization")
@@ -93,6 +111,23 @@ func JWTAuth(appInstance app.Application) func(c *gin.Context) {
 			logger.Logger(c).WithError(err).Errorf("jwt middleware parse token error")
 		}
 	}
+}
+
+// authenticateAPIToken 验证 API Token 并传递账户和权限。
+func authenticateAPIToken(c *gin.Context, appInstance app.Application, apiTokenCache *apitoken.APITokenCache, plaintext string) {
+	// 1. 验证令牌；无效凭据不继续检查其他来源。
+	token, err := apiTokenCache.Authenticate(app.NewContext(c, appInstance), plaintext, time.Now())
+	if err != nil {
+		common.ErrUnAuthorized(c, "invalid authorization")
+		c.Abort()
+		return
+	}
+
+	// 2. 把账户、租户和权限交给后续鉴权中间件。
+	c.Set(defs.UserIDKey, token.OwnerUserID)
+	c.Set(defs.TokenPayloadKey_Permissions, token.Permissions)
+	c.Set(apiTokenTenantIDKey, token.TenantID)
+	c.Next()
 }
 
 func resignAndPatchCtxJWT(c *gin.Context, appInstance app.Application, userID int, t jwt.MapClaims, tokenStr string) error {

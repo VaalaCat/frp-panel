@@ -34,10 +34,10 @@ func TestTemplateIsEmptyAndMatchesCurrentInitialization(t *testing.T) {
 	require.True(t, manifest.SourceDirty)
 	require.Len(t, manifest.SchemaSHA256, 64)
 	require.NoError(t, checkTemplate(db, manifest.SchemaSHA256))
-	for _, table := range []string{"agents", "frp_clients", "frp_client_proxies", "frp_client_visitors", "frp_servers", "frp_traffic", "users", "user_groups", "user_group_memberships", "workers", "worker_agents", "networks", "wireguards", "endpoints", "wireguard_links", "wg_route_events", "certs", "casbin_rule"} {
+	for _, table := range []string{"agents", "frp_clients", "frp_client_proxies", "frp_client_visitors", "frp_servers", "users", "user_groups", "user_group_memberships", "workers", "worker_agents", "networks", "wireguards", "endpoints", "wireguard_links", "certs", "casbin_rule", "api_tokens"} {
 		require.True(t, db.Migrator().HasTable(table), table)
 	}
-	for _, table := range []string{"clients", "servers", "proxy_config", "worker_clients"} {
+	for _, table := range []string{"clients", "servers", "proxy_config", "worker_clients", "frp_traffic", "wg_route_events"} {
 		require.False(t, db.Migrator().HasTable(table), table)
 	}
 	_, fresh, other := generatedDB(t)

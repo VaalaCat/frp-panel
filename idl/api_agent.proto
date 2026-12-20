@@ -8,6 +8,7 @@ option go_package = "../pb";
 message CreateAgentRequest {
   string name = 1;
   bool ephemeral = 2;
+  bool reuse_by_name = 3;
 }
 
 message CreateAgentResponse {

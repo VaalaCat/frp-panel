@@ -96,6 +96,22 @@ func TestGetAgentCertWithTrailingSlash(t *testing.T) {
 	require.Equal(t, []byte("certificate"), cert)
 }
 
+func TestCreateAgentReportsDuplicateName(t *testing.T) {
+	payload, err := proto.Marshal(&pb.CommonResponse{
+		Status: &pb.Status{Code: pb.RespCode_RESP_CODE_CONFLICT, Message: "名字不唯一"},
+	})
+	require.NoError(t, err)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/x-protobuf")
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write(payload)
+	}))
+	defer server.Close()
+
+	_, err = CreateAgent(context.Background(), conf.AgentConfig{APIURL: server.URL}, "token", "host", true)
+	require.EqualError(t, err, "agent name is not unique; rename or delete the duplicate nodes")
+}
+
 func TestCreateAgentRequestFailureDoesNotRetry(t *testing.T) {
 	for _, failure := range []string{"lost response", "HTTP failure", "business failure", "missing identity", "invalid protobuf", "redirect"} {
 		t.Run(failure, func(t *testing.T) {
@@ -126,7 +142,7 @@ func TestCreateAgentRequestFailureDoesNotRetry(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			_, err := CreateAgent(context.Background(), conf.AgentConfig{APIURL: server.URL}, "sensitive-token", "host")
+			_, err := CreateAgent(context.Background(), conf.AgentConfig{APIURL: server.URL}, "sensitive-token", "host", false)
 			require.Error(t, err)
 			require.NotContains(t, err.Error(), "sensitive-token")
 			require.NotContains(t, err.Error(), "sensitive-secret")
@@ -136,6 +152,6 @@ func TestCreateAgentRequestFailureDoesNotRetry(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := CreateAgent(ctx, conf.AgentConfig{APIURL: "http://127.0.0.1:1"}, "token", "host")
+	_, err := CreateAgent(ctx, conf.AgentConfig{APIURL: "http://127.0.0.1:1"}, "token", "host", false)
 	require.ErrorIs(t, err, context.Canceled)
 }

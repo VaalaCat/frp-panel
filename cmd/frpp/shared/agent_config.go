@@ -20,6 +20,9 @@ func prepareAgentConfigFromEnv(ctx context.Context, cfg conf.Config, args Common
 	if args.Ephemeral != nil {
 		cfg.Agent.Ephemeral = *args.Ephemeral
 	}
+	if args.Name != nil {
+		cfg.Agent.Name = *args.Name
+	}
 	applyAgentConnectionFlags(&cfg.Agent, args)
 	if cfg.Agent.ID != "" || cfg.Agent.Secret != "" || args.ID != nil || args.Secret != nil {
 		if err := completeAgentConnectionConfig(&cfg); err != nil {

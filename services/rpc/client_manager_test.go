@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"testing"
@@ -33,6 +34,18 @@ func (s *registryTestStream) Context() context.Context { return s.ctx }
 func newRegistryTestConnector(agentID, sessionID, addr string) *defs.Connector {
 	ctx := peer.NewContext(context.Background(), &peer.Peer{Addr: net.Addr(registryTestAddr(addr))})
 	return defs.NewConnector(agentID, sessionID, &registryTestStream{ctx: ctx})
+}
+
+func TestRegisterFailedAcknowledgementKeepsCurrentConnection(t *testing.T) {
+	// 1. 第二次注册的确认失败，保留当前连接。
+	manager := NewControlConnections()
+	current := defs.NewConnector("a1", "old", nil)
+	require.NoError(t, manager.Register(current, func() error { return nil }))
+	replacement := defs.NewConnector("a1", "new", nil)
+	ackErr := errors.New("ack failed")
+	require.ErrorIs(t, manager.Register(replacement, func() error { return ackErr }), ackErr)
+	require.Same(t, current, manager.Get("a1"))
+	require.NoError(t, current.TerminalError())
 }
 
 func TestPublishReplacementTerminatesOldConnection(t *testing.T) {

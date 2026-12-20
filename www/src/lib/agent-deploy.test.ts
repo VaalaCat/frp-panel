@@ -10,8 +10,10 @@ import {
 import { tmpdir } from "node:os"
 import { join, delimiter } from "node:path"
 import { execFileSync } from "node:child_process"
+import { load } from "js-yaml"
 import {
   buildAgentDeployCommand,
+  buildAgentSidecar,
   getAgentConnectionDefaults,
   getAgentWebSocketURL,
 } from "./agent-deploy"
@@ -343,6 +345,86 @@ test("joining a node runs with the restricted token instead of a pre-created ide
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("join commands quote the node name and set the temporary flag on each OS", () => {
+  for (const system of ["linux", "darwin", "windows"] as const) {
+    const result = buildAgentDeployCommand({
+      settings: { ...settings, method: "run", system },
+      joinToken: "frpp_test",
+      name: "service's node",
+      ephemeral: true,
+    })
+    assert.equal(result.kind, "ready")
+    assert.ok(
+      result.command.includes(
+        system === "windows"
+          ? "--name 'service''s node'"
+          : `--name 'service'"'"'s node'`
+      )
+    )
+    assert.ok(result.command.includes(" --ephemeral "))
+    assert.ok(!result.maskedCommand.includes("frpp_test"))
+  }
+})
+
+test("sidecar YAML preserves string values and independent identity options", () => {
+  const grpc = {
+    ...settings,
+    rpcUrl: "grpc://panel.example.com:9001",
+    tlsRPC: false,
+    tlsSkipVerify: true,
+  }
+  const joinToken = 'frpp_"token\\\n'
+  for (const [name, ephemeral] of [
+    ["true: # $(name)", false],
+    [undefined, true],
+    ["true", true],
+  ] as const) {
+    const result = buildAgentSidecar({
+      settings: grpc,
+      joinToken,
+      name,
+      ephemeral,
+    })
+    assert.equal(result.kind, "ready")
+    const expected = (token: string) => [
+      {
+        name: "frpp-agent",
+        image: grpc.dockerImage,
+        args: ["agent"],
+        env: [
+          { name: "FRPP_TOKEN", value: token },
+          { name: "AGENT_API_URL", value: grpc.apiUrl },
+          { name: "AGENT_RPC_URL", value: grpc.rpcUrl },
+          ...(name
+            ? [
+                {
+                  name: "AGENT_NAME",
+                  value: name.replace("$(name)", () => "$$(name)"),
+                },
+              ]
+            : []),
+          ...(ephemeral ? [{ name: "AGENT_EPHEMERAL", value: "true" }] : []),
+          { name: "AGENT_TLS_RPC", value: "false" },
+          { name: "AGENT_TLS_INSECURE_SKIP_VERIFY", value: "true" },
+        ],
+      },
+    ]
+    assert.deepEqual(load(result.command), expected(joinToken))
+    assert.deepEqual(load(result.maskedCommand), expected("••••••••"))
+  }
+  assert.deepEqual(
+    buildAgentSidecar({
+      settings: { ...grpc, dockerImage: "" },
+      joinToken,
+      ephemeral: false,
+    }),
+    {
+      kind: "invalid",
+      issues: { dockerImage: "required" },
+    }
+  )
 })
 
 test("service install passes literal arguments and parses in sh and fish", () => {

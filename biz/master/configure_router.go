@@ -18,6 +18,7 @@ import (
 	"github.com/VaalaCat/frp-panel/biz/master/worker"
 	"github.com/VaalaCat/frp-panel/middleware"
 	"github.com/VaalaCat/frp-panel/services/app"
+	"github.com/VaalaCat/frp-panel/services/cache/apitoken"
 	"github.com/gin-gonic/gin"
 )
 
@@ -37,7 +38,8 @@ func ConfigureRouter(appInstance app.Application, router *gin.Engine) {
 	api.POST("/v2/auth/register", app.Wrapper(appInstance, auth.RegisterHandler))
 	api.GET("/v2/auth/logout", auth.RemoveJWTHandler(appInstance))
 
-	v2 := api.Group("/v2", middleware.JWTAuth(appInstance), middleware.AuthCtx(appInstance), middleware.RBAC(appInstance))
+	apiTokenCache := apitoken.NewAPITokenCache()
+	v2 := api.Group("/v2", middleware.JWTAuth(appInstance, apiTokenCache), middleware.AuthCtx(appInstance), middleware.RBAC(appInstance))
 	agentRouter := v2.Group("/agent")
 	agentRouter.GET("/:agentID/log", streamlog.GetLogHandler(appInstance))
 	agentRouter.GET("/:agentID/pty", shell.PTYHandler(appInstance))
@@ -144,6 +146,10 @@ func ConfigureRouter(appInstance app.Application, router *gin.Engine) {
 		userRouter.POST("/get", app.Wrapper(appInstance, user.GetUserInfoHandler))
 		userRouter.POST("/update", app.Wrapper(appInstance, user.UpdateUserInfoHander))
 		userRouter.POST("/sign-token", app.Wrapper(appInstance, user.SignTokenHandler))
+		apiTokenHandler := user.APITokenHandler{Cache: apiTokenCache}
+		userRouter.POST("/api-token/create", app.Wrapper(appInstance, user.CreateAPIToken))
+		userRouter.POST("/api-token/list", app.Wrapper(appInstance, user.ListAPITokens))
+		userRouter.POST("/api-token/revoke", app.Wrapper(appInstance, apiTokenHandler.RevokeAPIToken))
 	}
 	platformRouter := v2.Group("/platform")
 	{

@@ -10,6 +10,7 @@ import (
 
 type Query interface {
 	AgentQuery
+	APITokenQuery
 	FRPClientQuery
 	FRPServerQuery
 	PlatformQuery
@@ -27,6 +28,7 @@ type Query interface {
 
 type Mutation interface {
 	AgentMutation
+	APITokenMutation
 	FRPClientMutation
 	FRPServerMutation
 	FRPTrafficMutation
@@ -58,6 +60,7 @@ type mutationImpl struct {
 // compositeQuery / compositeMutation 组合各子领域实现，对外暴露统一入口。
 type compositeQuery struct {
 	AgentQuery
+	APITokenQuery
 	FRPClientQuery
 	FRPServerQuery
 	PlatformQuery
@@ -75,6 +78,7 @@ type compositeQuery struct {
 
 type compositeMutation struct {
 	AgentMutation
+	APITokenMutation
 	FRPClientMutation
 	FRPServerMutation
 	FRPTrafficMutation
@@ -95,6 +99,7 @@ func NewQuery(ctx *app.Context) Query {
 		FRPClientQuery:     newFRPClientQuery(base),
 		FRPServerQuery:     newFRPServerQuery(base),
 		AgentQuery:         newAgentQuery(base),
+		APITokenQuery:      &apiTokenQuery{base},
 		PlatformQuery:      &platformQuery{base},
 		FRPTrafficQuery:    &frpTrafficQuery{base},
 		CertQuery:          newCertQuery(base),
@@ -116,6 +121,7 @@ func NewMutation(ctx *app.Context) Mutation {
 		FRPClientMutation:     newFRPClientMutation(base),
 		FRPServerMutation:     newFRPServerMutation(base),
 		AgentMutation:         newAgentMutation(base),
+		APITokenMutation:      &apiTokenMutation{base},
 		FRPTrafficMutation:    &frpTrafficMutation{base},
 		CertMutation:          newCertMutation(base),
 		EndpointMutation:      newEndpointMutation(base),

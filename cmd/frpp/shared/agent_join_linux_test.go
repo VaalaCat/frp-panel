@@ -75,7 +75,15 @@ func TestAgentJoinEndToEnd(t *testing.T) {
 		return response.GetToken()
 	}
 	admin := login("admin")
-	var secrets []string
+	// 1. 创建长期加入令牌和用于测试其他加入路径的 JWT。
+	persistentToken := &pb.CreateAPITokenResponse{}
+	api(admin, "/api/v2/user/api-token/create", &pb.CreateAPITokenRequest{Name: "join-e2e"}, persistentToken)
+	require.True(t, bytes.HasPrefix([]byte(persistentToken.GetToken()), []byte("frpp_")), "expected a persistent API token")
+	apiTokens := &pb.ListAPITokensResponse{}
+	api(admin, "/api/v2/user/api-token/list", &pb.ListAPITokensRequest{}, apiTokens)
+	require.Len(t, apiTokens.GetTokens(), 1)
+	persistentTokenID := apiTokens.GetTokens()[0].GetId()
+	secrets := []string{persistentToken.GetToken()}
 	sign := func(owner string, expires int64, allowed bool) string {
 		request := &pb.SignTokenRequest{ExpiresIn: proto.Int64(expires)}
 		if allowed {
@@ -115,8 +123,10 @@ func TestAgentJoinEndToEnd(t *testing.T) {
 		api(owner, "/api/v2/agent/list", &pb.ListAgentsRequest{}, response)
 		return response.GetTotal()
 	}
+	// 2. 使用固定名称加入，并建立一条实际传输数据的隧道。
 	initialCount := count(admin)
-	stopAgent := launchAgentTestCLI(t, binary, artifacts, filepath.Join(artifacts, "first-cwd"), "agent-first", "agent", baseEnv, false, "--join-token", joinToken, "--api-url", apiURL+"/", "--rpc-url", rpcURL)
+	namedAgentEnv := append(append([]string(nil), baseEnv...), "AGENT_NAME=join-e2e-node", "FRPP_TOKEN="+persistentToken.GetToken())
+	stopAgent := launchAgentTestCLI(t, binary, artifacts, filepath.Join(artifacts, "first-cwd"), "agent-first", "agent", namedAgentEnv, false, "--api-url", apiURL+"/", "--rpc-url", rpcURL)
 	require.Eventually(t, func() bool { _, err := os.Stat(statePath); return err == nil }, 10*time.Second, 20*time.Millisecond)
 	first := loadState(statePath)
 	waitOnline(admin, first.ID)
@@ -130,21 +140,30 @@ func TestAgentJoinEndToEnd(t *testing.T) {
 	api(admin, "/api/v2/frp/client/create", &pb.CreateFRPClientRequest{Name: "join-client", AgentId: proto.String(first.ID), ConfigMode: pb.FRPConfigMode_FRP_CONFIG_MODE_RAW, ConfigFormat: pb.FRPConfigFormat_FRP_CONFIG_FORMAT_JSON, DesiredState: pb.FRPDesiredState_FRP_DESIRED_STATE_RUNNING,
 		RawConfig: []byte(fmt.Sprintf(`{"serverAddr":"127.0.0.1","serverPort":%d,"loginFailExit":false,"proxies":[{"name":"join-echo","type":"tcp","localIP":"127.0.0.1","localPort":%d,"remotePort":%d}]}`, bindPort, source.Addr().(*net.TCPAddr).Port, remotePort))}, frpc)
 	requireStructuredConfigForward(t, remotePort, []byte("agent-join-first"))
+	// 3. 先用本地身份重启，再仅删除 agent.json 并用原名称重新加入。
 	stopAgent()
 	stopRestarted := launchAgentTestCLI(t, binary, artifacts, filepath.Join(artifacts, "different-cwd"), "agent-restarted", "agent", baseEnv, false)
 	waitOnline(admin, first.ID)
 	requireStructuredConfigForward(t, remotePort, []byte("agent-join-restarted"))
 	require.Equal(t, first, loadState(statePath))
+	stopRestarted()
+	require.NoError(t, os.Remove(statePath))
+	stopRejoined := launchAgentTestCLI(t, binary, artifacts, filepath.Join(artifacts, "first-cwd"), "agent-rejoined", "agent", namedAgentEnv, false, "--api-url", apiURL+"/", "--rpc-url", rpcURL)
+	require.Eventually(t, func() bool { _, err := os.Stat(statePath); return err == nil }, 10*time.Second, 20*time.Millisecond)
+	rejoined := loadState(statePath)
+	require.Equal(t, first.ID, rejoined.ID)
+	require.True(t, first.Secret != "" && first.Secret == rejoined.Secret, "rejoin must preserve the agent secret")
+	waitOnline(admin, first.ID)
 	require.Equal(t, initialCount+1, count(admin))
 	persistedClient := &pb.GetFRPClientResponse{}
 	api(admin, "/api/v2/frp/client/get", &pb.GetFRPClientRequest{FrpClientId: frpc.GetClient().GetFrpClientId()}, persistedClient)
 	persistedServer := &pb.GetFRPServerResponse{}
 	api(admin, "/api/v2/frp/server/get", &pb.GetFRPServerRequest{FrpServerId: frps.GetServer().GetFrpServerId()}, persistedServer)
-	require.Equal(t, first.ID, persistedClient.GetClient().GetAgentId())
-	require.Equal(t, first.ID, persistedServer.GetServer().GetAgentId())
-	t.Log("token-only start, saved identity, changed cwd restart, unchanged count/bindings and real TCP payload passed")
+	require.True(t, proto.Equal(frpc.GetClient(), persistedClient.GetClient()), "FRP client config changed after rejoin")
+	require.True(t, proto.Equal(frps.GetServer(), persistedServer.GetServer()), "FRP server config changed after rejoin")
+	requireStructuredConfigForward(t, remotePort, []byte("agent-join-rejoined"))
 	var commandOutput bytes.Buffer
-	runCLI := func(bin string, env, args []string, success bool) {
+	runCLI := func(bin string, env, args []string, success bool) []byte {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
@@ -162,7 +181,20 @@ func TestAgentJoinEndToEnd(t *testing.T) {
 			require.NotZero(t, exitErr.ExitCode())
 			require.NoError(t, ctx.Err(), "command must fail rather than start runtime")
 		}
+		return out
 	}
+	// 4. 撤销令牌后，新 Agent 加入被拒绝，原 Agent 仍在线且隧道仍可传输数据。
+	api(admin, "/api/v2/user/api-token/revoke", &pb.RevokeAPITokenRequest{Id: persistentTokenID}, &pb.RevokeAPITokenResponse{})
+	rejectedPath := filepath.Join(artifacts, "revoked-token", "agent.json")
+	rejected := runCLI(binary, []string{"AGENT_NAME=join-e2e-rejected", "FRPP_TOKEN=" + persistentToken.GetToken()}, []string{
+		"agent", "--state-file", rejectedPath, "--api-url", apiURL, "--rpc-url", rpcURL,
+	}, false)
+	require.True(t, bytes.Contains(rejected, []byte("create agent rejected: HTTP 401")), "expected Master to reject the revoked token")
+	require.NoFileExists(t, rejectedPath)
+	require.Equal(t, initialCount+1, count(admin))
+	waitOnline(admin, first.ID)
+	requireStructuredConfigForward(t, remotePort, []byte("agent-join-token-revoked"))
+	// 5. 验证 JWT 加入、显式身份、无效凭据和账户隔离。
 	preparedPath := filepath.Join(artifacts, "prepared.json")
 	runCLI(binary, []string{"FRPP_TOKEN=" + joinToken}, []string{"join", "--state-file", preparedPath, "--api-url", apiURL, "--rpc-url", rpcURL}, true)
 	second := loadState(preparedPath)
@@ -215,9 +247,9 @@ func TestAgentJoinEndToEnd(t *testing.T) {
 		require.True(t, code != 200 || denied.GetStatus().GetCode() != pb.RespCode_RESP_CODE_SUCCESS)
 		require.Equal(t, beforeFailures, count(admin))
 	}
-	stopRestarted()
+	stopRejoined()
 	stopMaster()
-	for _, name := range []string{"master", "agent-first", "agent-restarted", "agent-prepared", "agent-explicit"} {
+	for _, name := range []string{"master", "agent-first", "agent-restarted", "agent-rejoined", "agent-prepared", "agent-explicit"} {
 		commandOutput.Write(requireReadFile(t, filepath.Join(artifacts, name+".log")))
 	}
 	for _, secret := range append(secrets, "invalid-join-token") {

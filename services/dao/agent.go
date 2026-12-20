@@ -14,6 +14,10 @@ import (
 
 type AgentQuery interface {
 	GetAgent(models.UserInfo, string) (*models.Agent, error)
+	// FindAgentsByName 读取当前账户下最多两个同名节点。
+	FindAgentsByName(user models.UserInfo, name string) ([]models.Agent, error)
+	// ListExpiredEphemeralAgents 读取过期临时节点的身份、归属和版本。
+	ListExpiredEphemeralAgents(before time.Time) ([]models.Agent, error)
 	ListAgents(user models.UserInfo, page, size int, keyword string, includeHidden bool, sort *pb.ListSort) ([]*models.Agent, int64, error)
 	GetAgentForAuthentication(string) (*models.Agent, error)
 	// GetAgentAdvertisedEndpoints 批量读取节点已授权的通告端点。
@@ -45,6 +49,27 @@ func (q *agentQueryImpl) GetAgent(user models.UserInfo, id string) (*models.Agen
 		return nil, err
 	}
 	return agent, nil
+}
+
+// FindAgentsByName 按账户和名称查找节点，包括已隐藏的临时节点。
+func (q *agentQueryImpl) FindAgentsByName(user models.UserInfo, name string) ([]models.Agent, error) {
+	// 1. 读取最多两个匹配的节点。
+	var agents []models.Agent
+	err := q.db().WithContext(requestDBContext(q.ctx)).
+		Where("tenant_id = ? AND owner_user_id = ? AND name = ?", user.GetTenantID(), user.GetUserID(), name).
+		Limit(2).Find(&agents).Error
+	return agents, err
+}
+
+// ListExpiredEphemeralAgents 查找最后在线时间早于截止时间的临时节点。
+func (q *agentQueryImpl) ListExpiredEphemeralAgents(before time.Time) ([]models.Agent, error) {
+	// 1. 未曾连接的临时节点用创建时间比较。
+	var agents []models.Agent
+	err := q.db().WithContext(requestDBContext(q.ctx)).
+		Select("agent_id", "tenant_id", "owner_user_id", "version").
+		Where("ephemeral = ? AND (last_seen_at < ? OR (last_seen_at IS NULL AND created_at < ?))", true, before, before).
+		Find(&agents).Error
+	return agents, err
 }
 
 // visibleAgentScope 是节点列表默认的可见范围：非临时节点，或 5 分钟内创建或联系过的临时节点。

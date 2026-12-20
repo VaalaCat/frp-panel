@@ -61,6 +61,7 @@ func runMaster(param runMasterParam) {
 
 	logger.Logger(param.Ctx).Infof("start to run master")
 	var wg conc.WaitGroup
+	cleanerCtx, stopCleaner := param.Ctx.BackgroundWithCancel()
 
 	// 3. 绑定服务监听器的启动和停止。
 	param.Lc.Append(fx.Hook{
@@ -72,9 +73,11 @@ func runMaster(param runMasterParam) {
 			})
 			wg.Go(param.TLSMuxServer.Run)
 			wg.Go(param.HTTPMuxServer.Run)
+			wg.Go(func() { master.RunEphemeralAgentCleaner(cleanerCtx) })
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
+			stopCleaner()
 			param.MasterService.GetServer().Stop()
 			param.TLSMuxServer.Stop()
 			param.HTTPMuxServer.Stop()

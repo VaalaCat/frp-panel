@@ -38,3 +38,38 @@ message SignTokenResponse {
   optional common.Status status = 1;
   optional string token = 2;
 }
+
+message CreateAPITokenRequest {
+  string name = 1;
+  optional int64 expires_at_ms = 2;
+}
+
+message CreateAPITokenResponse {
+  common.Status status = 1;
+  string token = 2;
+}
+
+message ListAPITokensRequest {}
+
+message ListAPITokensResponse {
+  common.Status status = 1;
+  repeated APITokenInfo tokens = 2;
+}
+
+message APITokenInfo {
+  string id = 1;
+  string name = 2;
+  repeated APIPermission permissions = 3;
+  int64 created_at_ms = 4;
+  optional int64 expires_at_ms = 5;
+  optional int64 revoked_at_ms = 6;
+  optional int64 last_used_at_ms = 7;
+}
+
+message RevokeAPITokenRequest {
+  string id = 1;
+}
+
+message RevokeAPITokenResponse {
+  common.Status status = 1;
+}

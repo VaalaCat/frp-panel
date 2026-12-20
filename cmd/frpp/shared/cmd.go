@@ -31,6 +31,7 @@ type CommonArgs struct {
 	TLSSkipVerify *bool
 
 	JoinToken *string
+	Name      *string
 	Ephemeral *bool
 }
 
@@ -118,6 +119,7 @@ func AddConnectionFlags(cmd *cobra.Command) {
 
 func AddCommonFlags(cmd *cobra.Command) {
 	AddConnectionFlags(cmd)
+	cmd.Flags().String("name", "", "reuse the agent identity with this name when joining")
 	cmd.Flags().Bool("ephemeral", false, "create a temporary agent hidden after five minutes offline")
 	cmd.Flags().StringP("join-token", "j", "", "your token from master, auto join with out webui")
 }
@@ -131,6 +133,7 @@ func GetCommonArgs(cmd *cobra.Command) (CommonArgs, error) {
 		{"id", &args.ID}, {"secret", &args.Secret},
 		{"rpc-url", &args.RPCURL}, {"api-url", &args.APIURL},
 		{"join-token", &args.JoinToken}, {"state-file", &args.StateFile},
+		{"name", &args.Name},
 	} {
 		if !cmd.Flags().Changed(field.name) {
 			continue

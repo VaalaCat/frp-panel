@@ -154,6 +154,15 @@ docker run -d \
 > [!NOTE]
 > **无 `/dev/net/tun` 或无特权容器环境**：不启用 WireGuard 时可以去掉 `--cap-add NET_ADMIN` 和 `--device /dev/net/tun`；如果必须在受限容器里运行 WireGuard，可添加 `-e APP_USE_GVISOR_NET=true` 使用用户态转发（注意 gVisor 模式不支持将宿主机及子网常规 IP 流量路由出虚拟网）。
 
+### 在 Kubernetes 中作为 sidecar 运行节点
+
+在控制台打开「节点 → 加入节点」，选择 **Kubernetes** 和 **长期**，填写令牌用途、兼容镜像，以及 Pod 能访问的 Master API 和 RPC 地址。生成并复制 YAML，将这个容器列表项追加到 Deployment 的 `spec.template.spec.containers`，与应用容器并列。令牌以明文写在清单的 `FRPP_TOKEN` 中。
+
+- **固定节点：** 填写一个名字（如 `prod-api-sidecar`），不勾选「临时节点」，并给这个逻辑实例使用单副本 Deployment。生成的 `AGENT_NAME` 让新 Pod 不用挂载身份卷也能接回原节点，继续使用之前在控制台配置的隧道。滚动更新期间新旧 Pod 短时重叠时，后连接的 Pod 接管节点身份。不要为多个长期并行的副本填写同一个节点名。
+- **无状态多副本：** 节点名留空，勾选「临时节点」，片段会写入 `AGENT_EPHEMERAL: "true"` 对应的环境变量。各 Pod 分别加入。节点离线 5 分钟后从列表隐藏；离线超过 1 小时且没有绑定资源时，下次清理扫描才会删除记录。
+
+在「设置 → API 令牌」可以撤销长期令牌。已加入的节点不受影响；之后没有本地身份的新 Pod 无法再用该令牌加入。
+
 ## 放在 Nginx / Caddy 反向代理后面
 
 当控制台通过 HTTPS 域名（如 `https://panel.example.com`）对外提供服务时，请将 HTTP 与 WebSocket 升级头（控制台实时日志、远程终端 PTY 及 `ws`/`wss` 节点连接依赖 WebSocket）一并反代到本机 `9881` 端口：

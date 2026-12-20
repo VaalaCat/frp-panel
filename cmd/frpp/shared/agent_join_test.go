@@ -19,13 +19,14 @@ import (
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/ilyakaznacheev/cleanenv"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 )
 
 func agentJoinTestConfig(t *testing.T) conf.Config {
 	t.Helper()
-	for _, key := range []string{"AGENT_ID", "AGENT_SECRET", "AGENT_API_URL", "AGENT_RPC_URL", "AGENT_TLS_RPC", "AGENT_TLS_INSECURE_SKIP_VERIFY", "FRPP_TOKEN", "AGENT_STATE_FILE"} {
+	for _, key := range []string{"AGENT_ID", "AGENT_NAME", "AGENT_SECRET", "AGENT_API_URL", "AGENT_RPC_URL", "AGENT_TLS_RPC", "AGENT_TLS_INSECURE_SKIP_VERIFY", "FRPP_TOKEN", "AGENT_STATE_FILE"} {
 		t.Setenv(key, "")
 		require.NoError(t, os.Unsetenv(key))
 	}
@@ -72,6 +73,59 @@ func TestAgentJoinCreatesAndReusesSavedIdentity(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, os.FileMode(0600), fileInfo.Mode().Perm())
 		require.Equal(t, os.FileMode(0700), dirInfo.Mode().Perm())
+	}
+}
+
+func TestAgentJoinRequestsNameReuseOnlyForExplicitName(t *testing.T) {
+	// 1. 捕获实际发送的创建请求。
+	requests := make(chan *pb.CreateAgentRequest, 3)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		request := &pb.CreateAgentRequest{}
+		require.NoError(t, proto.Unmarshal(raw, request))
+		requests <- request
+		payload, err := proto.Marshal(&pb.CreateAgentResponse{
+			Status: &pb.Status{Code: pb.RespCode_RESP_CODE_SUCCESS},
+			Agent:  &pb.AgentInfo{AgentId: "joined-id"},
+			Secret: "agent-secret",
+		})
+		require.NoError(t, err)
+		_, _ = w.Write(payload)
+	}))
+	defer server.Close()
+	hostname, err := os.Hostname()
+	require.NoError(t, err)
+	// 2. 核对主机名、环境变量、参数覆盖三种创建请求。
+	for _, tc := range []struct {
+		name, env, flag, want string
+		reuse                 bool
+	}{
+		{"hostname", "", "", hostname, false},
+		{"environment", "env-sidecar", "", "env-sidecar", true},
+		{"flag", "env-sidecar", "flag-sidecar", "flag-sidecar", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := agentJoinTestConfig(t)
+			t.Setenv("AGENT_NAME", tc.env)
+			require.NoError(t, cleanenv.ReadEnv(&cfg))
+			cfg.Agent.APIURL = server.URL
+			cmd := &cobra.Command{}
+			AddCommonFlags(cmd)
+			if tc.flag != "" {
+				require.NoError(t, cmd.ParseFlags([]string{"--name", tc.flag}))
+			}
+			args, err := GetCommonArgs(cmd)
+			require.NoError(t, err)
+			token := "join-token"
+			path := filepath.Join(t.TempDir(), "agent.json")
+			args.JoinToken, args.StateFile = &token, &path
+			_, err = prepareAgentConfig(context.Background(), cfg, args)
+			require.NoError(t, err)
+			request := <-requests
+			require.Equal(t, tc.want, request.GetName())
+			require.Equal(t, tc.reuse, request.GetReuseByName())
+		})
 	}
 }
 

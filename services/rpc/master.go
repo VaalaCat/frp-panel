@@ -85,9 +85,14 @@ func GetAgentCert(ctx context.Context, cfg conf.Config) ([]byte, error) {
 	return response.GetCert(), nil
 }
 
-// CreateAgent 只发出一次创建请求，错误不会暴露响应正文或加入凭据。
-func CreateAgent(ctx context.Context, cfg conf.AgentConfig, token, name string) (*pb.CreateAgentResponse, error) {
-	raw, err := proto.Marshal(&pb.CreateAgentRequest{Name: name, Ephemeral: cfg.Ephemeral})
+// CreateAgent 发出一次创建请求并读取节点身份。
+func CreateAgent(ctx context.Context, cfg conf.AgentConfig, token, name string, reuseByName bool) (*pb.CreateAgentResponse, error) {
+	// 1. 编码创建请求并发送给 Master。
+	raw, err := proto.Marshal(&pb.CreateAgentRequest{
+		Name:        name,
+		Ephemeral:   cfg.Ephemeral,
+		ReuseByName: reuseByName,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -102,10 +107,15 @@ func CreateAgent(ctx context.Context, cfg conf.AgentConfig, token, name string) 
 		}
 		return nil, errors.New("create agent request failed; result unknown")
 	}
-	response := &pb.CreateAgentResponse{}
+	// 2. 校验响应并返回身份。
 	if result.StatusCode != http.StatusOK {
+		errorResponse := &pb.CommonResponse{}
+		if proto.Unmarshal(result.Bytes(), errorResponse) == nil && errorResponse.GetStatus().GetCode() == pb.RespCode_RESP_CODE_CONFLICT {
+			return nil, errors.New("agent name is not unique; rename or delete the duplicate nodes")
+		}
 		return nil, fmt.Errorf("create agent rejected: HTTP %d", result.StatusCode)
 	}
+	response := &pb.CreateAgentResponse{}
 	if proto.Unmarshal(result.Bytes(), response) != nil || response.GetStatus() == nil ||
 		response.GetStatus().GetCode() != pb.RespCode_RESP_CODE_SUCCESS || response.GetAgent().GetAgentId() == "" || response.GetSecret() == "" {
 		return nil, errors.New("invalid create agent response")

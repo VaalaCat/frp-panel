@@ -330,29 +330,33 @@ func TestAgentControlRejectsInvalidRegistration(t *testing.T) {
 	}
 }
 
-func TestAgentControlRejectsDuplicateAcrossServersAndAllowsReconnect(t *testing.T) {
+func TestAgentControlReplacementAcrossServers(t *testing.T) {
+	// 1. 在旧流上留一个尚未应答的调用。
 	instance := newControlServerTestApp(t)
 	old, oldAck := registerAgent(t, agentControlClientForServer(t, instance))
-	otherServer := agentControlClientForServer(t, instance)
-	duplicate := openAgentControlTestStream(t, otherServer)
-	require.NoError(t, duplicate.Send(agentRegistration("a1", "secret", 1)))
-	ack, err := duplicate.Recv()
-	require.Equal(t, codes.AlreadyExists, status.Code(err))
-	require.Nil(t, ack)
-	require.NoError(t, old.Send(agentPing(oldAck)))
-	pong, err := old.Recv()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	callDone := make(chan error, 1)
+	go func() {
+		_, err := rpc.CallAgent(app.NewContext(ctx, instance), "a1", pb.Event_EVENT_DATA, nil)
+		callDone <- err
+	}()
+	request, err := old.Recv()
 	require.NoError(t, err)
-	require.Equal(t, oldAck.GetSessionId(), pong.GetSessionId())
-	require.Equal(t, oldAck.GetSessionId(), instance.GetControlConnections().AgentConnection("a1").GetSessionId())
+	require.Equal(t, oldAck.GetSessionId(), request.GetSessionId())
 
-	require.NoError(t, old.CloseSend())
-	_, err = old.Recv()
-	require.ErrorIs(t, err, io.EOF)
-	current, ack := registerAgent(t, otherServer)
-	require.NoError(t, current.Send(agentPing(ack)))
-	_, err = current.Recv()
-	require.NoError(t, err)
+	// 2. 同 ID 注册后旧流和它的活动调用结束。
+	current, ack := registerAgent(t, agentControlClientForServer(t, instance))
 	require.NotEqual(t, oldAck.GetSessionId(), ack.GetSessionId())
+	_, err = old.Recv()
+	require.Error(t, err)
+	require.ErrorIs(t, <-callDone, defs.ErrConnectorGenerationEnded)
+
+	// 3. 旧流退出后，新流仍能处理请求。
+	require.NoError(t, current.Send(agentPing(ack)))
+	pong, err := current.Recv()
+	require.NoError(t, err)
+	require.Equal(t, ack.GetSessionId(), pong.GetSessionId())
 	require.Equal(t, ack.GetSessionId(), instance.GetControlConnections().AgentConnection("a1").GetSessionId())
 }
 

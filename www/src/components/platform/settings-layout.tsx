@@ -10,6 +10,7 @@ import { $session } from "@/lib/api/session"
 
 const settingsTabs = [
   { path: "account", label: "settings.account" },
+  { path: "api-tokens", label: "apiTokens.title" },
   { path: "appearance", label: "settings.appearance" },
   { path: "connection", label: "settings.connection" },
   { path: "system", label: "settings.system" },

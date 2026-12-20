@@ -100,6 +100,10 @@ const AccountPage = lazyPage(
   () => import("@/app/settings/account"),
   "AccountPage"
 )
+const APITokensPage = lazyPage(
+  () => import("@/app/settings/api-tokens"),
+  "APITokensPage"
+)
 const ConnectionPage = lazyPage(
   () => import("@/app/settings/connection"),
   "ConnectionPage"
@@ -175,6 +179,7 @@ export function AppRouter() {
               element={<Navigate to="/settings/account" replace />}
             />
             <Route path="account" element={<AccountPage />} />
+            <Route path="api-tokens" element={<APITokensPage />} />
             <Route path="appearance" element={<AppearancePage />} />
             <Route path="connection" element={<ConnectionPage />} />
             <Route

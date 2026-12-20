@@ -18,6 +18,7 @@ import (
 	"github.com/VaalaCat/frp-panel/models"
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/frp-panel/services/app"
+	"github.com/VaalaCat/frp-panel/services/cache/apitoken"
 	"github.com/VaalaCat/frp-panel/services/dao"
 	"github.com/VaalaCat/frp-panel/services/rpc"
 	"github.com/VaalaCat/frp-panel/services/workerd"
@@ -202,6 +203,226 @@ func TestAgentRoutesEnforceOwnershipAndPermissions(t *testing.T) {
 	require.NoError(t, err)
 	result := agentRequest(t, router, limitedToken, "/create", `{"name":"denied"}`)
 	require.NotEqualValues(t, 200, result["code"])
+}
+
+func TestAPITokenAuthenticationAndPermissions(t *testing.T) {
+	// 1. 预置只允许加入的 API Token，装配正式路由。
+	instance, owner := newConfiguredTunnelDialTestApp(t)
+	instance.GetDBManager().Init()
+	db := instance.GetDBManager().GetDefaultDB()
+	permissions := []defs.APIPermission{{
+		Method: http.MethodPost,
+		Path:   "^/api/v2/agent/create$",
+	}}
+	expiresAt := time.Now().Add(-time.Minute)
+	for _, input := range []struct {
+		token     string
+		tenantID  int
+		expiresAt *time.Time
+	}{
+		{"frpp_live", owner.TenantID, nil},
+		{"frpp_expired", owner.TenantID, &expiresAt},
+		{"frpp_wrong_tenant", owner.TenantID + 1, nil},
+	} {
+		require.NoError(t, db.Create(&models.APIToken{
+			ID:          uuid.NewString(),
+			TokenHash:   apitoken.HashAPIToken(input.token),
+			Permissions: permissions,
+			OwnerUserID: owner.UserID,
+			TenantID:    input.tenantID,
+			ExpiresAt:   input.expiresAt,
+		}).Error)
+	}
+	router := gin.New()
+	ConfigureRouter(instance, router)
+	shortJWT, err := conf.GetJWTWithPayload(instance.GetConfig(), owner.UserID, map[string]any{
+		defs.TokenPayloadKey_Permissions: permissions,
+	})
+	require.NoError(t, err)
+
+	// 2. 经三处来源提交 API Token，验证授权和旧 JWT 路径。
+	for _, tc := range []struct {
+		name, path, header, query, cookie string
+		success                           bool
+	}{
+		{"short JWT", "/create", "Bearer " + shortJWT, "", "", true},
+		{"raw header", "/create", "frpp_live", "", "", true},
+		{"bearer header", "/create", "Bearer frpp_live", "", "", true},
+		{"cookie", "/create", "", "", "frpp_live", true},
+		{"query", "/create", "", "frpp_live", "", true},
+		{"wrong path", "/list", "frpp_live", "", "", false},
+		{"invalid query stops fallback", "/create", "Bearer " + shortJWT, "frpp_unknown", "", false},
+		{"expired", "/create", "frpp_expired", "", "", false},
+		{"wrong tenant", "/create", "frpp_wrong_tenant", "", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodPost, "/api/v2/agent"+tc.path, strings.NewReader(`{"name":"sidecar"}`))
+			request.Header.Set("Content-Type", "application/json")
+			request.Header.Set(defs.AuthorizationKey, tc.header)
+			if tc.query != "" {
+				request.URL.RawQuery = defs.TokenKey + "=" + tc.query
+			}
+			if tc.cookie != "" {
+				request.AddCookie(&http.Cookie{Name: instance.GetConfig().App.CookieName, Value: tc.cookie})
+			}
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, request)
+			var result map[string]any
+			require.NoError(t, json.Unmarshal(response.Body.Bytes(), &result))
+			require.Equal(t, tc.success, result["code"] == float64(200), result)
+			if tc.name != "short JWT" {
+				require.Empty(t, response.Header().Get(defs.SetAuthorizationKey))
+				require.Empty(t, response.Result().Cookies())
+			}
+		})
+	}
+
+	// 3. 令牌表不可用时，新的缓存不能放行请求。
+	require.NoError(t, db.Migrator().DropTable(&models.APIToken{}))
+	coldRouter := gin.New()
+	ConfigureRouter(instance, coldRouter)
+	require.NotEqualValues(t, 200, agentRequest(t, coldRouter, "frpp_live", "/create", `{"name":"sidecar"}`)["code"])
+	var count int64
+	require.NoError(t, db.Model(&models.Agent{}).Count(&count).Error)
+	require.EqualValues(t, 5, count)
+}
+
+func TestAPITokenManagement(t *testing.T) {
+	// 1. 两个账户使用同一 Master，先后创建永久和定期令牌。
+	instance, owner := newConfiguredTunnelDialTestApp(t)
+	instance.GetDBManager().Init()
+	db := instance.GetDBManager().GetDefaultDB()
+	other := &models.UserEntity{
+		UserName: "other",
+		Email:    "other@example.com",
+		TenantID: owner.TenantID,
+	}
+	require.NoError(t, dao.NewMutation(app.NewContext(context.Background(), instance)).CreateUser(other))
+	ownerJWT := conf.GetJWTWithAllPermission(instance.GetConfig(), owner.UserID)
+	otherJWT := conf.GetJWTWithAllPermission(instance.GetConfig(), other.UserID)
+	router := gin.New()
+	ConfigureRouter(instance, router)
+	request := func(router http.Handler, token, path, payload string) map[string]any {
+		req := httptest.NewRequest(http.MethodPost, "/api/v2/user/api-token/"+path, strings.NewReader(payload))
+		req.Header.Set(defs.AuthorizationKey, token)
+		req.Header.Set("Content-Type", "application/json")
+		resp := httptest.NewRecorder()
+		router.ServeHTTP(resp, req)
+		var result map[string]any
+		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &result))
+		return result
+	}
+	permanent := request(router, ownerJWT, "create", `{"name":" permanent "}`)
+	require.EqualValues(t, 200, permanent["code"], permanent)
+	permanentToken := permanent["body"].(map[string]any)["token"].(string)
+	require.Regexp(t, `^frpp_[A-Za-z0-9_-]{43}$`, permanentToken)
+	expiration := time.Now().Add(time.Hour).UnixMilli()
+	limited := request(router, ownerJWT, "create", fmt.Sprintf(`{"name":"limited","expires_at_ms":%d}`, expiration))
+	require.EqualValues(t, 200, limited["code"], limited)
+	limitedToken := limited["body"].(map[string]any)["token"].(string)
+	require.NotEqual(t, permanentToken, limitedToken)
+	require.NotEqualValues(t, 200, request(router, ownerJWT, "create", `{"name":"  "}`)["code"])
+	require.NotEqualValues(t, 200, request(router, ownerJWT, "create", `{"name":"past","expires_at_ms":0}`)["code"])
+
+	// 2. 账号只能列出自己的令牌；加入令牌不能管理令牌。
+	listed := request(router, ownerJWT, "list", `{}`)
+	require.EqualValues(t, 200, listed["code"])
+	tokens := listed["body"].(map[string]any)["tokens"].([]any)
+	require.Len(t, tokens, 2)
+	limitedInfo := tokens[0].(map[string]any)
+	permanentInfo := tokens[1].(map[string]any)
+	require.Equal(t, "limited", limitedInfo["name"])
+	require.EqualValues(t, expiration, limitedInfo["expires_at_ms"])
+	require.Equal(t, "permanent", permanentInfo["name"])
+	require.NotContains(t, permanentInfo, "expires_at_ms")
+	require.NotContains(t, permanentInfo, "last_used_at_ms")
+	require.Positive(t, permanentInfo["created_at_ms"].(float64))
+	require.Equal(t, []any{map[string]any{"method": "POST", "path": "^/api/v2/agent/create$"}}, permanentInfo["permissions"])
+	raw, err := json.Marshal(listed)
+	require.NoError(t, err)
+	require.NotContains(t, string(raw), permanentToken)
+	require.NotContains(t, string(raw), apitoken.HashAPIToken(permanentToken))
+	otherList := request(router, otherJWT, "list", `{}`)
+	require.EqualValues(t, 200, otherList["code"])
+	require.Empty(t, otherList["body"].(map[string]any)["tokens"])
+	payload := fmt.Sprintf(`{"id":%q}`, permanentInfo["id"])
+	require.Equal(t, request(router, otherJWT, "revoke", `{"id":"missing"}`), request(router, otherJWT, "revoke", payload))
+	for _, path := range []string{"create", "list", "revoke"} {
+		require.NotEqualValues(t, 200, request(router, permanentToken, path, payload)["code"])
+	}
+
+	// 3. 预热令牌后撤销，现有和重启后的 Master 都拒绝该令牌。
+	join := func(router http.Handler, token string) any {
+		return agentRequest(t, router, token, "/create", `{"name":"sidecar"}`)["code"]
+	}
+	require.EqualValues(t, 200, join(router, permanentToken))
+	require.EqualValues(t, 200, request(router, ownerJWT, "revoke", payload)["code"])
+	require.NotEqualValues(t, 200, join(router, permanentToken))
+	require.EqualValues(t, 200, join(router, limitedToken))
+	restarted := gin.New()
+	ConfigureRouter(instance, restarted)
+	require.NotEqualValues(t, 200, join(restarted, permanentToken))
+	listed = request(restarted, ownerJWT, "list", `{}`)
+	permanentInfo = listed["body"].(map[string]any)["tokens"].([]any)[1].(map[string]any)
+	require.Positive(t, permanentInfo["last_used_at_ms"].(float64))
+	require.Positive(t, permanentInfo["revoked_at_ms"].(float64))
+	var stored models.APIToken
+	require.NoError(t, db.Take(&stored, "id = ?", permanentInfo["id"]).Error)
+	require.Equal(t, apitoken.HashAPIToken(permanentToken), stored.TokenHash)
+}
+
+func TestAgentRoutesReuseByName(t *testing.T) {
+	// 1. 创建两个账户，用受限 JWT 发起按名称加入。
+	instance, owner := newConfiguredTunnelDialTestApp(t)
+	instance.GetDBManager().Init()
+	db := instance.GetDBManager().GetDefaultDB()
+	other := &models.UserEntity{
+		UserName: "other",
+		Email:    "other@example.com",
+		TenantID: owner.TenantID,
+	}
+	require.NoError(t, dao.NewMutation(app.NewContext(context.Background(), instance)).CreateUser(other))
+	router := gin.New()
+	ConfigureRouter(instance, router)
+	ownerToken, err := conf.GetJWTWithPayload(instance.GetConfig(), owner.UserID, map[string]any{
+		defs.TokenPayloadKey_Permissions: []defs.APIPermission{{
+			Method: http.MethodPost,
+			Path:   "^/api/v2/agent/create$",
+		}},
+	})
+	require.NoError(t, err)
+	otherToken := conf.GetJWTWithAllPermission(instance.GetConfig(), other.UserID)
+	create := func(token, payload string) map[string]any {
+		result := agentRequest(t, router, token, "/create", payload)
+		require.EqualValues(t, 200, result["code"], result)
+		return result["body"].(map[string]any)
+	}
+	first := create(ownerToken, `{"name":"sidecar","ephemeral":true,"reuse_by_name":true}`)
+	firstInfo := first["agent"].(map[string]any)
+	firstID := firstInfo["agent_id"]
+	foreign := create(otherToken, `{"name":"sidecar","reuse_by_name":true}`)
+	require.NotEqual(t, firstID, foreign["agent"].(map[string]any)["agent_id"])
+
+	// 2. 隐藏的同名节点仍复用，原凭据、版本和临时标记不变。
+	require.NoError(t, db.Model(&models.Agent{}).Where("agent_id = ?", firstID).
+		Update("created_at", time.Now().Add(-time.Hour)).Error)
+	ownerSession := conf.GetJWTWithAllPermission(instance.GetConfig(), owner.UserID)
+	listed := agentRequest(t, router, ownerSession, "/list", `{}`)
+	require.Empty(t, listed["body"].(map[string]any)["agents"])
+	reused := create(ownerToken, `{"name":" sidecar ","reuse_by_name":true}`)
+	reusedInfo := reused["agent"].(map[string]any)
+	require.Equal(t, firstID, reusedInfo["agent_id"])
+	require.Equal(t, first["secret"], reused["secret"])
+	require.Equal(t, firstInfo["version"], reusedInfo["version"])
+	require.Equal(t, true, reusedInfo["ephemeral"])
+
+	// 3. 未置位仍新建；有两条同名记录时报冲突。
+	second := create(ownerToken, `{"name":"sidecar"}`)
+	require.NotEqual(t, firstID, second["agent"].(map[string]any)["agent_id"])
+	conflict := agentRequest(t, router, ownerToken, "/create", `{"name":"sidecar","reuse_by_name":true}`)
+	conflictStatus := conflict["body"].(map[string]any)["status"].(map[string]any)
+	require.EqualValues(t, pb.RespCode_RESP_CODE_CONFLICT, conflictStatus["code"])
+	require.Equal(t, "名字不唯一", conflictStatus["message"])
 }
 
 func TestAgentRoutesProtobuf(t *testing.T) {

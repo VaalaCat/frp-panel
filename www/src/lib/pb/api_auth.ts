@@ -103,6 +103,101 @@ export interface SignTokenResponse {
      */
     token?: string;
 }
+/**
+ * @generated from protobuf message api_auth.CreateAPITokenRequest
+ */
+export interface CreateAPITokenRequest {
+    /**
+     * @generated from protobuf field: string name = 1
+     */
+    name: string;
+    /**
+     * @generated from protobuf field: optional int64 expires_at_ms = 2
+     */
+    expiresAtMs?: bigint;
+}
+/**
+ * @generated from protobuf message api_auth.CreateAPITokenResponse
+ */
+export interface CreateAPITokenResponse {
+    /**
+     * @generated from protobuf field: common.Status status = 1
+     */
+    status?: Status;
+    /**
+     * @generated from protobuf field: string token = 2
+     */
+    token: string;
+}
+/**
+ * @generated from protobuf message api_auth.ListAPITokensRequest
+ */
+export interface ListAPITokensRequest {
+}
+/**
+ * @generated from protobuf message api_auth.ListAPITokensResponse
+ */
+export interface ListAPITokensResponse {
+    /**
+     * @generated from protobuf field: common.Status status = 1
+     */
+    status?: Status;
+    /**
+     * @generated from protobuf field: repeated api_auth.APITokenInfo tokens = 2
+     */
+    tokens: APITokenInfo[];
+}
+/**
+ * @generated from protobuf message api_auth.APITokenInfo
+ */
+export interface APITokenInfo {
+    /**
+     * @generated from protobuf field: string id = 1
+     */
+    id: string;
+    /**
+     * @generated from protobuf field: string name = 2
+     */
+    name: string;
+    /**
+     * @generated from protobuf field: repeated api_auth.APIPermission permissions = 3
+     */
+    permissions: APIPermission[];
+    /**
+     * @generated from protobuf field: int64 created_at_ms = 4
+     */
+    createdAtMs: bigint;
+    /**
+     * @generated from protobuf field: optional int64 expires_at_ms = 5
+     */
+    expiresAtMs?: bigint;
+    /**
+     * @generated from protobuf field: optional int64 revoked_at_ms = 6
+     */
+    revokedAtMs?: bigint;
+    /**
+     * @generated from protobuf field: optional int64 last_used_at_ms = 7
+     */
+    lastUsedAtMs?: bigint;
+}
+/**
+ * @generated from protobuf message api_auth.RevokeAPITokenRequest
+ */
+export interface RevokeAPITokenRequest {
+    /**
+     * @generated from protobuf field: string id = 1
+     */
+    id: string;
+}
+/**
+ * @generated from protobuf message api_auth.RevokeAPITokenResponse
+ */
+export interface RevokeAPITokenResponse {
+    /**
+     * @generated from protobuf field: common.Status status = 1
+     */
+    status?: Status;
+}
 // @generated message type with reflection information, may provide speed optimized methods
 class LoginRequest$Type extends MessageType<LoginRequest> {
     constructor() {
@@ -475,3 +570,388 @@ class SignTokenResponse$Type extends MessageType<SignTokenResponse> {
  * @generated MessageType for protobuf message api_auth.SignTokenResponse
  */
 export const SignTokenResponse = new SignTokenResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class CreateAPITokenRequest$Type extends MessageType<CreateAPITokenRequest> {
+    constructor() {
+        super("api_auth.CreateAPITokenRequest", [
+            { no: 1, name: "name", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "expires_at_ms", kind: "scalar", opt: true, T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
+        ]);
+    }
+    create(value?: PartialMessage<CreateAPITokenRequest>): CreateAPITokenRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.name = "";
+        if (value !== undefined)
+            reflectionMergePartial<CreateAPITokenRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: CreateAPITokenRequest): CreateAPITokenRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string name */ 1:
+                    message.name = reader.string();
+                    break;
+                case /* optional int64 expires_at_ms */ 2:
+                    message.expiresAtMs = reader.int64().toBigInt();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: CreateAPITokenRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string name = 1; */
+        if (message.name !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.name);
+        /* optional int64 expires_at_ms = 2; */
+        if (message.expiresAtMs !== undefined)
+            writer.tag(2, WireType.Varint).int64(message.expiresAtMs);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_auth.CreateAPITokenRequest
+ */
+export const CreateAPITokenRequest = new CreateAPITokenRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class CreateAPITokenResponse$Type extends MessageType<CreateAPITokenResponse> {
+    constructor() {
+        super("api_auth.CreateAPITokenResponse", [
+            { no: 1, name: "status", kind: "message", T: () => Status },
+            { no: 2, name: "token", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<CreateAPITokenResponse>): CreateAPITokenResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.token = "";
+        if (value !== undefined)
+            reflectionMergePartial<CreateAPITokenResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: CreateAPITokenResponse): CreateAPITokenResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* common.Status status */ 1:
+                    message.status = Status.internalBinaryRead(reader, reader.uint32(), options, message.status);
+                    break;
+                case /* string token */ 2:
+                    message.token = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: CreateAPITokenResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* common.Status status = 1; */
+        if (message.status)
+            Status.internalBinaryWrite(message.status, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        /* string token = 2; */
+        if (message.token !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.token);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_auth.CreateAPITokenResponse
+ */
+export const CreateAPITokenResponse = new CreateAPITokenResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class ListAPITokensRequest$Type extends MessageType<ListAPITokensRequest> {
+    constructor() {
+        super("api_auth.ListAPITokensRequest", []);
+    }
+    create(value?: PartialMessage<ListAPITokensRequest>): ListAPITokensRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        if (value !== undefined)
+            reflectionMergePartial<ListAPITokensRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: ListAPITokensRequest): ListAPITokensRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: ListAPITokensRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_auth.ListAPITokensRequest
+ */
+export const ListAPITokensRequest = new ListAPITokensRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class ListAPITokensResponse$Type extends MessageType<ListAPITokensResponse> {
+    constructor() {
+        super("api_auth.ListAPITokensResponse", [
+            { no: 1, name: "status", kind: "message", T: () => Status },
+            { no: 2, name: "tokens", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => APITokenInfo }
+        ]);
+    }
+    create(value?: PartialMessage<ListAPITokensResponse>): ListAPITokensResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.tokens = [];
+        if (value !== undefined)
+            reflectionMergePartial<ListAPITokensResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: ListAPITokensResponse): ListAPITokensResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* common.Status status */ 1:
+                    message.status = Status.internalBinaryRead(reader, reader.uint32(), options, message.status);
+                    break;
+                case /* repeated api_auth.APITokenInfo tokens */ 2:
+                    message.tokens.push(APITokenInfo.internalBinaryRead(reader, reader.uint32(), options));
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: ListAPITokensResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* common.Status status = 1; */
+        if (message.status)
+            Status.internalBinaryWrite(message.status, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        /* repeated api_auth.APITokenInfo tokens = 2; */
+        for (let i = 0; i < message.tokens.length; i++)
+            APITokenInfo.internalBinaryWrite(message.tokens[i], writer.tag(2, WireType.LengthDelimited).fork(), options).join();
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_auth.ListAPITokensResponse
+ */
+export const ListAPITokensResponse = new ListAPITokensResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class APITokenInfo$Type extends MessageType<APITokenInfo> {
+    constructor() {
+        super("api_auth.APITokenInfo", [
+            { no: 1, name: "id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "name", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "permissions", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => APIPermission },
+            { no: 4, name: "created_at_ms", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 5, name: "expires_at_ms", kind: "scalar", opt: true, T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 6, name: "revoked_at_ms", kind: "scalar", opt: true, T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 7, name: "last_used_at_ms", kind: "scalar", opt: true, T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
+        ]);
+    }
+    create(value?: PartialMessage<APITokenInfo>): APITokenInfo {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.id = "";
+        message.name = "";
+        message.permissions = [];
+        message.createdAtMs = 0n;
+        if (value !== undefined)
+            reflectionMergePartial<APITokenInfo>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: APITokenInfo): APITokenInfo {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string id */ 1:
+                    message.id = reader.string();
+                    break;
+                case /* string name */ 2:
+                    message.name = reader.string();
+                    break;
+                case /* repeated api_auth.APIPermission permissions */ 3:
+                    message.permissions.push(APIPermission.internalBinaryRead(reader, reader.uint32(), options));
+                    break;
+                case /* int64 created_at_ms */ 4:
+                    message.createdAtMs = reader.int64().toBigInt();
+                    break;
+                case /* optional int64 expires_at_ms */ 5:
+                    message.expiresAtMs = reader.int64().toBigInt();
+                    break;
+                case /* optional int64 revoked_at_ms */ 6:
+                    message.revokedAtMs = reader.int64().toBigInt();
+                    break;
+                case /* optional int64 last_used_at_ms */ 7:
+                    message.lastUsedAtMs = reader.int64().toBigInt();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: APITokenInfo, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string id = 1; */
+        if (message.id !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.id);
+        /* string name = 2; */
+        if (message.name !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.name);
+        /* repeated api_auth.APIPermission permissions = 3; */
+        for (let i = 0; i < message.permissions.length; i++)
+            APIPermission.internalBinaryWrite(message.permissions[i], writer.tag(3, WireType.LengthDelimited).fork(), options).join();
+        /* int64 created_at_ms = 4; */
+        if (message.createdAtMs !== 0n)
+            writer.tag(4, WireType.Varint).int64(message.createdAtMs);
+        /* optional int64 expires_at_ms = 5; */
+        if (message.expiresAtMs !== undefined)
+            writer.tag(5, WireType.Varint).int64(message.expiresAtMs);
+        /* optional int64 revoked_at_ms = 6; */
+        if (message.revokedAtMs !== undefined)
+            writer.tag(6, WireType.Varint).int64(message.revokedAtMs);
+        /* optional int64 last_used_at_ms = 7; */
+        if (message.lastUsedAtMs !== undefined)
+            writer.tag(7, WireType.Varint).int64(message.lastUsedAtMs);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_auth.APITokenInfo
+ */
+export const APITokenInfo = new APITokenInfo$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class RevokeAPITokenRequest$Type extends MessageType<RevokeAPITokenRequest> {
+    constructor() {
+        super("api_auth.RevokeAPITokenRequest", [
+            { no: 1, name: "id", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<RevokeAPITokenRequest>): RevokeAPITokenRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.id = "";
+        if (value !== undefined)
+            reflectionMergePartial<RevokeAPITokenRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: RevokeAPITokenRequest): RevokeAPITokenRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string id */ 1:
+                    message.id = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: RevokeAPITokenRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string id = 1; */
+        if (message.id !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.id);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_auth.RevokeAPITokenRequest
+ */
+export const RevokeAPITokenRequest = new RevokeAPITokenRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class RevokeAPITokenResponse$Type extends MessageType<RevokeAPITokenResponse> {
+    constructor() {
+        super("api_auth.RevokeAPITokenResponse", [
+            { no: 1, name: "status", kind: "message", T: () => Status }
+        ]);
+    }
+    create(value?: PartialMessage<RevokeAPITokenResponse>): RevokeAPITokenResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        if (value !== undefined)
+            reflectionMergePartial<RevokeAPITokenResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: RevokeAPITokenResponse): RevokeAPITokenResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* common.Status status */ 1:
+                    message.status = Status.internalBinaryRead(reader, reader.uint32(), options, message.status);
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: RevokeAPITokenResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* common.Status status = 1; */
+        if (message.status)
+            Status.internalBinaryWrite(message.status, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_auth.RevokeAPITokenResponse
+ */
+export const RevokeAPITokenResponse = new RevokeAPITokenResponse$Type();

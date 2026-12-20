@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"github.com/VaalaCat/frp-panel/conf"
 	"github.com/VaalaCat/frp-panel/services/rpc"
@@ -62,8 +63,9 @@ func readAgentState(path string) (*agentState, error) {
 	return &saved, nil
 }
 
-// joinAgent 先准备私有临时文件，创建成功后原子发布；现有身份文件始终不会被覆盖。
+// joinAgent 准备临时文件，申请节点身份后原子发布文件。
 func joinAgent(ctx context.Context, cfg conf.Config, path, token string) (conf.Config, error) {
+	// 1. 准备私有临时文件。
 	if err := ctx.Err(); err != nil {
 		return cfg, err
 	}
@@ -76,14 +78,20 @@ func joinAgent(ctx context.Context, cfg conf.Config, path, token string) (conf.C
 	}
 	defer os.Remove(temporary.Name())
 	defer temporary.Close()
-	name, err := os.Hostname()
-	if err != nil {
-		return cfg, fmt.Errorf("get agent name: %w", err)
+	// 2. 显式提供名称时请求复用，否则使用主机名新建。
+	name := strings.TrimSpace(cfg.Agent.Name)
+	reuseByName := name != ""
+	if !reuseByName {
+		name, err = os.Hostname()
+		if err != nil {
+			return cfg, fmt.Errorf("get agent name: %w", err)
+		}
 	}
-	created, err := rpc.CreateAgent(ctx, cfg.Agent, token, name)
+	created, err := rpc.CreateAgent(ctx, cfg.Agent, token, name, reuseByName)
 	if err != nil {
 		return cfg, err
 	}
+	// 3. 将身份写入文件并原子发布。
 	cfg.Agent.ID, cfg.Agent.Secret = created.GetAgent().GetAgentId(), created.GetSecret()
 	saved := agentState{ID: cfg.Agent.ID, Secret: cfg.Agent.Secret, APIURL: cfg.Agent.APIURL, RPCURL: cfg.Agent.RPCURL,
 		TLSRPC: &cfg.Agent.TLSRPC, TLSInsecureSkipVerify: &cfg.Agent.TLSInsecureSkipVerify}

@@ -1164,23 +1164,9 @@ func TestAgentManagementEndToEnd(t *testing.T) {
 		dial.SetWriteDeadline(time.Now().Add(5 * time.Second))
 		require.NoError(t, dial.WriteMessage(websocket.BinaryMessage, payload))
 		switch phase {
-		case "long-running", "duplicate-agent":
-			if phase == "long-running" {
-				// 等待连接超过 30 秒，reader 持续处理服务端心跳。
-				time.Sleep(32 * time.Second)
-			} else {
-				duplicateEnv := append([]string{}, agentEnvs[0]...)
-				duplicateEnv = append(duplicateEnv,
-					"DB_DSN="+filepath.Join(artifacts, "duplicate-agent.db"),
-					"AGENT_WORKER_WORKERD_WORK_DIR="+filepath.Join(artifacts, "duplicate-agent", "worker"),
-				)
-				stopDuplicate := launch("duplicate-agent", "agent", duplicateEnv)
-				require.Eventually(t, func() bool {
-					log, err := os.ReadFile(filepath.Join(artifacts, "duplicate-agent.log"))
-					return err == nil && bytes.Contains(log, []byte("code = AlreadyExists desc = agent already connected"))
-				}, 10*time.Second, 100*time.Millisecond, "duplicate Agent registration rejected")
-				stopDuplicate()
-			}
+		case "long-running":
+			// 等待连接超过 30 秒，reader 持续处理服务端心跳。
+			time.Sleep(32 * time.Second)
 			shell.SetWriteDeadline(time.Now().Add(5 * time.Second))
 			command := fmt.Sprintf("printf '<management-%%s>\\n' %s\n", phase)
 			require.NoError(t, shell.WriteJSON(map[string]string{"data": command}))
@@ -1194,6 +1180,42 @@ func TestAgentManagementEndToEnd(t *testing.T) {
 			shell.Close()
 			dial.Close()
 			waitPID(pid)
+		case "duplicate-agent":
+			// 1. 启动同 ID 的第二个 Agent，等 Master 发布新会话。
+			getAgent := &pb.GetAgentRequest{AgentId: agents[0].GetAgent().GetAgentId()}
+			previous := &pb.GetAgentResponse{}
+			api("/api/v2/agent/get", getAgent, previous)
+			previousSession := previous.GetAgent().GetConnection().GetSessionId()
+			require.NotEmpty(t, previousSession)
+			duplicateEnv := append([]string{}, agentEnvs[0]...)
+			duplicateEnv = append(duplicateEnv,
+				"DB_DSN="+filepath.Join(artifacts, "duplicate-agent.db"),
+				"AGENT_WORKER_WORKERD_WORK_DIR="+filepath.Join(artifacts, "duplicate-agent", "worker"),
+			)
+			stopDuplicate := launch("duplicate-agent", "agent", duplicateEnv)
+			var replacementSession string
+			require.Eventually(t, func() bool {
+				response := &pb.GetAgentResponse{}
+				code, err := sendFreshRequest(router, token, "/api/v2/agent/get", getAgent, response)
+				replacementSession = response.GetAgent().GetConnection().GetSessionId()
+				return err == nil && code == 200 && replacementSession != "" && replacementSession != previousSession
+			}, 10*time.Second, 100*time.Millisecond, "duplicate Agent replaces the active session")
+
+			// 2. 停止旧进程，核对旧请求结束、新会话仍可建立隧道。
+			stops[0]()
+			stops[0] = stopDuplicate
+			waitDone(shellDone, "replaced shell")
+			waitPID(pid)
+			waitDone(logs[0].done, "replaced logs")
+			dial.SetReadDeadline(time.Now().Add(5 * time.Second))
+			_, _, err := dial.ReadMessage()
+			requireManagementStreamClosed(t, err)
+			waitDone(targetReleased, "replaced dial target")
+			current := &pb.GetAgentResponse{}
+			api("/api/v2/agent/get", getAgent, current)
+			require.Equal(t, replacementSession, current.GetAgent().GetConnection().GetSessionId())
+			logs[0] = openLog(0, "frp")
+			checkDial(0)
 		case "stopped":
 			paused := &pb.StopAgentResponse{}
 			api("/api/v2/agent/stop", &pb.StopAgentRequest{AgentId: agents[0].GetAgent().GetAgentId(), ExpectedVersion: 1}, paused)

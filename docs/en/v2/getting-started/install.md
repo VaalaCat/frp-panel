@@ -154,6 +154,15 @@ docker run -d \
 > [!NOTE]
 > **Containers without `/dev/net/tun` or `NET_ADMIN`**: Omit `--cap-add NET_ADMIN` and `--device /dev/net/tun` if you do not use WireGuard. In unprivileged containers that only need basic WireGuard peer forwarding, add `-e APP_USE_GVISOR_NET=true` (gVisor forwarding cannot route normal host or LAN subnet traffic).
 
+### Run a node as a Kubernetes sidecar
+
+In the console, go to **Nodes → Join node**, select **Kubernetes** and **Long-lived**, then enter a token purpose, a compatible image, and the Master API and RPC addresses reachable from the Pod. Generate and copy the YAML. Paste the container list item into `spec.template.spec.containers` in your Deployment, alongside the application container. The manifest contains the token in plain text in `FRPP_TOKEN`.
+
+- **Fixed node:** Enter a name such as `prod-api-sidecar`, leave **Temporary node** unchecked, and use a single-replica Deployment for that logical instance. `AGENT_NAME` lets a replacement Pod reuse the node and its existing tunnel configuration without an identity volume. When Pods overlap during a rolling update, the last one to connect takes over the node identity. Do not use the same node name for replicas that should run concurrently.
+- **Stateless replicas:** Leave the node name blank and check **Temporary node** to set `AGENT_EPHEMERAL` to `"true"`. Each Pod joins as a separate node. An offline node is hidden from the list after five minutes; if it has been offline for over an hour and has no attached resources, the next cleanup scan deletes it.
+
+Revoke long-lived tokens under **Settings → API Tokens**. Nodes that have already joined are unaffected. New Pods without a saved identity can no longer join using the revoked token.
+
 ## Running behind Nginx / Caddy
 
 To serve the console over HTTPS (such as `https://panel.example.com`), proxy requests to local port `9881` and pass WebSocket upgrade headers (used by browser terminals, live logs, and `ws`/`wss` node control):
