@@ -24,6 +24,8 @@ func TestGormArrayScan(t *testing.T) {
 	})
 
 	t.Run("returns error on nil instead of panicking", func(t *testing.T) {
+		// GORM bypasses Scan(nil) by zeroing nil columns directly; direct
+		// database/sql callers receive a fail-fast error rather than a panic.
 		var got GormArray[string]
 		err := got.Scan(nil)
 		require.Error(t, err)
@@ -61,6 +63,8 @@ func TestJSONScan(t *testing.T) {
 	})
 
 	t.Run("returns error on nil instead of panicking", func(t *testing.T) {
+		// GORM bypasses Scan(nil) by zeroing nil columns directly; direct
+		// database/sql callers receive a fail-fast error rather than a panic.
 		var got JSON[payload]
 		err := got.Scan(nil)
 		require.Error(t, err)
@@ -100,16 +104,20 @@ func TestSQLiteSingleConnJSONAndArrayTextScan(t *testing.T) {
 		1, `{"Data":{"OK":true}}`, `["a","b"]`,
 	).Error)
 
-	// TEXT JSON columns, invalid JSON payloads (coerced number), and SQL NULL
-	// must not panic or deadlock the single-connection SQLite pool via
-	// database/sql Rows.Close().
+	// Row 2 stores a valid JSON number (type mismatch for struct target).
 	require.NoError(t, db.Exec(
 		"INSERT INTO records (id, acl, tags) VALUES (?, ?, ?)",
 		2, 123, `["x"]`,
 	).Error)
+	// Row 3 stores SQL NULL; GORM zeroes fields directly without invoking Scan(nil).
 	require.NoError(t, db.Exec(
 		"INSERT INTO records (id, acl, tags) VALUES (?, NULL, NULL)",
 		3,
+	).Error)
+	// Row 4 reproduces the exact production trigger: empty TEXT value in a JSON column.
+	require.NoError(t, db.Exec(
+		"INSERT INTO records (id, acl, tags) VALUES (?, ?, ?)",
+		4, ``, `[]`,
 	).Error)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -120,13 +128,20 @@ func TestSQLiteSingleConnJSONAndArrayTextScan(t *testing.T) {
 	require.True(t, okRec.ACL.Data.OK)
 	require.Equal(t, GormArray[string]{"a", "b"}, okRec.Tags)
 
-	var badRec record
-	require.Error(t, db.WithContext(ctx).First(&badRec, 2).Error)
+	var mismatchRec record
+	err = db.WithContext(ctx).First(&mismatchRec, 2).Error
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "cannot unmarshal number")
 
 	var nullRec record
 	require.NoError(t, db.WithContext(ctx).First(&nullRec, 3).Error)
 	require.False(t, nullRec.ACL.Data.OK)
 	require.Nil(t, nullRec.Tags)
+
+	var emptyRec record
+	err = db.WithContext(ctx).First(&emptyRec, 4).Error
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unexpected end of JSON input")
 
 	// Pool must remain usable immediately after scan errors.
 	var check record
